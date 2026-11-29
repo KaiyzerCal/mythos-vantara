@@ -8,7 +8,7 @@ const handler: SkillHandler = async (ctx, _input) => {
     const uid = ctx.userId;
     const { data: quests } = await supabase
       .from("quests")
-      .select("*")
+      .select("id,user_id,title,description,type,status,difficulty,xp_reward,codex_points_reward,progress_current,progress_target,real_world_mapping,category,deadline,loot_rewards,linked_skill_ids,created_at,updated_at,buff_effects,debuff_effects,parent_quest_id,consequence_quest_id,difficulty_rating,is_consequence,parent_task_id,current_state,ideal_state,effort_tier,phase,completion_criteria,decisions_log,last_reviewed_at") // no embedding: it is ~19 KB per row and unread here
       .eq("user_id", uid)
       .order("updated_at", { ascending: false });
 

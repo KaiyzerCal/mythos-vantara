@@ -156,7 +156,7 @@ export async function fetchRecentMemories(
 ): Promise<AgentMemory[]> {
   let query = supabase
     .from("mavis_agent_memories")
-    .select("*")
+    .select("id,user_id,agent_id,agent_name,agent_type,entity_type,memory_type,content,summary,tags,wikilinks,importance,confidence,source_session,source_date,next_review_at,review_count,ease_factor,status,created_at,updated_at,last_accessed_at,access_count")
     .eq("agent_id", agentId)
     .eq("user_id", userId)
     .eq("status", "active")
@@ -229,7 +229,7 @@ export async function consolidateMemories(
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const { data } = await supabase
     .from("mavis_agent_memories")
-    .select("*")
+    .select("id,user_id,agent_id,agent_name,agent_type,entity_type,memory_type,content,summary,tags,wikilinks,importance,confidence,source_session,source_date,next_review_at,review_count,ease_factor,status,created_at,updated_at,last_accessed_at,access_count")
     .eq("agent_id", agentId)
     .eq("user_id", userId)
     .eq("memory_type", "episodic")
@@ -271,7 +271,7 @@ export async function getMemoriesForReview(
 ): Promise<AgentMemory[]> {
   const { data } = await supabase
     .from("mavis_agent_memories")
-    .select("*")
+    .select("id,user_id,agent_id,agent_name,agent_type,entity_type,memory_type,content,summary,tags,wikilinks,importance,confidence,source_session,source_date,next_review_at,review_count,ease_factor,status,created_at,updated_at,last_accessed_at,access_count")
     .eq("agent_id", agentId)
     .eq("user_id", userId)
     .eq("status", "active")

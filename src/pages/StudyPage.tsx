@@ -137,7 +137,7 @@ export function StudyPage() {
     const now = new Date().toISOString();
     const { data, error } = await supabase
       .from("mavis_notes")
-      .select("*")
+      .select("id,user_id,title,content,tags,aliases,properties,created_at,updated_at,last_accessed_at,access_count,source_url,last_reviewed_at,next_review_at,review_interval_days")
       .eq("user_id", user.id)
       .or(`next_review_at.is.null,next_review_at.lte.${now}`)
       .order("next_review_at", { ascending: true, nullsFirst: true })
@@ -188,7 +188,7 @@ export function StudyPage() {
 
     const { data } = await supabase
       .from("mavis_notes")
-      .select("*")
+      .select("id,user_id,title,content,tags,aliases,properties,created_at,updated_at,last_accessed_at,access_count,source_url,last_reviewed_at,next_review_at,review_interval_days")
       .eq("user_id", user.id)
       .order("next_review_at", { ascending: true, nullsFirst: true })
       .limit(20);

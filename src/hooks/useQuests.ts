@@ -107,7 +107,7 @@ export function useQuests() {
     const { data, error } = await (supabase as any)
       .from("quests")
       .insert({ ...input, user_id: user.id })
-      .select()
+      .select(QUEST_COLUMNS)
       .single();
     if (error || !data) return null;
     const quest = data as unknown as Quest;
