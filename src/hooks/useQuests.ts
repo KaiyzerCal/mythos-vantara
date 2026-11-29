@@ -51,6 +51,8 @@ export interface Quest {
 export type CreateQuestInput = Omit<Quest, "id" | "user_id" | "created_at" | "updated_at">;
 export type UpdateQuestInput = Partial<CreateQuestInput>;
 
+const QUEST_COLUMNS = "id,user_id,title,description,type,status,difficulty,xp_reward,codex_points_reward,progress_current,progress_target,real_world_mapping,category,deadline,loot_rewards,linked_skill_ids,created_at,updated_at,buff_effects,debuff_effects,parent_quest_id,consequence_quest_id,difficulty_rating,is_consequence,parent_task_id,current_state,ideal_state,effort_tier,phase,completion_criteria,decisions_log,last_reviewed_at";
+
 export function useQuests() {
   const { user } = useAuth();
   const [quests, setQuests] = useState<Quest[]>([]);
@@ -58,12 +60,15 @@ export function useQuests() {
 
   const fetch = useCallback(async () => {
     if (!user) return;
-    const { data } = await supabase
+    // Explicit columns: every quest also carries a 1,536-number `embedding` (~19 KB as JSON) that nothing in the UI reads.
+    // `select *` pulled ~6.7 MB for 356 quests, which made the tab slow and, when the request failed, left it empty.
+    const { data, error } = await supabase
       .from("quests")
-      .select("*")
+      .select(QUEST_COLUMNS)
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
-    if (data) setQuests(data as unknown as Quest[]);
+    if (error) console.warn("[useQuests] load failed:", error.message); // keep what we have rather than blanking the list
+    else if (data) setQuests(data as unknown as Quest[]);
     setLoading(false);
   }, [user]);
 
