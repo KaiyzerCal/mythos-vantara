@@ -225,7 +225,7 @@ export interface JournalEntry {
 // rows in other tables -- same "heavy, not dashboard-critical" shape as
 // vault_entries/councils/transformations above, but was missing the same
 // deferInitial treatment every sibling hook in this file has.
-export const useJournal = makeHook<JournalEntry>("journal_entries", { deferInitial: true });
+export const useJournal = makeHook<JournalEntry>("journal_entries", { deferInitial: true, columns: "id,user_id,title,content,tags,category,importance,mood,xp_earned,created_at,updated_at,emotion_scores,emotion_tagged,dominant_emotion" });
 
 // ─── VAULT ─────────────────────────────────────────────────
 export interface VaultEntry {
@@ -239,7 +239,7 @@ export interface VaultEntry {
   created_at: string;
   updated_at: string;
 }
-export const useVault = makeHook<VaultEntry>("vault_entries", { deferInitial: true });
+export const useVault = makeHook<VaultEntry>("vault_entries", { deferInitial: true, columns: "id,user_id,title,content,category,importance,attachments,created_at,updated_at" });
 
 // ─── COUNCILS ──────────────────────────────────────────────
 export interface CouncilMember {
