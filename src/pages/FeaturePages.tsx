@@ -148,7 +148,7 @@ function SkillLinkPicker({ skills, selectedIds, onToggle }: { skills: any[]; sel
 }
 
 export function QuestsPage() {
-  const { quests, questsLoading, questStats, createQuest, updateQuest, completeQuest, failQuest, deleteQuest, skills, energySystems, profile } = useAppData();
+  const { quests, questsLoading, questStats, createQuest, updateQuest, completeQuest, failQuest, deleteQuest, skills, skillsLoading, energySystems, profile } = useAppData();
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("active");
   const [showCreate, setShowCreate] = useState(false);
@@ -821,7 +821,7 @@ export function QuestsPage() {
                                 return (
                                   <span key={sid}>
                                     {idx > 0 && ", "}
-                                    {sk ? sk.name : <span className="text-muted-foreground/60 italic">unknown skill</span>}
+                                    {sk ? sk.name : <span className="text-muted-foreground/60 italic">{skillsLoading ? "loading skills…" : "unknown skill"}</span>}
                                   </span>
                                 );
                               })}
@@ -836,6 +836,10 @@ export function QuestsPage() {
 
                     {/* Show linked items — each chip is scannable: tap it for a quantified readout, same idea as the Scouter feature. */}
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      {/* Skills load a moment after quests; say so instead of showing a card that looks unlinked. */}
+                      {skillsLoading && q.linked_skill_ids?.length > 0 && (
+                        <span className="text-xs font-mono text-muted-foreground/60 italic">loading skills…</span>
+                      )}
                       {q.linked_skill_ids?.length > 0 && q.linked_skill_ids.map((sid: string) => {
                         const sk = skills.find((s) => s.id === sid);
                         if (!sk) return null;
