@@ -375,7 +375,7 @@ function PredictionsPanel() {
 
   useEffect(() => {
     const load = async () => {
-      const { data } = await supabase.from("mavis_predictions").select("*").eq("acted_on", false).order("confidence", { ascending: false }).limit(20);
+      const { data } = await supabase.from("mavis_predictions").select("id,user_id,prediction_type,title,content,confidence,triggers,acted_on,expires_at,created_at").eq("acted_on", false).order("confidence", { ascending: false }).limit(20);
       setPredictions(data ?? []);
       setLoading(false);
     };
@@ -595,7 +595,7 @@ function RelationshipsPanel() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    supabase.from("mavis_relationship_health").select("*").order("days_since_contact", { ascending: false }).limit(30)
+    supabase.from("mavis_relationship_health").select("id,user_id,contact_id,contact_name,relationship_type,health_score,interaction_frequency,days_since_contact,last_interaction_at,notes,suggested_action,action_urgency,alert_sent_at,created_at,updated_at").order("days_since_contact", { ascending: false }).limit(30)
       .then(({ data }: any) => { setRelationships(data ?? []); setLoading(false); });
   }, []);
 

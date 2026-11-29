@@ -76,7 +76,7 @@ export async function loadSession(sessionId: string): Promise<MavisMessage[]> {
   try {
     const { data } = await supabase
       .from("mavis_memory")
-      .select("*")
+      .select("id, role, content, timestamp") // not "*": each row also carries a ~19 KB embedding
       .eq("user_id", _userId)
       .eq("session_id", sessionId)
       .order("timestamp", { ascending: true });
@@ -91,7 +91,7 @@ export async function loadRecentMemory(limit = 50): Promise<MavisMessage[]> {
   try {
     const { data } = await supabase
       .from("mavis_memory")
-      .select("*")
+      .select("id, role, content, timestamp") // not "*": each row also carries a ~19 KB embedding
       .eq("user_id", _userId)
       .order("timestamp", { ascending: false })
       .limit(limit);

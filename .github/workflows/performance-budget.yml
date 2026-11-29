@@ -1,0 +1,27 @@
+name: Performance Budget
+
+# Keeps the app fast: no embedding-table reads with select("*"), heavy chat/voice code stays lazy-loaded, and the
+# first-paint bundle stays under its size budget. See src/mavis/__tests__/performanceGuardrails.test.ts and
+# scripts/check-bundle-size.mjs.
+
+on:
+  push:
+    branches: ["main", "staging"]
+  pull_request:
+    branches: ["main", "staging"]
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+      - name: Guardrail tests
+        run: npx vitest run src/mavis/__tests__/performanceGuardrails.test.ts
+      - name: Build and check bundle size
+        run: |
+          npm run build
+          node scripts/check-bundle-size.mjs
