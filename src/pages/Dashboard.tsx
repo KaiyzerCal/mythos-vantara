@@ -22,6 +22,7 @@ import { CausalInsights } from "@/components/CausalInsights";
 import { LoadingState } from "@/components/LoadingState";
 import { StandingOrdersWidget } from "@/components/StandingOrdersWidget";
 import { toast } from "sonner";
+import { DatabaseWarningBanner } from "@/components/DatabaseWarningBanner";
 
 const fadeIn = (delay = 0) => ({
   initial: { opacity: 0, y: 12 },
@@ -243,6 +244,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
+      <DatabaseWarningBanner />
       {user && <OnboardingWidget userId={user.id} />}
 
 

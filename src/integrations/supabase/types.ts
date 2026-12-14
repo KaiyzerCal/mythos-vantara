@@ -11554,6 +11554,52 @@ export type Database = {
         }
         Relationships: []
       }
+      system_health_readings: {
+        Row: {
+          active_jobs: number | null
+          connections: number | null
+          db_bytes: number | null
+          failed_runs_24h: number | null
+          id: string
+          io_budget_pct: number | null
+          job_history_bytes: number | null
+          job_history_rows: number | null
+          max_connections: number | null
+          oldest_job_run: string | null
+          recorded_at: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_jobs?: number | null
+          connections?: number | null
+          db_bytes?: number | null
+          failed_runs_24h?: number | null
+          id?: string
+          io_budget_pct?: number | null
+          job_history_bytes?: number | null
+          job_history_rows?: number | null
+          max_connections?: number | null
+          oldest_job_run?: string | null
+          recorded_at?: string
+          source?: string
+        }
+        Update: {
+          active_jobs?: number | null
+          connections?: number | null
+          db_bytes?: number | null
+          failed_runs_24h?: number | null
+          id?: string
+          io_budget_pct?: number | null
+          job_history_bytes?: number | null
+          job_history_rows?: number | null
+          max_connections?: number | null
+          oldest_job_run?: string | null
+          recorded_at?: string
+          source?: string
+        }
+        Relationships: []
+      }
       task_completions: {
         Row: {
           completed_at: string
@@ -13587,6 +13633,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      get_system_health: { Args: Record<PropertyKey, never>; Returns: Json }
       increment_tool_usage: {
         Args: { p_tool_name: string }
         Returns: undefined
@@ -13779,6 +13826,11 @@ export type Database = {
       }
       seed_berkshire_council: {
         Args: { p_user_id: string }
+        Returns: undefined
+      }
+      system_health_current: { Args: Record<PropertyKey, never>; Returns: Json }
+      system_health_snapshot: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
     }

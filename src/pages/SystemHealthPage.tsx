@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader, HudCard } from "@/components/SharedUI";
 import { toast } from "sonner";
 import { LiveSystemStatus } from "@/components/LiveSystemStatus";
+import { DatabaseHealthPanel } from "@/components/DatabaseHealthPanel";
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL ?? "";
 
@@ -260,6 +261,8 @@ export function SystemHealthPage() {
         subtitle="Feature diagnostics and autonomous intelligence engine monitor"
         icon={<Activity size={18} />}
       />
+
+      <DatabaseHealthPanel />
 
       <LiveSystemStatus />
 

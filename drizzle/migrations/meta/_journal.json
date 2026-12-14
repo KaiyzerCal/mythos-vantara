@@ -36,6 +36,13 @@
       "when": 1797212205053,
       "tag": "0004_record_ability_lock_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797248579758,
+      "tag": "0005_database_budget_monitor",
+      "breakpoints": true
     }
   ]
 }
