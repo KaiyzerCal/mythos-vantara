@@ -15,6 +15,27 @@
       "when": 1793922929790,
       "tag": "0001_mavis_plans_add_step_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797212170873,
+      "tag": "0002_record_limb_decay",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797212193091,
+      "tag": "0003_record_cron_history_prune",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797212205053,
+      "tag": "0004_record_ability_lock_triggers",
+      "breakpoints": true
     }
   ]
 }
