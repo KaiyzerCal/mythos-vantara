@@ -148,6 +148,8 @@ export const CompleteQuestSchema = z.object({
   id: z.string().min(1).optional(),
   quest_name: z.string().min(1).optional(),
   title: z.string().min(1).optional(),
+  // Proof the System can check earns a 15% bonus: a journal or vault entry id written since the quest began.
+  evidence: z.array(z.object({ type: z.enum(["journal", "vault", "note", "url"]), ref: z.string().optional(), note: z.string().optional() })).max(5).optional(),
 }).refine(
   (v) => v.quest_id || v.task_id || v.id || v.quest_name || v.title,
   { message: "quest_id or task_id/quest_name/title (or id) is required to identify the quest" },

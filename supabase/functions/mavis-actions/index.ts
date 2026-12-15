@@ -1,6 +1,7 @@
 import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
+import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -880,7 +881,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
 
     case "complete_quest": {
       const questId = await resolveId(sb, userId, "quests", (p.quest_id || p.id) as string, (p.quest_name || p.title) as string, "title");
-      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done").eq("id", questId).eq("user_id", userId).maybeSingle();
+      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done, created_at, description, decisions_log").eq("id", questId).eq("user_id", userId).maybeSingle();
       if (findErr) throw findErr;
       if (!quest) throw new Error(`quests: no quest found for id "${questId}"`);
       const { data: updated, error: updErr } = await sb.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", questId).eq("user_id", userId).select("id");
@@ -889,15 +890,26 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       // These four touch different rows/columns (profile xp, activity log, skills, rewards), so they run together;
       // they used to run one after another, which made completing a quest the slowest action (~8s average).
       // Weighted payout: the stated xp_reward held to the difficulty ceiling and scaled for partial multi-step progress.
-      const effXp = weightedXp(Number(quest.xp_reward || 0), String(quest.difficulty || "Normal"), (quest as any).progress_current, (quest as any).progress_target,
+      let effXp = weightedXp(Number(quest.xp_reward || 0), String(quest.difficulty || "Normal"), (quest as any).progress_current, (quest as any).progress_target,
         (quest as any).criteria_done, Array.isArray((quest as any).completion_criteria) ? (quest as any).completion_criteria.length : 0);
+      // Proof the System can check pays a bonus (never a penalty for self-reporting).
+      const evItems = (Array.isArray(p.evidence) ? p.evidence : []).filter((e): e is EvidenceItem => !!e && typeof e === "object" && ["journal", "vault", "note", "url"].includes(String((e as EvidenceItem).type)));
+      const ev = await collectEvidence(sb, userId, quest as { title: string; description?: string | null; created_at?: string | null }, evItems).catch(() => ({ verified: [], attached: [], matched: [] }));
+      const proofCount = ev.verified.length + ev.matched.length;
+      const baseXp = effXp;
+      effXp = applyEvidenceBonus(effXp, proofCount);
+      if (ev.verified.length + ev.matched.length + ev.attached.length > 0) {
+        const log = Array.isArray((quest as any).decisions_log) ? (quest as any).decisions_log : [];
+        await sb.from("quests").update({ decisions_log: [...log, { date: new Date().toISOString().slice(0, 10), note: `Evidence — ${describeEvidence(ev)}` }] }).eq("id", questId).eq("user_id", userId);
+      }
       const [, , sefirot] = await Promise.all([
         awardXP(sb, userId, effXp),
-        logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${effXp})` : ""}`, effXp),
+        logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${effXp - baseXp} XP evidence bonus` : ""}`, effXp),
         bumpLinkedSkillProficiency(sb, userId, asStringArray(quest.linked_skill_ids), effXp, String(quest.difficulty || "Normal"), { category: (quest as any).category, title: quest.title }),
         applyQuestCompletionRewards(sb, userId, quest),
       ]);
-      return sefirot ? { sefirot } : undefined;
+      const evOut = proofCount + ev.attached.length > 0 ? { evidence: { verified: ev.verified, matched: ev.matched, attached: ev.attached, bonus_xp: effXp - baseXp } } : {};
+      return sefirot || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...evOut } : undefined;
     }
 
     case "delete_quest": {
