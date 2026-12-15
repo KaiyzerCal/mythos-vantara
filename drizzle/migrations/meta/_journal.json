@@ -50,6 +50,13 @@
       "when": 1797308594286,
       "tag": "0006_general_skill_tier_promotion",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797308985074,
+      "tag": "0007_quests_criteria_done",
+      "breakpoints": true
     }
   ]
 }
