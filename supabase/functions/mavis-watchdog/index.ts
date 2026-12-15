@@ -228,8 +228,9 @@ const CANARY_NAME = "[Smoke] Canary";
 async function operatorId(sb: Sb): Promise<string | null> {
   const fromEnv = Deno.env.get("TELEGRAM_OPERATOR_USER_ID");
   if (fromEnv) return fromEnv;
-  const { data } = await sb.from("profiles").select("id").limit(1);
-  return ((data ?? [])[0] as { id: string } | undefined)?.id ?? null;
+  // There are many profile rows (test accounts); the real operator is whoever made the most recent quest.
+  const { data } = await sb.from("quests").select("user_id").order("created_at", { ascending: false }).limit(1);
+  return ((data ?? [])[0] as { user_id: string } | undefined)?.user_id ?? null;
 }
 
 async function callActions(userId: string, actions: unknown[]): Promise<{ ok: boolean; results: Array<{ success: boolean; error?: string; data?: Record<string, unknown> }>; error?: string }> {
