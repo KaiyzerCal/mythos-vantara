@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import * as sefirot from "../../../supabase/functions/_shared/sefirot";
+import { SKILL_TIER_PROMOTION, promoteSkill } from "../../../supabase/functions/_shared/progression";
 
 // Execute the real helper bodies, without evaluating Deno entrypoint setup.
 function helper(path: string, name: string, deps: Record<string, unknown>) {
@@ -59,7 +60,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot,
+      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: helper("supabase/functions/mavis-actions/index.ts", "computeProficiencyGain", {
         DIFFICULTY_MULTIPLIER: { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Impossible: 8 },
       }),
@@ -70,6 +71,22 @@ describe("monitoring regressions", () => {
     expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(47);
     expect(result.convergence_points).toBe(2);
     expect(db.logs.some(text => text.includes("45% -> 47%"))).toBe(true);
+  });
+
+  it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {
+    const skills = [
+      { id: "sales", name: "Sales Mastery", category: "Business", tier: 5, proficiency: 98, unlocked: true, parent_skill_id: null, user_id: "operator" },
+    ];
+    const db = database({ skills });
+    const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
+      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, DIGESTION_GATE_ENABLED: true,
+      computeProficiencyGain: () => 5,
+      logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
+    });
+    await bump(db.sb, "operator", ["sales"], 50, "Extreme");
+    expect(skills[0].tier).toBe(6);
+    expect(skills[0].proficiency).toBe(3);
+    expect(db.logs.some(t => t.includes("Tier 5 -> Tier 6"))).toBe(true);
   });
 
   it("loads Telegram identity, stats, quests and energy using real schema fields", async () => {

@@ -1,4 +1,4 @@
-import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest } from "../_shared/progression.ts";
+import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -146,20 +146,27 @@ async function bumpLinkedSkillProficiency(
   }
   await Promise.all((skills || []).map(async (skill: any) => {
     const before = Number(skill.proficiency || 0);
-    const after = Math.max(before, capForLocked(Math.min(100, before + gain), skill.unlocked, skill.category === "Beyonder"));
+    // A general (non-Beyonder) skill that reaches 100% moves up a tier and starts over, carrying any overflow.
+    // Beyonder sequences keep their own rules (digestion ritual, limb gate). See promoteSkill in _shared/progression.ts.
+    const promotion = skill.category !== "Beyonder" && SKILL_TIER_PROMOTION ? promoteSkill(before, gain, skill.tier) : null;
+    const after = promotion ? 100 : Math.max(before, capForLocked(Math.min(100, before + gain), skill.unlocked, skill.category === "Beyonder"));
     if (plan) {
       const root = pathwayRoot(skill.id, plan.byId);
       if (root && root.id !== plan.trunk!.id) auxGains.set(root.id, Math.max(auxGains.get(root.id) ?? 0, after - before));
       else if (root) trunkRoots.add(skill.id);
     }
-    if (after === before) return;
-    await sb.from("skills").update({ proficiency: after, updated_at: new Date().toISOString() }).eq("id", skill.id).eq("user_id", userId);
+    if (after === before && !promotion) return;
+    await sb.from("skills").update(promotion
+      ? { tier: promotion.tier, proficiency: promotion.proficiency, updated_at: new Date().toISOString() }
+      : { proficiency: after, updated_at: new Date().toISOString() }).eq("id", skill.id).eq("user_id", userId);
     // Convergence runs after every direct gain; keep its shared tree current even below mastery.
     const inTree = plan?.byId.get(skill.id);
     if (inTree) inTree.proficiency = after;
     // "skill_up" matches the existing ActivityLogPage.tsx event vocabulary
     // (Zap icon, "Skill Up" label) rather than introducing a new unmapped type.
-    await logActivity(sb, userId, "skill_up", `${skill.name} proficiency: ${before}% -> ${after}%`, 0);
+    await logActivity(sb, userId, "skill_up", promotion
+      ? `${skill.name} reached 100% - Tier ${Number(skill.tier ?? 0)} -> Tier ${promotion.tier}, now ${promotion.proficiency}%`
+      : `${skill.name} proficiency: ${before}% -> ${after}%`, 0);
 
     if (after >= 100) {
       // Limb saturation: an auxiliary sequence at 100% only unlocks its next sequence once the trunk has reached
