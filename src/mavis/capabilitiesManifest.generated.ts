@@ -130,6 +130,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "mavis-director",
       "mavis-heartbeat",
       "mavis-persona-router",
+      "mavis-system-quests",
       "mavis-task-executor",
       "mavis-watchdog",
       "mavis-webhook",
@@ -3686,6 +3687,17 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromFrontend": [
       "src/pages/StudyPage.tsx"
     ],
+    "calledFromBackend": [],
+    "isCronTarget": false,
+    "requiresJwt": true,
+    "autonomyPathway": null
+  },
+  {
+    "name": "mavis-system-quests",
+    "category": "Uncategorized",
+    "purpose": null,
+    "status": "ORPHANED",
+    "calledFromFrontend": [],
     "calledFromBackend": [],
     "isCronTarget": false,
     "requiresJwt": true,

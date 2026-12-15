@@ -53,6 +53,7 @@ export const CreateQuestSchema = z.object({
 export const GetProgressSummarySchema = z.object({ type: z.literal("get_progress_summary") });
 export const GetSkillCoverageSchema = z.object({ type: z.literal("get_skill_coverage"), idle_days: z.number().optional() });
 export const RunCapabilityCheckupSchema = z.object({ type: z.literal("run_capability_checkup") });
+export const SetSystemQuestSettingsSchema = z.object({ type: z.literal("set_system_quest_settings"), daily: z.boolean().optional(), penalties: z.boolean().optional() });
 export const GetCapabilitiesSchema = z.object({ type: z.literal("get_capabilities") });
 export const SuggestSkillLinksSchema = z.object({
   type: z.literal("suggest_skill_links"),
@@ -1272,7 +1273,7 @@ export const ComposioActionSchema = z.object({
 // UNION — ALL SCHEMAS
 export const ActionSchema = z.discriminatedUnion("type", [
   CreateQuestSchema, UpdateQuestSchema, DeleteQuestSchema, CompleteQuestSchema,
-  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, RunCapabilityCheckupSchema, GetSkillCoverageSchema, AutoLinkQuestSkillsSchema,
+  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, SetSystemQuestSettingsSchema, RunCapabilityCheckupSchema, GetSkillCoverageSchema, AutoLinkQuestSkillsSchema,
   CreateTaskSchema, UpdateTaskSchema, DeleteTaskSchema,
   CreateSkillSchema, CreateBeyonderPathwaySchema, CreateQuestsBulkSchema, UpdateSkillSchema, DeleteSkillSchema,
   CreateJournalSchema, UpdateJournalSchema, DeleteJournalSchema,
