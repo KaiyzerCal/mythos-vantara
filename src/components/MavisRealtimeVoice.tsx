@@ -120,11 +120,14 @@ export function MavisRealtimeVoice({ onClose, context }: MavisRealtimeVoiceProps
         partialIdRef.current = event.response?.id ?? crypto.randomUUID();
         break;
 
+      // GA renamed the assistant-audio events (response.output_audio.*); both spellings are accepted.
       case "response.audio.delta":
+      case "response.output_audio.delta":
         setPhase("speaking");
         break;
 
-      case "response.audio_transcript.delta": {
+      case "response.audio_transcript.delta":
+      case "response.output_audio_transcript.delta": {
         partialMavisRef.current += event.delta ?? "";
         const id = partialIdRef.current;
         setTranscript(t => {
@@ -137,7 +140,8 @@ export function MavisRealtimeVoice({ onClose, context }: MavisRealtimeVoiceProps
         break;
       }
 
-      case "response.audio_transcript.done": {
+      case "response.audio_transcript.done":
+      case "response.output_audio_transcript.done": {
         const text = event.transcript?.trim();
         const id = partialIdRef.current;
         if (text) {
@@ -284,8 +288,9 @@ export function MavisRealtimeVoice({ onClose, context }: MavisRealtimeVoiceProps
       await pc.setLocalDescription(offer);
 
       // 7. Exchange SDP with OpenAI Realtime API
+      // GA: the WebRTC offer goes to /v1/realtime/calls with the ephemeral key; the model is already in the key.
       const sdpRes = await fetch(
-        `https://api.openai.com/v1/realtime?model=${encodeURIComponent(sessionData.model || "gpt-4o-realtime-preview-2024-12-17")}`,
+        "https://api.openai.com/v1/realtime/calls",
         {
           method: "POST",
           headers: {

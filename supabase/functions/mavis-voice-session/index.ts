@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
+import { buildRealtimeSessionBody, mintRealtimeSecret, DEFAULT_REALTIME_MODEL } from "../_shared/realtimeSession.ts";
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
 import { SPOKEN_STYLE_BLOCK, GROUNDED_NUMBERS_BLOCK, CAPABILITY_CHECK_BLOCK } from "../_shared/speakable.ts";
 
@@ -12,9 +13,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// The realtime model is a setting, not a code change: when OpenAI retires a model (gpt-4o-realtime is announced for
-// retirement), set OPENAI_REALTIME_MODEL to the replacement and no deploy is needed. The default is unchanged.
-const REALTIME_MODEL = Deno.env.get("OPENAI_REALTIME_MODEL") || "gpt-4o-realtime-preview-2024-12-17";
+// The realtime model is a setting: set OPENAI_REALTIME_MODEL to change it without a deploy. The default is a model the
+// weekly capability checkup has confirmed this key can use.
+const REALTIME_MODEL = Deno.env.get("OPENAI_REALTIME_MODEL") || DEFAULT_REALTIME_MODEL;
 const OPENAI_KEY  = (Deno.env.get("OPENAI_API") ?? Deno.env.get("OPENAI_API_KEY")) ?? "";
 const SB_URL      = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY      = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -93,40 +94,17 @@ serve(async (req) => {
     ? `${MAVIS_VOICE_INSTRUCTIONS}\n\nOPERATOR CONTEXT: ${operatorContext}${CREATIVE_PRACTICE_BLOCK}${SPOKEN_STYLE_BLOCK}${GROUNDED_NUMBERS_BLOCK}${CAPABILITY_CHECK_BLOCK}`
     : MAVIS_VOICE_INSTRUCTIONS + CREATIVE_PRACTICE_BLOCK + SPOKEN_STYLE_BLOCK + GROUNDED_NUMBERS_BLOCK + CAPABILITY_CHECK_BLOCK;
 
-  // ── Create OpenAI Realtime session ────────────────────────────────────────────
-  const sessionRes = await fetch("https://api.openai.com/v1/realtime/sessions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${OPENAI_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: REALTIME_MODEL,
-      voice: "alloy",
-      instructions,
-      input_audio_transcription: { model: "whisper-1" },
-      turn_detection: {
-        type: "server_vad",
-        threshold: 0.5,
-        prefix_padding_ms: 300,
-        silence_duration_ms: 600,
-      },
-      tools: toOpenAIRealtimeTools(),
-      tool_choice: "auto",
-    }),
-  });
-
-  if (!sessionRes.ok) {
-    const errText = await sessionRes.text();
-    console.error("[mavis-voice-session] OpenAI error:", errText);
+  // ── Create the OpenAI Realtime ephemeral key (GA flow) ────────────────────────
+  const minted = await mintRealtimeSecret(OPENAI_KEY, buildRealtimeSessionBody({ model: REALTIME_MODEL, instructions, tools: toOpenAIRealtimeTools() }));
+  if (!minted.ok) {
+    console.error("[mavis-voice-session] OpenAI error:", minted.status, minted.error);
     return new Response(
-      JSON.stringify({ error: `Failed to create voice session: ${sessionRes.status}`, detail: errText.slice(0, 200) }),
+      JSON.stringify({ error: `Failed to create voice session: ${minted.status}`, detail: (minted.error ?? "").slice(0, 200) }),
       { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 
-  const sessionData = await sessionRes.json();
-  return new Response(JSON.stringify(sessionData), {
+  return new Response(JSON.stringify({ client_secret: { value: minted.value, expires_at: minted.expires_at }, model: REALTIME_MODEL, flow: "ga" }), {
     status: 200,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
