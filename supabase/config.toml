@@ -476,8 +476,6 @@ verify_jwt = false
 [functions.mavis-announce]
 verify_jwt = false
 
-[functions.mavis-team]
-verify_jwt = true
 
 [functions.mavis-consolidate]
 verify_jwt = false

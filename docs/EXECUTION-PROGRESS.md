@@ -521,3 +521,10 @@ this session," not "fully done." What's left, roughly in priority order:
   smoke-test `mavis-composio-agent` for real before trusting it.
 - Review the Stage G Track B shortlist and decide per-integration, one
   at a time.
+
+- 2026-12-15: Retired three unused functions at Calvin's request after checking each for callers: `mavis-key-fingerprint`
+  (temporary diagnostic), `mavis-team` (complete teams backend, zero UI; its tables were empty and are left in place) and
+  `mavis-event-router` (complete event classifier no handler used). Kept on purpose: `mavis-identity-bootstrap` (manual
+  backfill), `mcp` (Lovable's generated MCP server), and the three the capability scan wrongly labelled orphaned because
+  they are called by name: `mavis-orchestrator` and `mavis-webhook-dispatcher` (from `mavis-task-executor`) and
+  `mavis-youtube-publish` (from `mavis-avatar-publish`). `mavis-yamete` still needs a product decision.

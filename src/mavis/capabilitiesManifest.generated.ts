@@ -1361,17 +1361,6 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "autonomyPathway": null
   },
   {
-    "name": "mavis-event-router",
-    "category": "Triggers & Autonomy",
-    "purpose": "Routes events by type to the correct function",
-    "status": "ORPHANED",
-    "calledFromFrontend": [],
-    "calledFromBackend": [],
-    "isCronTarget": false,
-    "requiresJwt": true,
-    "autonomyPathway": null
-  },
-  {
     "name": "mavis-exa-agent",
     "category": "Research & Web",
     "purpose": "Exa.ai semantic web search",
@@ -1973,17 +1962,6 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromFrontend": [
       "src/pages/IntegrationsPage.tsx"
     ],
-    "calledFromBackend": [],
-    "isCronTarget": false,
-    "requiresJwt": true,
-    "autonomyPathway": null
-  },
-  {
-    "name": "mavis-key-fingerprint",
-    "category": "Uncategorized",
-    "purpose": null,
-    "status": "ORPHANED",
-    "calledFromFrontend": [],
     "calledFromBackend": [],
     "isCronTarget": false,
     "requiresJwt": true,
@@ -3743,17 +3721,6 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "autonomyPathway": null
   },
   {
-    "name": "mavis-team",
-    "category": "Misc (added)",
-    "purpose": "Manages teams and shared workspaces",
-    "status": "ORPHANED",
-    "calledFromFrontend": [],
-    "calledFromBackend": [],
-    "isCronTarget": false,
-    "requiresJwt": true,
-    "autonomyPathway": null
-  },
-  {
     "name": "mavis-telegram-bot",
     "category": "Telegram",
     "purpose": "Alternative Telegram bot handler (streaming path)",
@@ -4320,9 +4287,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/mavis/skills/world-model/index.ts",
       "src/pages/IntelligencePage.tsx"
     ],
-    "calledFromBackend": [
-      "mavis-event-router"
-    ],
+    "calledFromBackend": [],
     "isCronTarget": true,
     "requiresJwt": false,
     "autonomyPathway": null
