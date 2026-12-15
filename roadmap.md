@@ -1,5 +1,6 @@
 # Monitoring fixes
 
+- [ ] Create and record the weekly mavis-capability-checkup-weekly schedule (Mondays 10:41 UTC, POST to mavis-capability-checkup, 120s timeout) — blocked: the migration tool refuses SQL that reads the stored service key ("Agent access to secrets is not allowed") and no managed scheduling tool is offered in this session. Function is deployed; the job does not exist yet.
 - [ ] Record the existing mavis-core-loop-check HTTP schedule as a Drizzle migration — blocked because the migration tool refuses SQL referencing scheduling credentials. mavis-watchdog deployment succeeded; job 216 remains active at 09:23 UTC daily. Requires a supported migration-recording path that preserves the existing callback.
 
 - [x] Preserve Black Sun direct gains before convergence; run regression tests.
