@@ -75,7 +75,7 @@ describe("monitoring regressions", () => {
 
   it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {
     const skills = [
-      { id: "sales", name: "Sales Mastery", category: "Business", tier: 5, proficiency: 98, unlocked: true, parent_skill_id: null, user_id: "operator" },
+      { id: "sales", name: "Sales Mastery", category: "Business", tier: 5, proficiency: 98, unlocked: true, parent_skill_id: null as string | null, user_id: "operator" },
     ];
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {

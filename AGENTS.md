@@ -50,6 +50,7 @@ Full chain doc: `.claude/skills/pipeline-deliverable.md`
 ## Edge-function regression tests
 
 - Test Deno entrypoint helpers by extracting their named function declarations with the TypeScript parser and injecting dependencies; this exercises production logic without starting webhooks or requiring production credentials.
+- Run SQL trigger regression scripts in scripts/tests only on isolated local PostgreSQL databases, never on Lovable Cloud, to avoid changing live rows.
 
 ## Database early warning
 - DB health thresholds live in `src/lib/dbHealth.ts` (tested) and data comes from operator-only `get_system_health()`; the disk IO budget is not readable from SQL, so it is only stored in `system_health_readings.io_budget_pct` when recorded from a platform health check.

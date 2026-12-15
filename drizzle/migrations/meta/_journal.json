@@ -43,6 +43,13 @@
       "when": 1797248579758,
       "tag": "0005_database_budget_monitor",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797308594286,
+      "tag": "0006_general_skill_tier_promotion",
+      "breakpoints": true
     }
   ]
 }
