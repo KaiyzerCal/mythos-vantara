@@ -1,3 +1,4 @@
+import { isImageRequest } from "../_shared/imageIntent.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
@@ -1865,7 +1866,6 @@ ${telosData
     // ── Streaming path (SSE) ────────────────────────────────
     if (isStreaming === true) {
       const enc = new TextEncoder();
-      const IMAGE_KWS = ["generate","create an image","draw","make an image","picture of","photo of","illustration of","imagine","visualize","render","show me","design a","paint a","sketch"];
       const sseBody = new ReadableStream<Uint8Array>({
         async start(controller) {
           let accumulated = "";
@@ -1989,7 +1989,7 @@ ${telosData
             }
             let imgUrl: string | null = null;
             let imageMediaId: string | null = null;
-            if (IMAGE_KWS.some(kw => lastUserText.toLowerCase().includes(kw))) {
+            if (isImageRequest(lastUserText)) {
               try {
                 const imgRes = await fetch(`${supabaseUrl}/functions/v1/mavis-image-gen`, {
                   method: "POST",
@@ -2669,15 +2669,9 @@ Respond with ONLY a JSON array (may be empty []):
 
     // ── Image generation (non-blocking detect + generate) ──────
     let imageUrl: string | null = null;
-    const imageKeywords = [
-      "generate", "create an image", "draw", "make an image", "picture of",
-      "photo of", "illustration of", "imagine", "visualize", "render",
-      "show me", "design a", "paint a", "sketch",
-    ];
-    const lowerUserMsg = lastUserContent.toLowerCase();
-    const isImageRequest = imageKeywords.some((kw) => lowerUserMsg.includes(kw));
+    const isImageRequestNow = isImageRequest(lastUserContent);
 
-    if (isImageRequest) {
+    if (isImageRequestNow) {
       try {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
         const serviceKey  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
