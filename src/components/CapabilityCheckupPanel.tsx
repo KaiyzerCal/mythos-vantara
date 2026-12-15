@@ -29,11 +29,12 @@ export function CapabilityCheckupPanel() {
 
   const [running, setRunning] = useState(false);
 
+  const uid = user?.id;
   const load = useCallback(async () => {
-    if (!user) return;
-    const { data, error } = await supabase.from("mavis_notes").select("content, updated_at").eq("user_id", user.id).eq("title", "MAVIS Capability Checkup").maybeSingle();
+    if (!uid) return;
+    const { data, error } = await supabase.from("mavis_notes").select("content, updated_at").eq("user_id", uid).eq("title", "MAVIS Capability Checkup").maybeSingle();
     setState(error ? "error" : (parseCheckupNote(data?.content) ?? "none"));
-  }, [user]);
+  }, [uid]);
 
   useEffect(() => { void load(); }, [load]);
 

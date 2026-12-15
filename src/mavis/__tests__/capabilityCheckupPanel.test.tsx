@@ -11,7 +11,8 @@ const note = "# x\n\n```json\n" + JSON.stringify({
   ],
 }) + "\n```";
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+const authValue = { user: { id: "u1" } };
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => authValue }));
 const invoke = vi.fn(async (..._a: unknown[]) => ({ data: { results: [{ success: true, data: { reused: false } }] }, error: null as null | Error }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/integrations/supabase/client", () => ({
