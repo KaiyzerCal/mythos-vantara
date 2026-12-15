@@ -35,3 +35,23 @@ describe("ascensionRitualQuest", () => {
     expect(q.completion_criteria.length).toBe(3);
   });
 });
+
+import { promoteSkill } from "../../../supabase/functions/_shared/progression";
+describe("promoteSkill", () => {
+  it("stays put below 100%", () => {
+    expect(promoteSkill(90, 8, 4)).toBeNull();
+  });
+  it("moves up a tier and carries the overflow", () => {
+    expect(promoteSkill(96, 8, 4)).toEqual({ tier: 5, proficiency: 4 });
+  });
+  it("promotes a skill that is already at 100% on its next gain", () => {
+    expect(promoteSkill(100, 6, 5)).toEqual({ tier: 6, proficiency: 6 });
+  });
+  it("lands exactly on 100% as the new tier at 0%", () => {
+    expect(promoteSkill(92, 8, 1)).toEqual({ tier: 2, proficiency: 0 });
+  });
+  it("never skips two tiers in one gain", () => {
+    expect(promoteSkill(100, 150, 3)).toEqual({ tier: 4, proficiency: 99 });
+    expect(promoteSkill(100, 500, 3)?.tier).toBe(4);
+  });
+});

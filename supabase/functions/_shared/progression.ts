@@ -40,3 +40,16 @@ export function ascensionRitualQuest(sequenceId: string, sequenceName: string) {
     ],
   };
 }
+
+/** Switch for the rule below: a general skill that hits 100% goes up a tier and its percentage starts again. */
+export const SKILL_TIER_PROMOTION = true;
+
+/**
+ * Gain applied to a general (non-Beyonder) skill. Returns null when the skill stays under 100%. At or past 100% it
+ * returns the next tier and the carried-over percentage (overflow past 100, kept under 100 so one gain never skips two tiers).
+ */
+export function promoteSkill(before: number, gain: number, tier: unknown): { tier: number; proficiency: number } | null {
+  const raw = Number(before || 0) + Number(gain || 0);
+  if (raw < 100) return null;
+  return { tier: Number(tier ?? 0) + 1, proficiency: Math.min(99, Math.max(0, raw - 100)) };
+}
