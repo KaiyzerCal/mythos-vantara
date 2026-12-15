@@ -110,6 +110,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "purpose": "Primary action router — reads `body.actions[]` array, executes create/update/delete across all CODEXOS tables",
     "status": "ACTIVE",
     "calledFromFrontend": [
+      "src/components/CapabilityCheckupPanel.tsx",
       "src/components/MavisPageControl.tsx",
       "src/hooks/useQuests.ts",
       "src/mavis/useMavisActionHandlers.ts",
@@ -659,9 +660,11 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "name": "mavis-capability-checkup",
     "category": "Uncategorized",
     "purpose": null,
-    "status": "ORPHANED",
+    "status": "ACTIVE",
     "calledFromFrontend": [],
-    "calledFromBackend": [],
+    "calledFromBackend": [
+      "mavis-actions"
+    ],
     "isCronTarget": false,
     "requiresJwt": true,
     "autonomyPathway": null

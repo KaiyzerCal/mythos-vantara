@@ -2706,6 +2706,24 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       return await loadNeglected(sb, userId, Math.max(7, Math.min(180, Number(p.idle_days ?? 21) || 21)));
     }
 
+    // Run the capability checkup now (the Run now button). Read-only probes; saves the checkup note. Rate limited so it
+    // cannot be hammered: a run in the last 90 seconds is reused.
+    case "run_capability_checkup": {
+      const { data: prev } = await sb.from("mavis_notes").select("updated_at").eq("user_id", userId).eq("title", "MAVIS Capability Checkup").maybeSingle();
+      if (prev?.updated_at && Date.now() - new Date(prev.updated_at).getTime() < 90_000) {
+        return { reused: true, note: "A checkup ran less than 90 seconds ago, so its results were reused.", at: prev.updated_at };
+      }
+      const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-capability-checkup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+        body: JSON.stringify({ userId }),
+        signal: AbortSignal.timeout(100_000),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out?.ok) throw new Error(`Checkup failed: ${out?.error ?? `HTTP ${res.status}`}`);
+      return { reused: false, at: out.at, counts: out.counts, regressions: out.regressions };
+    }
+
     // What MAVIS can verifiably do right now, from the weekly capability checkup note. Read-only.
     case "get_capabilities": {
       const { data: note } = await sb.from("mavis_notes").select("content, updated_at").eq("user_id", userId).eq("title", "MAVIS Capability Checkup").maybeSingle();

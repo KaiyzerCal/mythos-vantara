@@ -52,6 +52,7 @@ export const CreateQuestSchema = z.object({
 // Read-only: live progression snapshot (pathways, tiers, quests, level). MAVIS calls it before quoting any number.
 export const GetProgressSummarySchema = z.object({ type: z.literal("get_progress_summary") });
 export const GetSkillCoverageSchema = z.object({ type: z.literal("get_skill_coverage"), idle_days: z.number().optional() });
+export const RunCapabilityCheckupSchema = z.object({ type: z.literal("run_capability_checkup") });
 export const GetCapabilitiesSchema = z.object({ type: z.literal("get_capabilities") });
 export const SuggestSkillLinksSchema = z.object({
   type: z.literal("suggest_skill_links"),
@@ -1269,7 +1270,7 @@ export const ComposioActionSchema = z.object({
 // UNION — ALL SCHEMAS
 export const ActionSchema = z.discriminatedUnion("type", [
   CreateQuestSchema, UpdateQuestSchema, DeleteQuestSchema, CompleteQuestSchema,
-  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, GetSkillCoverageSchema, AutoLinkQuestSkillsSchema,
+  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, RunCapabilityCheckupSchema, GetSkillCoverageSchema, AutoLinkQuestSkillsSchema,
   CreateTaskSchema, UpdateTaskSchema, DeleteTaskSchema,
   CreateSkillSchema, CreateBeyonderPathwaySchema, CreateQuestsBulkSchema, UpdateSkillSchema, DeleteSkillSchema,
   CreateJournalSchema, UpdateJournalSchema, DeleteJournalSchema,
