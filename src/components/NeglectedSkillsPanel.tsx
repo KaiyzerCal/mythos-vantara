@@ -7,7 +7,7 @@ import { neglectedSkills, groupNeglected, type CoverageSkill, type CoverageQuest
 // Telegram nudge and MAVIS's get_skill_coverage read.
 export function NeglectedSkillsPanel({ skills, quests }: { skills: CoverageSkill[]; quests: CoverageQuest[] }) {
   const [open, setOpen] = useState(false);
-  const groups = useMemo(() => groupNeglected(neglectedSkills(skills, quests, { idleDays: 30 })), [skills, quests]);
+  const groups = useMemo(() => groupNeglected(neglectedSkills(skills, quests, { idleDays: 21 })), [skills, quests]);
   const total = groups.reduce((n, g) => n + g.skills.length, 0);
   if (skills.length === 0) return null;
   return (
@@ -24,7 +24,7 @@ export function NeglectedSkillsPanel({ skills, quests }: { skills: CoverageSkill
         total === 0
           ? <p className="text-xs font-mono text-muted-foreground text-center py-2">Every skill has an open quest or recent progress.</p>
           : <div className="mt-3 space-y-3">
-              <p className="text-xs font-mono text-muted-foreground">No open quest trains these, and none has moved in 30+ days. Ask MAVIS to "create quests for my neglected skills".</p>
+              <p className="text-xs font-mono text-muted-foreground">No open quest trains these, and none has moved in 21+ days. Ask MAVIS to "create quests for my neglected skills".</p>
               {groups.map((g) => (
                 <div key={g.group}>
                   <div className="text-xs font-mono text-foreground mb-1">{g.group} <span className="text-muted-foreground">({g.skills.length})</span></div>

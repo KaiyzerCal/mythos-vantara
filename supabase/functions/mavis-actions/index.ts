@@ -2703,7 +2703,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
 
     // Skills nothing is training: no open quest and idle for a while. Read-only; MAVIS offers quests for them.
     case "get_skill_coverage": {
-      return await loadNeglected(sb, userId, Math.max(7, Math.min(180, Number(p.idle_days ?? 30) || 30)));
+      return await loadNeglected(sb, userId, Math.max(7, Math.min(180, Number(p.idle_days ?? 21) || 21)));
     }
 
     // What MAVIS can verifiably do right now, from the weekly capability checkup note. Read-only.

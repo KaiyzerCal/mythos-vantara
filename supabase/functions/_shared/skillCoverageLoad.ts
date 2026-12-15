@@ -14,7 +14,7 @@ async function pageAll<T>(sb: any, table: string, cols: string, userId: string):
 
 /** Reads skills and quests (no embedding columns) and returns the neglected skills, grouped. Read-only. */
 // deno-lint-ignore no-explicit-any
-export async function loadNeglected(sb: any, userId: string, idleDays = 30) {
+export async function loadNeglected(sb: any, userId: string, idleDays = 21) {
   const [skills, quests] = await Promise.all([
     pageAll<CoverageSkill>(sb, "skills", "id, name, category, tier, proficiency, unlocked, parent_skill_id, energy_type, last_trained_at, updated_at", userId),
     pageAll<CoverageQuest>(sb, "quests", "id, status, linked_skill_ids", userId),

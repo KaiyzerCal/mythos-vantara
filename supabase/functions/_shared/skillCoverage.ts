@@ -18,7 +18,7 @@ const isCanary = (s: CoverageSkill) => s.name.startsWith("[Smoke]");
 
 export function neglectedSkills(skills: CoverageSkill[], quests: CoverageQuest[], opts: { now?: number; idleDays?: number } = {}): NeglectedSkill[] {
   const now = opts.now ?? Date.now();
-  const idleDays = opts.idleDays ?? 30;
+  const idleDays = opts.idleDays ?? 21; // matches when an idle limb starts to decay
   const open = new Set<string>();
   for (const q of quests) {
     if (q.status === "completed" || q.status === "failed") continue;
@@ -37,7 +37,8 @@ export function neglectedSkills(skills: CoverageSkill[], quests: CoverageQuest[]
       if (!parent || parent.parent_skill_id || !s.unlocked || (s.proficiency ?? 0) >= 100) continue;
       kind = "sequence";
     }
-    const last = s.last_trained_at ?? s.updated_at ?? null;
+    // last_trained_at only: updated_at moves on any edit (renames, descriptions), so it says nothing about training.
+    const last = s.last_trained_at ?? null;
     const idle = last ? Math.floor((now - new Date(last).getTime()) / DAY) : null;
     if (idle !== null && idle < idleDays) continue;
     const parent = s.parent_skill_id ? byId.get(s.parent_skill_id) : undefined;

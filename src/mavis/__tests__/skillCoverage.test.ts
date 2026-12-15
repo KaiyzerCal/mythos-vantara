@@ -11,6 +11,10 @@ describe("neglectedSkills", () => {
     const out = neglectedSkills(skills, [{ status: "active", linked_skill_ids: ["b"] }], { now: NOW });
     expect(out.map((s) => s.name)).toEqual(["Haki"]);
   });
+  it("ignores updated_at: a recent edit does not make an untrained skill look trained", () => {
+    const out = neglectedSkills([sk({ id: "a", name: "Haki", last_trained_at: ago(25), updated_at: ago(0) })], [], { now: NOW });
+    expect(out).toHaveLength(1);
+  });
   it("treats a finished quest as no coverage", () => {
     const out = neglectedSkills([sk({ id: "a", name: "Haki" })], [{ status: "completed", linked_skill_ids: ["a"] }], { now: NOW });
     expect(out).toHaveLength(1);
