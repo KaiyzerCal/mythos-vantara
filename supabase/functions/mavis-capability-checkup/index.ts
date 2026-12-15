@@ -13,7 +13,7 @@
 // The result is saved as a note (so MAVIS can recall it) and read back through the get_capabilities action, so MAVIS
 // answers "can you do X?" from this table instead of from its prompt.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { composioToolkits } from "../_shared/composio.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
@@ -95,7 +95,7 @@ async function connectedApps(uid: string): Promise<Result[]> {
   return want.map(([k, l]) => have.has(k) ? ok(`app_${k}`, l, "Connected apps", "active connection") : none(`app_${k}`, l, "Connected apps", "not connected; authorize it in Composio"));
 }
 
-async function coreData(sb: ReturnType<typeof createClient>, uid: string): Promise<Result[]> {
+async function coreData(sb: SupabaseClient, uid: string): Promise<Result[]> {
   const out: Result[] = [];
   const { count, error } = await sb.from("skills").select("*", { count: "exact", head: true }).eq("user_id", uid);
   out.push(error ? bad("data_skills", "Skills and quests data", "Core", error.message) : ok("data_skills", "Skills and quests data", "Core", `${count} skills readable`));
@@ -123,7 +123,7 @@ const KEY_ONLY: Array<[string, string, string, string[]]> = [
   ["youtube_key", "YouTube Data API", "Research & web", ["YOUTUBE_API_KEY"]], ["github", "GitHub token", "Dev & code", ["GITHUB_TOKEN"]],
 ];
 
-async function allProbes(sb: ReturnType<typeof createClient>, uid: string): Promise<Result[]> {
+async function allProbes(sb: SupabaseClient, uid: string): Promise<Result[]> {
   const gem = env("GEMINI_API_KEY", "GOOGLE_AI_API_KEY", "GOOGLE_API_KEY");
   const grp = env("GROQ_API_KEY");
   const xai = env("XAI_API_KEY", "GROK_API_KEY", "X_AI_API_KEY");
