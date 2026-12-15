@@ -210,7 +210,7 @@ Deno.serve(async (req) => {
     else await sb.from("mavis_notes").insert({ user_id: uid, title: NOTE_TITLE, content, tags: ["system", "capabilities", "checkup", "self-knowledge"], updated_at: at });
 
     // Tell the operator only when something that worked before now fails.
-    const before = new Map(parsePrevious(prev?.content).map((r) => [r.key, r.status]));
+    const before = new Map<string, Status>(parsePrevious(prev?.content).map((r): [string, Status] => [r.key, r.status]));
     const regressions = results.filter((r) => r.status === "broken" && before.get(r.key) === "verified");
     if (regressions.length > 0) await telegram(`MAVIS capability checkup: ${regressions.length} thing${regressions.length > 1 ? "s" : ""} stopped working:\n` + regressions.map((r) => `• ${r.label}: ${r.detail}`).join("\n"));
 
