@@ -1,4 +1,4 @@
-import { neglectedSkills, groupNeglected, type CoverageSkill, type CoverageQuest } from "./skillCoverage.ts";
+import { neglectedSkills, groupNeglected, type CoverageSkill, type CoverageQuest, type NeglectedSkill } from "./skillCoverage.ts";
 
 // deno-lint-ignore no-explicit-any
 async function pageAll<T>(sb: any, table: string, cols: string, userId: string): Promise<T[]> {
@@ -10,6 +10,16 @@ async function pageAll<T>(sb: any, table: string, cols: string, userId: string):
     if (!data || data.length < 1000) break;
   }
   return rows;
+}
+
+/** The neglected skills themselves, with descriptions, most progress at risk first. Read-only; no embedding columns. */
+// deno-lint-ignore no-explicit-any
+export async function loadNeglectedList(sb: any, userId: string, idleDays = 21): Promise<NeglectedSkill[]> {
+  const [skills, quests] = await Promise.all([
+    pageAll<CoverageSkill>(sb, "skills", "id, name, category, tier, proficiency, unlocked, parent_skill_id, energy_type, last_trained_at, description", userId),
+    pageAll<CoverageQuest>(sb, "quests", "id, status, linked_skill_ids", userId),
+  ]);
+  return neglectedSkills(skills, quests, { idleDays });
 }
 
 /** Reads skills and quests (no embedding columns) and returns the neglected skills, grouped. Read-only. */

@@ -1,0 +1,89 @@
+// The System issues the day's quests, and a missed daily costs a small penalty quest, never XP. Pure rules live here so
+// they are tested; mavis-system-quests does the reading and writing.
+import type { ProposedQuest } from "./neglectQuests.ts";
+
+export interface SystemSettings { daily: boolean; penalties: boolean }
+export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = { daily: true, penalties: true };
+
+/** Reads the opt-outs from profiles.notification_settings.system, defaulting to on. */
+export function readSystemSettings(notificationSettings: unknown): SystemSettings {
+  const s = (notificationSettings && typeof notificationSettings === "object" ? (notificationSettings as Record<string, unknown>).system : null) as Record<string, unknown> | null;
+  return {
+    daily: typeof s?.daily === "boolean" ? s.daily : DEFAULT_SYSTEM_SETTINGS.daily,
+    penalties: typeof s?.penalties === "boolean" ? s.penalties : DEFAULT_SYSTEM_SETTINGS.penalties,
+  };
+}
+
+export const SYSTEM_DAILY_CATEGORY = "System Daily";
+export const PENALTY_CATEGORY = "Penalty";
+
+/** Local hour (0-23) in the operator's timezone; falls back to UTC for a bad zone name. */
+export function localHour(timeZone: string | null | undefined, now = new Date()): number {
+  try {
+    const h = new Intl.DateTimeFormat("en-US", { timeZone: timeZone || "UTC", hour: "numeric", hourCycle: "h23" }).format(now);
+    return Number(h) % 24;
+  } catch {
+    return now.getUTCHours();
+  }
+}
+
+/** No quests or penalties land while the operator should be asleep. */
+export function isQuietHour(timeZone: string | null | undefined, now = new Date()): boolean {
+  const h = localHour(timeZone, now);
+  return h >= 22 || h < 5;
+}
+
+/** A neglected-skill draft shaped as a System daily: due within the day, flagged with the System category. */
+export function asSystemDaily(q: ProposedQuest, now = new Date()) {
+  const { skill_id: _skill, ...rest } = q;
+  return {
+    ...rest,
+    quest_type: "daily" as const,
+    category: SYSTEM_DAILY_CATEGORY,
+    description: `[System] ${rest.description}`,
+    deadline: new Date(now.getTime() + 22 * 3_600_000).toISOString(),
+  };
+}
+
+/** The penalty is deliberately small and useful: a reset, not a punishment. No XP is ever removed. */
+export function penaltyQuest(failedTitles: string[], now = new Date()) {
+  const what = failedTitles.slice(0, 3).join(", ");
+  return {
+    title: "Penalty: 20-minute reset",
+    description: `[System] You missed: ${what}. Take 20 minutes to reset: clear one thing that is stuck and choose tomorrow's first action.`,
+    quest_type: "daily",
+    difficulty: "Easy",
+    category: PENALTY_CATEGORY,
+    xp_reward: 20,
+    is_consequence: true,
+    completion_criteria: ["Spend 20 minutes on one stuck thing", "Write tomorrow's first action"],
+    deadline: new Date(now.getTime() + 24 * 3_600_000).toISOString(),
+  };
+}
+
+/** After this many missed days in a row the System stops penalising and offers a lighter reset instead. */
+export const MAX_PENALTY_STREAK = 3;
+
+export function resetQuest(now = new Date()) {
+  return {
+    title: "Reset: restart small",
+    description: "[System] A few hard days. No penalty today. Do one 10-minute thing that moves anything forward, then stop.",
+    quest_type: "daily",
+    difficulty: "Easy",
+    category: SYSTEM_DAILY_CATEGORY,
+    xp_reward: 20,
+    completion_criteria: ["Do one 10-minute thing", "Stop when the time is up"],
+    deadline: new Date(now.getTime() + 24 * 3_600_000).toISOString(),
+  };
+}
+
+/** Distinct calendar days (UTC) among failed System dailies, counted back from yesterday as a consecutive streak. */
+export function missedDayStreak(failedAt: string[], now = new Date()): number {
+  const days = new Set(failedAt.map((d) => d.slice(0, 10)));
+  let streak = 0;
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(now.getTime() - i * 86_400_000).toISOString().slice(0, 10);
+    if (days.has(d)) streak++; else break;
+  }
+  return streak;
+}
