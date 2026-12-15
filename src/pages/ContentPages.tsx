@@ -1270,7 +1270,7 @@ const DEFAULT_SKILLS = [
 ];
 
 export function SkillsPage() {
-  const { skills, skillsLoading, createSkill, updateSkill, deleteSkill, quests } = useAppData();
+  const { skills, skillsLoading, createSkill, updateSkill, deleteSkill, quests, refetchQuests } = useAppData();
   const { user } = useAuth();
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1507,7 +1507,7 @@ export function SkillsPage() {
         actions={<button onClick={() => { resetForm(); setShowCreate(true); }} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-primary/10 border border-primary/30 text-primary rounded"><Plus size={12} /> Add Skill</button>}
       />
 
-      <NeglectedSkillsPanel skills={skills as any} quests={quests as any} />
+      <NeglectedSkillsPanel skills={skills as any} quests={quests as any} onCreated={() => { void refetchQuests(); }} />
 
       {/* Skill Chains */}
       <HudCard className="border-cyan-500/20 bg-cyan-500/5">

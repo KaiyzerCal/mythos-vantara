@@ -5,12 +5,13 @@
 export interface CoverageSkill {
   id: string; name: string; category: string | null; tier: number | null; proficiency: number | null;
   unlocked: boolean | null; parent_skill_id: string | null; energy_type?: string | null;
-  last_trained_at?: string | null; updated_at?: string | null;
+  last_trained_at?: string | null; updated_at?: string | null; description?: string | null;
 }
 export interface CoverageQuest { status: string; linked_skill_ids: string[] | null }
 
 export interface NeglectedSkill {
   id: string; name: string; group: string; tier: number; proficiency: number; days_idle: number | null; kind: "general" | "sequence";
+  description: string | null; pathway: string | null; // pathway = the Beyonder root name, for sequences
 }
 
 const DAY = 86_400_000;
@@ -42,7 +43,7 @@ export function neglectedSkills(skills: CoverageSkill[], quests: CoverageQuest[]
     const idle = last ? Math.floor((now - new Date(last).getTime()) / DAY) : null;
     if (idle !== null && idle < idleDays) continue;
     const parent = s.parent_skill_id ? byId.get(s.parent_skill_id) : undefined;
-    out.push({ id: s.id, name: s.name, group: kind === "sequence" ? `Beyonder: ${parent?.name ?? "pathway"}` : (s.category || "General"), tier: s.tier ?? 1, proficiency: s.proficiency ?? 0, days_idle: idle, kind });
+    out.push({ id: s.id, name: s.name, group: kind === "sequence" ? `Beyonder: ${parent?.name ?? "pathway"}` : (s.category || "General"), tier: s.tier ?? 1, proficiency: s.proficiency ?? 0, days_idle: idle, kind, description: s.description ?? null, pathway: kind === "sequence" ? (parent?.name ?? null) : null });
   }
   // Most progress at risk first: the higher the proficiency, the more there is to lose, then the longest idle.
   return out.sort((a, b) => b.proficiency - a.proficiency || (b.days_idle ?? 9999) - (a.days_idle ?? 9999));
