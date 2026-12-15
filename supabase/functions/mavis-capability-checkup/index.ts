@@ -17,6 +17,8 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.4
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { composioToolkits } from "../_shared/composio.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
+import { buildRealtimeSessionBody, mintRealtimeSecret, DEFAULT_REALTIME_MODEL } from "../_shared/realtimeSession.ts";
+import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -60,10 +62,17 @@ async function openaiAndVoice(): Promise<Result[]> {
   if (!r.ok) return [bad("openai", "OpenAI", "AI providers", `provider answered ${r.status || "no response"}`), bad("voice_realtime", "Realtime voice", "Voice", "cannot reach OpenAI to check the voice model")];
   const ids: string[] = (r.body?.data ?? []).map((m: { id: string }) => m.id);
   const realtime = ids.filter((i) => /realtime/i.test(i) && !/transcribe|mini-tts/i.test(i)).sort();
-  const want = env("OPENAI_REALTIME_MODEL") || "gpt-4o-realtime-preview-2024-12-17";
-  const voice = ids.includes(want)
-    ? ok("voice_realtime", "Realtime voice", "Voice", `configured model ${want} is available. Realtime models offered to this key: ${realtime.slice(0, 8).join(", ") || "none"}`)
-    : bad("voice_realtime", "Realtime voice", "Voice", `configured model ${want} is NOT offered to this key. Offered: ${realtime.slice(0, 8).join(", ") || "none"}. Set OPENAI_REALTIME_MODEL to one of these`);
+  const want = env("OPENAI_REALTIME_MODEL") || DEFAULT_REALTIME_MODEL;
+  let voice: Result;
+  if (!ids.includes(want)) {
+    voice = bad("voice_realtime", "Realtime voice", "Voice", `configured model ${want} is NOT offered to this key. Offered: ${realtime.slice(0, 8).join(", ") || "none"}. Set OPENAI_REALTIME_MODEL to one of these`);
+  } else {
+    // Mint a real session with the app's own settings and tools. An ephemeral key costs nothing until it is used.
+    const m = await mintRealtimeSecret(secret, buildRealtimeSessionBody({ model: want, instructions: "capability checkup", tools: toOpenAIRealtimeTools() }));
+    voice = m.ok
+      ? ok("voice_realtime", "Realtime voice", "Voice", `model ${want}: a voice session with the app's real tools was created. The browser connection itself is not tested here`)
+      : bad("voice_realtime", "Realtime voice", "Voice", `model ${want} is offered but creating a session failed (HTTP ${m.status}): ${m.error ?? ""}`);
+  }
   return [ok("openai", "OpenAI", "AI providers", "key accepted"), voice];
 }
 
@@ -189,39 +198,13 @@ async function telegram(text: string) {
 }
 
 
-interface VoiceProbe { path: "sessions" | "client_secrets"; body: unknown; also_calls?: boolean }
-async function voiceProbe(p: VoiceProbe) {
-  const key = env("OPENAI_API_KEY", "OPENAI_API");
-  if (!key) return { error: "no OpenAI key" };
-  const redact = (t: string) => t.replace(/ek_[A-Za-z0-9_-]+/g, "ek_<redacted>").slice(0, 1800);
-  const r = await fetch(`https://api.openai.com/v1/realtime/${p.path}`, {
-    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify(p.body), signal: AbortSignal.timeout(20_000),
-  });
-  const text = await r.text();
-  const out: Record<string, unknown> = { mint_status: r.status, mint_body: redact(text) };
-  if (p.also_calls && r.ok) {
-    // Does the SDP exchange endpoint exist for this key? A bogus offer should fail on the SDP, not on the URL.
-    let ek = "";
-    try { const j = JSON.parse(text); ek = j.value ?? j.client_secret?.value ?? ""; } catch { /* ignore */ }
-    if (ek) {
-      const c = await fetch("https://api.openai.com/v1/realtime/calls", { method: "POST", headers: { Authorization: `Bearer ${ek}`, "Content-Type": "application/sdp" }, body: "v=0\r\n", signal: AbortSignal.timeout(20_000) });
-      out.calls_status = c.status; out.calls_body = redact(await c.text());
-    }
-  }
-  return out;
-}
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: { "Access-Control-Allow-Origin": "*" } });
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   try {
     // The in-app Run now button calls through mavis-actions, which passes the signed-in user's id.
-    const body = await req.json().catch(() => ({})) as { userId?: string; voice_probe?: VoiceProbe };
-    // Service-role only diagnostic: relays a test request to OpenAI's realtime endpoints and returns status plus error text,
-    // with any key redacted. Used to find the exact request shape for a realtime model without guessing.
-    if (body.voice_probe) return json(await voiceProbe(body.voice_probe));
+    const body = await req.json().catch(() => ({})) as { userId?: string };
     let uid = (typeof body.userId === "string" && body.userId) || resolveOperatorUid(req);
     if (!uid) {
       const { data } = await sb.from("quests").select("user_id").order("created_at", { ascending: false }).limit(1);
