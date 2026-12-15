@@ -2700,6 +2700,21 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       return await buildProgressSummary(sb, userId);
     }
 
+    // What MAVIS can verifiably do right now, from the weekly capability checkup note. Read-only.
+    case "get_capabilities": {
+      const { data: note } = await sb.from("mavis_notes").select("content, updated_at").eq("user_id", userId).eq("title", "MAVIS Capability Checkup").maybeSingle();
+      if (!note) throw new Error("No capability checkup has run yet. Tell the operator you have not verified your tools.");
+      const m = String(note.content ?? "").match(/```json\n([\s\S]*?)\n```/);
+      let results: Array<{ label: string; category: string; status: string; detail: string }> = [];
+      try { results = JSON.parse(m?.[1] ?? "{}").results ?? []; } catch { /* fall through to the text */ }
+      const by = (st: string) => results.filter((r) => r.status === st).map((r) => `${r.label}: ${r.detail}`);
+      return {
+        checked_at: note.updated_at,
+        rule: "Only 'verified' items are known to work. Never claim a broken or not_set_up item. For 'unproven', say a key exists but you have not tested it.",
+        verified: by("verified"), broken: by("broken"), not_set_up: by("unconfigured"), unproven: by("unproven"),
+      };
+    }
+
     case "search_app":
     case "search_journal":
     case "search_vault": {

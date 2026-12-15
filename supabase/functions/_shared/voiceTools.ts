@@ -35,6 +35,12 @@ export const VOICE_TOOL_SPECS: VoiceToolSpec[] = [
     required: [],
   },
   {
+    name: "get_capabilities",
+    description: "Read which of your own tools actually work right now (web search, email, calendar, posting, video and image generation, voice, phone). Call this before saying you can or cannot do something that depends on an outside tool or key. Only items listed as verified are known to work; never claim a broken or not set up item; for unproven items say a key exists but you have not tested it.",
+    params: {},
+    required: [],
+  },
+  {
     name: "search_app",
     description: "Search the operator's own data: journal entries, vault, notes, memories, meetings. Use it when they ask what they wrote or decided before, or to find something of theirs. Answer from the results; if nothing matches, say so.",
     params: {

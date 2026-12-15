@@ -122,6 +122,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromBackend": [
       "mavis-a2a",
       "mavis-agent",
+      "mavis-capability-checkup",
       "mavis-chat",
       "mavis-council-heartbeat",
       "mavis-director",
@@ -152,6 +153,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "mavis-actions",
       "mavis-agent-builder",
       "mavis-campaign-runner",
+      "mavis-capability-checkup",
       "mavis-gmail-webhook",
       "mavis-goal-agent",
       "mavis-mcp-server",
@@ -202,7 +204,8 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/pages/AgentReachPage.tsx"
     ],
     "calledFromBackend": [
-      "mavis-actions"
+      "mavis-actions",
+      "mavis-capability-checkup"
     ],
     "isCronTarget": false,
     "requiresJwt": true,
@@ -650,6 +653,17 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromBackend": [],
     "isCronTarget": false,
     "requiresJwt": false,
+    "autonomyPathway": null
+  },
+  {
+    "name": "mavis-capability-checkup",
+    "category": "Uncategorized",
+    "purpose": null,
+    "status": "ORPHANED",
+    "calledFromFrontend": [],
+    "calledFromBackend": [],
+    "isCronTarget": false,
+    "requiresJwt": true,
     "autonomyPathway": null
   },
   {
