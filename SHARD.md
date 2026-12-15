@@ -149,7 +149,6 @@ All 19 invest-* skills belong to the Analyst role and power the 4-member Berkshi
 | `mavis-heartbeat` | Keep-alive cron — checks flag table, triggers LLM work only when flagged (fast/cheap pattern) |
 | `mavis-trigger-engine` | Event-based trigger evaluation — fires functions when conditions are met |
 | `mavis-event-dispatcher` | Dispatches events to subscribed handlers |
-| `mavis-event-router` | Routes events by type to the correct function |
 | `mavis-signal-watcher` | Monitors signals (RSS, webhooks, APIs) for trigger conditions |
 | `mavis-proactive-agent` | Proactively messages Calvin when conditions warrant (standing orders, streak breaks, goal blockers) |
 | `mavis-proactive-nudge` | Sends a targeted nudge based on current state |
@@ -538,7 +537,6 @@ All 19 invest-* skills belong to the Analyst role and power the 4-member Berkshi
 | Function | Purpose |
 |---|---|
 | `mavis-demo` | Demo/response-type classification endpoint |
-| `mavis-team` | Manages teams and shared workspaces |
 | `mavis-skill-catalog` | Browseable, installable skill catalog (OpenClaw/Hermes pattern) |
 
 ---
