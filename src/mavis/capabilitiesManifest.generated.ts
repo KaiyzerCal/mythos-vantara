@@ -112,6 +112,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromFrontend": [
       "src/components/CapabilityCheckupPanel.tsx",
       "src/components/MavisPageControl.tsx",
+      "src/components/NeglectedSkillsPanel.tsx",
       "src/hooks/useQuests.ts",
       "src/mavis/useMavisActionHandlers.ts",
       "src/mavis/voiceReadTools.ts",
