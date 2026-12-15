@@ -1,5 +1,7 @@
 # Monitoring fixes
 
+- [ ] Record the existing mavis-core-loop-check HTTP schedule as a Drizzle migration — blocked because the migration tool refuses SQL referencing scheduling credentials. mavis-watchdog deployment succeeded; job 216 remains active at 09:23 UTC daily. Requires a supported migration-recording path that preserves the existing callback.
+
 - [x] Preserve Black Sun direct gains before convergence; run regression tests.
 - [x] Correct Telegram profile and energy fields; verify quest fields and run regression tests.
 - [x] Deploy mavis-actions and mavis-telegram-bot; preview build and all 22 targeted tests pass.
