@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-audit --no-fund --no-package-lock
       - name: Guardrail tests
         run: npx vitest run src/mavis/__tests__/performanceGuardrails.test.ts
       - name: Build and check bundle size
