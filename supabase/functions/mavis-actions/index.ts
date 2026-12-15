@@ -2,6 +2,7 @@ import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
+import { readSystemSettings } from "../_shared/systemQuests.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -2711,6 +2712,18 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     // Fresh numbers for "where am I?" questions: pathways, tiers, quests, level. Read-only.
     case "get_progress_summary": {
       return await buildProgressSummary(sb, userId);
+    }
+
+    // Turn the System's daily quests and penalty quests on or off. Stored in profiles.notification_settings.system.
+    case "set_system_quest_settings": {
+      const { data: prof } = await sb.from("profiles").select("notification_settings").eq("id", userId).maybeSingle();
+      const cur = (prof?.notification_settings && typeof prof.notification_settings === "object" ? prof.notification_settings : {}) as Record<string, unknown>;
+      const system = { ...readSystemSettings(cur) } as Record<string, boolean>;
+      if (typeof p.daily === "boolean") system.daily = p.daily;
+      if (typeof p.penalties === "boolean") system.penalties = p.penalties;
+      const { error } = await sb.from("profiles").update({ notification_settings: { ...cur, system } }).eq("id", userId);
+      if (error) throw error;
+      return { system_quests: system };
     }
 
     // Skills nothing is training: no open quest and idle for a while. Read-only; MAVIS offers quests for them.
