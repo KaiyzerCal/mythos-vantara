@@ -29,6 +29,12 @@ interface VoiceToolSpec {
 
 export const VOICE_TOOL_SPECS: VoiceToolSpec[] = [
   {
+    name: "get_progress",
+    description: "Read the operator's CURRENT progression live: level, XP, every Beyonder pathway with its current sequence and percentage, their general skills by tier, and quest counts. Call this before stating ANY skill, pathway, tier, percentage, level or quest number, and whenever they ask how they are doing or about their progress. Never answer such questions from memory or from the context text.",
+    params: {},
+    required: [],
+  },
+  {
     name: "search_app",
     description: "Search the operator's own data: journal entries, vault, notes, memories, meetings. Use it when they ask what they wrote or decided before, or to find something of theirs. Answer from the results; if nothing matches, say so.",
     params: {

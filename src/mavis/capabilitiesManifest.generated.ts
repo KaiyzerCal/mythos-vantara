@@ -128,6 +128,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "mavis-heartbeat",
       "mavis-persona-router",
       "mavis-task-executor",
+      "mavis-watchdog",
       "mavis-webhook",
       "telegram-webhook"
     ],

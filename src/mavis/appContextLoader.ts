@@ -35,7 +35,7 @@ const GATEWAY_PAGE_SIZE = 1000;
 // These tables carry a 1,536-number `embedding` per row (~19 KB as JSON) that no prompt or screen reads. With `select *`
 // the skills read alone moved ~27 MB, and quests, journal and vault another ~11 MB, on every chat and voice start.
 const NO_EMBEDDING_COLUMNS: Record<string, string> = {
-  quests: "id,user_id,title,description,type,status,difficulty,xp_reward,codex_points_reward,progress_current,progress_target,real_world_mapping,category,deadline,loot_rewards,linked_skill_ids,created_at,updated_at,buff_effects,debuff_effects,parent_quest_id,consequence_quest_id,difficulty_rating,is_consequence,parent_task_id,current_state,ideal_state,effort_tier,phase,completion_criteria,decisions_log,last_reviewed_at",
+  quests: "id,user_id,title,description,type,status,difficulty,xp_reward,codex_points_reward,progress_current,progress_target,real_world_mapping,category,deadline,loot_rewards,linked_skill_ids,created_at,updated_at,buff_effects,debuff_effects,parent_quest_id,consequence_quest_id,difficulty_rating,is_consequence,parent_task_id,current_state,ideal_state,effort_tier,phase,completion_criteria,decisions_log,last_reviewed_at,criteria_done",
   skills: "id,user_id,name,description,category,energy_type,tier,unlocked,cost,proficiency,prerequisites,created_at,updated_at,parent_skill_id,is_sovereign_trunk,body_mapping,last_trained_at,peak_proficiency",
   journal_entries: "id,user_id,title,content,tags,category,importance,mood,xp_earned,created_at,updated_at,emotion_scores,emotion_tagged,dominant_emotion",
   vault_entries: "id,user_id,title,content,category,importance,attachments,created_at,updated_at",

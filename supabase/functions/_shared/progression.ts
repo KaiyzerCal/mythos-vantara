@@ -10,13 +10,26 @@ export const XP_CEILING: Record<string, number> = { Easy: 60, Normal: 120, Hard:
  */
 export function weightedXp(
   xpReward: number, difficulty: string, progressCurrent?: unknown, progressTarget?: unknown,
+  criteriaDone?: unknown, criteriaTotal?: unknown,
 ): number {
   const base = Math.max(0, Math.round(Number(xpReward) || 0));
   const ceiling = XP_CEILING[difficulty] ?? XP_CEILING.Normal;
   const cur = Number(progressCurrent ?? 0);
   const tgt = Number(progressTarget ?? 1);
-  const fraction = tgt > 1 && cur > 0 && cur < tgt ? Math.max(0.5, cur / tgt) : 1;
+  const progressFraction = tgt > 1 && cur > 0 && cur < tgt ? Math.max(0.5, cur / tgt) : 1;
+  // Ticked "done" conditions take precedence when the operator has been tracking them. Nothing ticked means untracked
+  // (pays in full); all ticked is a full payout; some ticked pays that share, never below half.
+  const fraction = criteriaFraction(criteriaDone, criteriaTotal) ?? progressFraction;
   return Math.round(Math.min(base, ceiling) * fraction);
+}
+
+/** Share of "done" conditions met, or null when tracking is not in use (nothing ticked) or complete. */
+export function criteriaFraction(done: unknown, total: unknown): number | null {
+  const n = Number(total ?? 0);
+  if (!Array.isArray(done) || n <= 0) return null;
+  const ticked = done.slice(0, n).filter(Boolean).length;
+  if (ticked === 0 || ticked >= n) return null;
+  return Math.max(0.5, ticked / n);
 }
 
 /** Digestion gate: when on, a Black Sun sequence at 100% waits for an Ascension Ritual before the next one opens. */

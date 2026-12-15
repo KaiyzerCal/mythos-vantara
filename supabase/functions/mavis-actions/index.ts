@@ -1,3 +1,5 @@
+import { abilityLinkIds } from "../_shared/abilityLinks.ts";
+import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -606,6 +608,16 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const sefPlan = rebuildPlan(sefPlan0, linkedSkillIds);
       const anchored = await withPrimaryAxis(sb, userId, linkedSkillIds, sefPlan);
       linkedSkillIds = anchored.ids;
+      // Abilities earn progress too: also link the ability each linked sequence practises, when the quest text clearly matches one.
+      let abilitiesLinked: string[] = [];
+      if (p.link_abilities !== false) {
+        try {
+          abilitiesLinked = await abilityLinkIds(sb, userId, linkedSkillIds, `${String(p.title || "")} ${String(p.description || "")}`);
+          if (abilitiesLinked.length > 0) linkedSkillIds = [...linkedSkillIds, ...abilitiesLinked];
+        } catch (err) {
+          console.warn("[create_quest] ability link failed:", err instanceof Error ? err.message : err);
+        }
+      }
       const limbProposalMsg = limbProposalNote(limbSplit.proposed, sefPlan0 && sefPlan0.trunk ? (activeTrunkSequence(sefPlan0.trunk.id, sefPlan0.all)?.name ?? null) : null);
       const { data: newQuest, error } = await sb.from("quests").insert({
         user_id: userId,
@@ -662,6 +674,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         limb_note: limbLabels(linkedSkillIds, sefPlan0).length > 0 ? "The limb was linked automatically. Tell the operator which limb you linked and that they can change it any time (update_quest, link_mode add or replace_links)." : undefined,
         limb_proposal: limbSplit.proposed.length > 0 ? { options: limbSplit.proposed, instruction: limbProposalMsg } : undefined,
         primary_axis_added: anchored.added ?? undefined,
+        abilities_linked: abilitiesLinked.length > 0 ? abilitiesLinked : undefined,
         pathways_resolved_to_current_sequence: anchored.swapped.length > 0 ? anchored.swapped : undefined,
         quest_id: newQuest?.id ?? null,
         linked_skill_ids: linkedSkillIds,
@@ -803,7 +816,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       // task_id. Found via vantara-crud-update-fix-brief.md follow-up.
       const questId = await resolveId(sb, userId, "quests", (p.quest_id || p.task_id || p.id) as string, (p.quest_name || p.title) as string, "title");
       const updates: Record<string, unknown> = {};
-      for (const key of ["title", "description", "type", "status", "difficulty", "xp_reward", "codex_points_reward", "progress_current", "progress_target", "real_world_mapping", "category", "buff_effects", "debuff_effects", "loot_rewards", "completion_criteria", "is_consequence", "consequence_quest_id"]) {
+      for (const key of ["title", "description", "type", "status", "difficulty", "xp_reward", "codex_points_reward", "progress_current", "progress_target", "real_world_mapping", "category", "buff_effects", "debuff_effects", "loot_rewards", "completion_criteria", "criteria_done", "is_consequence", "consequence_quest_id"]) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       // quest_type is the flat-dispatch-safe alternate name for "type" —
@@ -866,7 +879,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
 
     case "complete_quest": {
       const questId = await resolveId(sb, userId, "quests", (p.quest_id || p.id) as string, (p.quest_name || p.title) as string, "title");
-      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target").eq("id", questId).eq("user_id", userId).maybeSingle();
+      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done").eq("id", questId).eq("user_id", userId).maybeSingle();
       if (findErr) throw findErr;
       if (!quest) throw new Error(`quests: no quest found for id "${questId}"`);
       const { data: updated, error: updErr } = await sb.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", questId).eq("user_id", userId).select("id");
@@ -875,7 +888,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       // These four touch different rows/columns (profile xp, activity log, skills, rewards), so they run together;
       // they used to run one after another, which made completing a quest the slowest action (~8s average).
       // Weighted payout: the stated xp_reward held to the difficulty ceiling and scaled for partial multi-step progress.
-      const effXp = weightedXp(Number(quest.xp_reward || 0), String(quest.difficulty || "Normal"), (quest as any).progress_current, (quest as any).progress_target);
+      const effXp = weightedXp(Number(quest.xp_reward || 0), String(quest.difficulty || "Normal"), (quest as any).progress_current, (quest as any).progress_target,
+        (quest as any).criteria_done, Array.isArray((quest as any).completion_criteria) ? (quest as any).completion_criteria.length : 0);
       const [, , sefirot] = await Promise.all([
         awardXP(sb, userId, effXp),
         logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${effXp})` : ""}`, effXp),
@@ -2679,6 +2693,11 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
           ? `This is part of a ${full.length.toLocaleString("en-US")}-character entry. Call again with offset=${offset + limit} to continue; do not guess what the rest says.`
           : undefined,
       };
+    }
+
+    // Fresh numbers for "where am I?" questions: pathways, tiers, quests, level. Read-only.
+    case "get_progress_summary": {
+      return await buildProgressSummary(sb, userId);
     }
 
     case "search_app":

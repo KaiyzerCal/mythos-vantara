@@ -82,3 +82,8 @@ export function mapSpokenIndex(spokenIndex: number, spokenLength: number, shownL
 export const SPOKEN_STYLE_BLOCK = `
 
 SPEAKING STYLE: You are talking out loud. Never read database ids, UUIDs or id fragments aloud (for example "ce609c7d" or a long string of letters and digits); refer to things by name instead. Only say an id if the operator explicitly asks for it or you are working in an analysis or architecture mode. Never say punctuation or formatting symbols aloud: no "dash", "hyphen", "asterisk", "hash", "bullet", "slash", "underscore", "arrow", "pipe" or "bracket". Do not use markdown, bullet characters, numbering symbols or tables. Give lists as natural speech ("first... then... and finally..."), keep sentences short, and say numbers and units the way a person would.`;
+
+/** Voice grounding rule: numbers come from the get_progress tool, not from the context text (which is trimmed and can be stale). */
+export const GROUNDED_NUMBERS_BLOCK = `
+
+GROUNDED NUMBERS: before you state any skill, tier, pathway, sequence, percentage, level or quest count, or answer how the operator is doing, call the get_progress tool and answer from what it returns. Never say a number from memory or from the context text. If the tool fails, say you could not read it just now. Never say a pathway or skill is at zero unless the tool says so.`;

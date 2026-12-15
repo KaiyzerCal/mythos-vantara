@@ -1,6 +1,6 @@
 // MAVIS Watchdog — catches the failures that otherwise go unnoticed for months.
 //
-// Two checks in one function (service-role only; called by pg_cron every 6 hours and by hand
+// Three checks in one function (service-role only; called by pg_cron every 6 hours and by hand
 // after a deploy):
 //
 //  1. SMOKE TEST (rolling, 25 functions per run, ~2h per full cycle). Sends a CORS preflight (OPTIONS, no credentials) to every function listed in
@@ -9,6 +9,8 @@
 //     ok | boot_error (503 BOOT_ERROR) | missing (404 NOT_FOUND) | timeout | error. A function that
 //     WAS ok and now is not is a regression; any boot_error is a problem. "missing" is only a
 //     problem when the function used to be ok (repo folders that were never deployed are noise).
+//  3. CORE LOOP (mode "coreloop", daily): creates and completes a 0-XP "[Smoke]" quest through mavis-actions and checks the linked
+//     canary skill moved, plus a few data invariants. Details below.
 //  2. WATCHDOG. Looks for runaway spend and silent breakage:
 //       - a background job making >= 150 AI calls a day, or > $2/day total estimated spend,
 //       - AI calls where every provider failed,
@@ -217,6 +219,106 @@ async function integrityChecks(sb: Sb): Promise<Problem[]> {
   return problems;
 }
 
+
+// ── 3. Core loop check ───────────────────────────────────────────────────────
+// The one path the whole app exists for: a quest linked to a skill is created, completed, and the skill moves.
+// Runs against a throwaway "[Smoke]" quest worth 0 XP linked to a canary skill, through the real mavis-actions
+// function, then removes the quest and its activity-log lines. Only the canary skill keeps its progress.
+const CANARY_NAME = "[Smoke] Canary";
+async function operatorId(sb: Sb): Promise<string | null> {
+  const fromEnv = Deno.env.get("TELEGRAM_OPERATOR_USER_ID");
+  if (fromEnv) return fromEnv;
+  const { data } = await sb.from("profiles").select("id").limit(1);
+  return ((data ?? [])[0] as { id: string } | undefined)?.id ?? null;
+}
+
+async function callActions(userId: string, actions: unknown[]): Promise<{ ok: boolean; results: Array<{ success: boolean; error?: string; data?: Record<string, unknown> }>; error?: string }> {
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/mavis-actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${SERVICE_KEY}` },
+    body: JSON.stringify({ userId, actions }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  const text = await res.text();
+  try { return JSON.parse(text); } catch { return { ok: false, results: [], error: `HTTP ${res.status}: ${text.slice(0, 160)}` }; }
+}
+
+async function coreLoopCheck(sb: Sb): Promise<Problem[]> {
+  const problems: Problem[] = [];
+  const fail = (step: string, text: string) => problems.push({ id: `coreloop:${step}`, kind: "core loop broken", text });
+  const userId = await operatorId(sb);
+  if (!userId) { fail("operator", "no operator profile found to run the check as"); return problems; }
+  const started = new Date(Date.now() - 2000).toISOString();
+  let questId: string | null = null;
+  try {
+    let { data: canary } = await sb.from("skills").select("id, tier, proficiency").eq("user_id", userId).eq("name", CANARY_NAME).maybeSingle();
+    if (!canary) {
+      const { data: made, error } = await sb.from("skills").insert({
+        user_id: userId, name: CANARY_NAME, category: "System", energy_type: "Emerald Flames", tier: 1, unlocked: true,
+        cost: 0, proficiency: 0, prerequisites: [], description: "Canary for the daily core-loop check. Safe to ignore.",
+      }).select("id, tier, proficiency").single();
+      if (error || !made) { fail("canary", `could not create the canary skill: ${error?.message ?? "unknown"}`); return problems; }
+      canary = made;
+    }
+    const before = { tier: Number(canary!.tier ?? 0), prof: Number(canary!.proficiency ?? 0) };
+
+    const created = await callActions(userId, [{ type: "create_quest", params: {
+      title: "[Smoke] core loop check", description: "Automatic daily check. Removed right after it runs.",
+      type: "side", difficulty: "Easy", xp_reward: 0, linked_skill_ids: [canary!.id], auto_link_skills: false, allow_duplicate: true,
+    } }]);
+    const c = created.results?.[0];
+    questId = (c?.data?.quest_id as string | undefined) ?? null;
+    if (!created.ok || !c?.success || !questId) { fail("create", `create_quest failed: ${c?.error ?? created.error ?? "no quest id returned"}`); return problems; }
+
+    const done = await callActions(userId, [{ type: "complete_quest", params: { quest_id: questId } }]);
+    if (!done.ok || !done.results?.[0]?.success) { fail("complete", `complete_quest failed: ${done.results?.[0]?.error ?? done.error ?? "unknown"}`); return problems; }
+
+    const { data: q } = await sb.from("quests").select("status").eq("id", questId).maybeSingle();
+    if ((q as { status?: string } | null)?.status !== "completed") fail("status", `the quest did not end up completed (status: ${(q as { status?: string } | null)?.status ?? "missing"})`);
+    const { data: after } = await sb.from("skills").select("tier, proficiency").eq("id", canary!.id).maybeSingle();
+    const a = { tier: Number((after as { tier?: number } | null)?.tier ?? 0), prof: Number((after as { proficiency?: number } | null)?.proficiency ?? 0) };
+    if (!(a.tier > before.tier || a.prof > before.prof)) fail("skill", `the linked skill did not move (was tier ${before.tier} at ${before.prof}%, now tier ${a.tier} at ${a.prof}%)`);
+  } catch (err) {
+    fail("exception", err instanceof Error ? err.message : String(err));
+  } finally {
+    try {
+      if (questId) await sb.from("quests").delete().eq("id", questId).eq("user_id", userId);
+      await sb.from("activity_log").delete().eq("user_id", userId).gte("created_at", started)
+        .or("description.ilike.%[Smoke]%,description.ilike.%Smoke] Canary%");
+    } catch (err) { console.warn("[watchdog] core loop cleanup failed:", err instanceof Error ? err.message : err); }
+  }
+  return problems;
+}
+
+// Rules the data must always satisfy; each one has been broken by a bug before.
+async function invariantChecks(sb: Sb): Promise<Problem[]> {
+  const problems: Problem[] = [];
+  const all: Array<{ id: string; parent_skill_id: string | null; unlocked: boolean | null; category: string | null; proficiency: number | null }> = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from("skills").select("id, parent_skill_id, unlocked, category, proficiency").order("id").range(from, from + 999);
+    if (error) throw error;
+    all.push(...((data ?? []) as typeof all));
+    if (!data || data.length < 1000) break;
+  }
+  const byId = new Map(all.map((s) => [s.id, s]));
+  // 1. An ability must be unlocked exactly when its sequence is.
+  let abilityMismatch = 0;
+  for (const s of all) {
+    const par = s.parent_skill_id ? byId.get(s.parent_skill_id) : undefined;
+    if (s.category === "Beyonder" && par && par.parent_skill_id && Boolean(s.unlocked) !== Boolean(par.unlocked)) abilityMismatch++;
+  }
+  if (abilityMismatch > 0) problems.push({ id: "inv:ability-lock", kind: "ability locks out of step", text: `${abilityMismatch} abilities are locked or unlocked differently from their sequence` });
+  // 2. A general skill never rests at 100% (it moves up a tier and starts over).
+  const maxedGeneral = all.filter((s) => s.category !== "Beyonder" && Number(s.proficiency ?? 0) >= 100).length;
+  if (maxedGeneral > 0) problems.push({ id: "inv:maxed-general", kind: "skills stuck at 100%", text: `${maxedGeneral} general skills are at 100% instead of moving up a tier` });
+  // 3. Active quests should not link skills that no longer exist.
+  const { data: active } = await sb.from("quests").select("id, linked_skill_ids").eq("status", "active").limit(1000);
+  let dead = 0;
+  for (const q of (active ?? []) as Array<{ linked_skill_ids: string[] | null }>) for (const id of q.linked_skill_ids ?? []) if (!byId.has(id)) dead++;
+  if (dead > 0) problems.push({ id: "inv:dead-links", kind: "dead skill links", text: `${dead} links on active quests point at skills that no longer exist` });
+  return problems;
+}
+
 // ── Alerting ─────────────────────────────────────────────────────────────────
 async function sendTelegram(text: string): Promise<boolean> {
   if (!BOT_TOKEN || !CHAT_ID) return false;
@@ -238,7 +340,7 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const mode = String(body.mode ?? "all"); // all | smoke | watchdog
+    const mode = String(body.mode ?? "all"); // all | smoke | watchdog | coreloop
     const problems: Problem[] = [];
     let smoke: { checked: number; counts: Record<string, number>; targets: number; fresh: number } | null = null;
 
@@ -246,6 +348,11 @@ Deno.serve(async (req) => {
       const s = await smokeTest(sb, Array.isArray(body.names) ? body.names.map(String) : undefined);
       problems.push(...s.problems);
       smoke = { checked: s.checked, counts: s.counts, targets: s.targets, fresh: s.fresh };
+    }
+    if (mode === "all" || mode === "coreloop") {
+      for (const check of [coreLoopCheck, invariantChecks]) {
+        try { problems.push(...await check(sb)); } catch (err) { console.warn("[watchdog] check failed:", err instanceof Error ? err.message : err); }
+      }
     }
     if (mode === "all" || mode === "watchdog") {
       for (const check of [usageChecks, growthChecks, cronHttpChecks, integrityChecks]) {

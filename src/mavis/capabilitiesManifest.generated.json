@@ -101,6 +101,7 @@
       "mavis-heartbeat",
       "mavis-persona-router",
       "mavis-task-executor",
+      "mavis-watchdog",
       "mavis-webhook",
       "telegram-webhook"
     ],
