@@ -45,7 +45,7 @@ const DECLARED_UPDATE_FIELDS = {
   // (already real fields on both sides — this list had gone stale, not the
   // code) plus completion_criteria/is_consequence/consequence_quest_id
   // (newly wired on both sides in the same change as this fix).
-  update_quest: ["title", "description", "status", "difficulty", "xp_reward", "codex_points_reward", "progress_current", "progress_target", "real_world_mapping", "category", "buff_effects", "debuff_effects", "loot_rewards", "completion_criteria", "is_consequence", "consequence_quest_id"],
+  update_quest: ["title", "description", "status", "difficulty", "xp_reward", "codex_points_reward", "progress_current", "progress_target", "real_world_mapping", "category", "buff_effects", "debuff_effects", "loot_rewards", "completion_criteria", "criteria_done", "is_consequence", "consequence_quest_id"],
   // "type" deliberately excluded — see UpdateEnergySchema's energy_type comment.
   update_energy: ["current_value", "max_value", "status", "description", "color"],
 } as const;

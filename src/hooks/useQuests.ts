@@ -41,6 +41,8 @@ export interface Quest {
   effort_tier: "E1" | "E2" | "E3" | "E4" | "E5" | null;
   phase: "PLAN" | "BUILD" | "VERIFY" | "DONE" | null;
   completion_criteria: string[];
+  // Which "done" conditions are ticked, by index (true/false per condition). Empty means none ticked.
+  criteria_done: boolean[];
   decisions_log: { date: string; note: string }[];
   // Freshness tracking
   last_reviewed_at: string | null;
@@ -51,7 +53,7 @@ export interface Quest {
 export type CreateQuestInput = Omit<Quest, "id" | "user_id" | "created_at" | "updated_at">;
 export type UpdateQuestInput = Partial<CreateQuestInput>;
 
-const QUEST_COLUMNS = "id,user_id,title,description,type,status,difficulty,xp_reward,codex_points_reward,progress_current,progress_target,real_world_mapping,category,deadline,loot_rewards,linked_skill_ids,created_at,updated_at,buff_effects,debuff_effects,parent_quest_id,consequence_quest_id,difficulty_rating,is_consequence,parent_task_id,current_state,ideal_state,effort_tier,phase,completion_criteria,decisions_log,last_reviewed_at";
+const QUEST_COLUMNS = "id,user_id,title,description,type,status,difficulty,xp_reward,codex_points_reward,progress_current,progress_target,real_world_mapping,category,deadline,loot_rewards,linked_skill_ids,created_at,updated_at,buff_effects,debuff_effects,parent_quest_id,consequence_quest_id,difficulty_rating,is_consequence,parent_task_id,current_state,ideal_state,effort_tier,phase,completion_criteria,decisions_log,last_reviewed_at,criteria_done";
 
 export function useQuests() {
   const { user } = useAuth();

@@ -49,6 +49,8 @@ export const CreateQuestSchema = z.object({
   allow_duplicate: z.boolean().optional(),
 });
 // Read-only: suggests skill links for a quest that doesn't exist yet.
+// Read-only: live progression snapshot (pathways, tiers, quests, level). MAVIS calls it before quoting any number.
+export const GetProgressSummarySchema = z.object({ type: z.literal("get_progress_summary") });
 export const SuggestSkillLinksSchema = z.object({
   type: z.literal("suggest_skill_links"),
   title: TitleField,
@@ -105,6 +107,8 @@ export const UpdateQuestSchema = z.object({
   // Exact skill names (what the model can actually see); resolved server-side. Prefer these over ids.
   linked_skill_names: z.array(z.string()).optional(),
   completion_criteria: z.array(z.string()).optional(),
+  // Which "done" conditions are ticked, by position. Completing with only some ticked pays that share of the XP.
+  criteria_done: z.array(z.boolean()).optional(),
   is_consequence: z.boolean().optional(),
   consequence_quest_id: z.string().uuid().optional(),
 }).refine(
@@ -1263,7 +1267,7 @@ export const ComposioActionSchema = z.object({
 // UNION — ALL SCHEMAS
 export const ActionSchema = z.discriminatedUnion("type", [
   CreateQuestSchema, UpdateQuestSchema, DeleteQuestSchema, CompleteQuestSchema,
-  SuggestSkillLinksSchema, AutoLinkQuestSkillsSchema,
+  SuggestSkillLinksSchema, GetProgressSummarySchema, AutoLinkQuestSkillsSchema,
   CreateTaskSchema, UpdateTaskSchema, DeleteTaskSchema,
   CreateSkillSchema, CreateBeyonderPathwaySchema, CreateQuestsBulkSchema, UpdateSkillSchema, DeleteSkillSchema,
   CreateJournalSchema, UpdateJournalSchema, DeleteJournalSchema,

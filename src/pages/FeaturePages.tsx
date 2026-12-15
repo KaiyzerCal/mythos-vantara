@@ -830,6 +830,27 @@ export function QuestsPage() {
                             <span className="text-muted-foreground/60 italic">none</span>
                           )}
                         </div>
+                        {Array.isArray(q.completion_criteria) && q.completion_criteria.length > 0 && (
+                          <div className="text-xs font-mono space-y-1">
+                            <span className="text-muted-foreground">Done when{q.status === "active" ? " (tick each one; partly done pays partly):" : ":"}</span>
+                            {q.completion_criteria.map((c: string, i: number) => (
+                              <label key={i} className={`flex items-start gap-2 ${q.status === "active" ? "cursor-pointer" : "opacity-70"}`}>
+                                <input
+                                  type="checkbox"
+                                  className="mt-0.5"
+                                  checked={!!q.criteria_done?.[i]}
+                                  disabled={q.status !== "active"}
+                                  onChange={() => {
+                                    const n = q.completion_criteria.length;
+                                    const next = Array.from({ length: n }, (_, k) => (k === i ? !q.criteria_done?.[k] : !!q.criteria_done?.[k]));
+                                    updateQuest(q.id, { criteria_done: next } as any);
+                                  }}
+                                />
+                                <span className={q.criteria_done?.[i] ? "line-through text-muted-foreground" : "text-foreground"}>{c}</span>
+                              </label>
+                            ))}
+                          </div>
+                        )}
                         <div className="text-xs font-mono text-muted-foreground">Created: {new Date(q.created_at).toLocaleString()}</div>
                       </div>
                     )}
