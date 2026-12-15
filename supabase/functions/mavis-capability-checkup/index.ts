@@ -193,7 +193,9 @@ Deno.serve(async (req) => {
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   try {
-    let uid = resolveOperatorUid(req);
+    // The in-app Run now button calls through mavis-actions, which passes the signed-in user's id.
+    const body = await req.json().catch(() => ({})) as { userId?: string };
+    let uid = (typeof body.userId === "string" && body.userId) || resolveOperatorUid(req);
     if (!uid) {
       const { data } = await sb.from("quests").select("user_id").order("created_at", { ascending: false }).limit(1);
       uid = ((data ?? [])[0] as { user_id: string } | undefined)?.user_id ?? null;
