@@ -15,6 +15,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, HudCard } from "@/components/SharedUI";
 import { toast } from "sonner";
+import { CapabilityCheckupPanel } from "@/components/CapabilityCheckupPanel";
 import {
   CAPABILITIES_MANIFEST,
   type CapabilityEntry,
@@ -183,6 +184,8 @@ export function CapabilitiesHubPage() {
         subtitle={`${CAPABILITIES_MANIFEST.length} functions — generated from the live repo, not hand-maintained`}
         icon={<Zap className="w-5 h-5" />}
       />
+
+      <div className="mb-5"><CapabilityCheckupPanel /></div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <div className="flex items-center gap-2 bg-background/40 border border-border rounded px-2 py-1.5 flex-1 min-w-[200px]">
