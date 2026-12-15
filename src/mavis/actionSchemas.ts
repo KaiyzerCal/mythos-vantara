@@ -51,6 +51,7 @@ export const CreateQuestSchema = z.object({
 // Read-only: suggests skill links for a quest that doesn't exist yet.
 // Read-only: live progression snapshot (pathways, tiers, quests, level). MAVIS calls it before quoting any number.
 export const GetProgressSummarySchema = z.object({ type: z.literal("get_progress_summary") });
+export const GetCapabilitiesSchema = z.object({ type: z.literal("get_capabilities") });
 export const SuggestSkillLinksSchema = z.object({
   type: z.literal("suggest_skill_links"),
   title: TitleField,
@@ -1267,7 +1268,7 @@ export const ComposioActionSchema = z.object({
 // UNION — ALL SCHEMAS
 export const ActionSchema = z.discriminatedUnion("type", [
   CreateQuestSchema, UpdateQuestSchema, DeleteQuestSchema, CompleteQuestSchema,
-  SuggestSkillLinksSchema, GetProgressSummarySchema, AutoLinkQuestSkillsSchema,
+  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, AutoLinkQuestSkillsSchema,
   CreateTaskSchema, UpdateTaskSchema, DeleteTaskSchema,
   CreateSkillSchema, CreateBeyonderPathwaySchema, CreateQuestsBulkSchema, UpdateSkillSchema, DeleteSkillSchema,
   CreateJournalSchema, UpdateJournalSchema, DeleteJournalSchema,

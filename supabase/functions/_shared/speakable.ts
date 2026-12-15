@@ -87,3 +87,8 @@ SPEAKING STYLE: You are talking out loud. Never read database ids, UUIDs or id f
 export const GROUNDED_NUMBERS_BLOCK = `
 
 GROUNDED NUMBERS: before you state any skill, tier, pathway, sequence, percentage, level or quest count, or answer how the operator is doing, call the get_progress tool and answer from what it returns. Never say a number from memory or from the context text. If the tool fails, say you could not read it just now. Never say a pathway or skill is at zero unless the tool says so.`;
+
+/** Voice capability rule: claims about outside tools come from the get_capabilities tool. */
+export const CAPABILITY_CHECK_BLOCK = `
+
+CAPABILITY CHECK: before you say you can or cannot do something that depends on an outside tool or key, call the get_capabilities tool and answer from what it returns. Only verified items are known to work. Never claim a broken or not set up item. If the tool fails, say you have not verified your tools.`;

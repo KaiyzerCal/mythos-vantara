@@ -2,7 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 // Read-only voice tools (web search, app search, reading a stored entry) all go through mavis-actions and must hand
 // the model the actual text back — not just {success:true}. Shared by the tap-to-speak overlay and realtime voice.
-export const VOICE_READ_TOOLS: Record<string, string> = { web_search: "search_web", search_app: "search_app", read_entry: "read_entry", get_progress: "get_progress_summary" };
+export const VOICE_READ_TOOLS: Record<string, string> = { web_search: "search_web", search_app: "search_app", read_entry: "read_entry", get_progress: "get_progress_summary", get_capabilities: "get_capabilities" };
 
 export async function runVoiceReadTool(name: string, args: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
   try {
@@ -16,7 +16,7 @@ export async function runVoiceReadTool(name: string, args: Record<string, unknow
     const r = (data as any)?.results?.[0];
     const d = r?.data ?? {};
     if (r?.success === false || d.error) throw new Error(String(r?.error ?? d.error ?? "Search failed"));
-    if (name === "get_progress") return { success: true, ...d };
+    if (name === "get_progress" || name === "get_capabilities") return { success: true, ...d };
     if (name === "read_entry") {
       return {
         success: true, title: d.title, kind: d.kind, total_chars: d.total_chars, offset: d.offset, next_offset: d.next_offset ?? null,
