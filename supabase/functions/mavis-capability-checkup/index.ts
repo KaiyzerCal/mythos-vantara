@@ -188,13 +188,40 @@ async function telegram(text: string) {
   }).catch(() => {});
 }
 
+
+interface VoiceProbe { path: "sessions" | "client_secrets"; body: unknown; also_calls?: boolean }
+async function voiceProbe(p: VoiceProbe) {
+  const key = env("OPENAI_API_KEY", "OPENAI_API");
+  if (!key) return { error: "no OpenAI key" };
+  const redact = (t: string) => t.replace(/ek_[A-Za-z0-9_-]+/g, "ek_<redacted>").slice(0, 1800);
+  const r = await fetch(`https://api.openai.com/v1/realtime/${p.path}`, {
+    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify(p.body), signal: AbortSignal.timeout(20_000),
+  });
+  const text = await r.text();
+  const out: Record<string, unknown> = { mint_status: r.status, mint_body: redact(text) };
+  if (p.also_calls && r.ok) {
+    // Does the SDP exchange endpoint exist for this key? A bogus offer should fail on the SDP, not on the URL.
+    let ek = "";
+    try { const j = JSON.parse(text); ek = j.value ?? j.client_secret?.value ?? ""; } catch { /* ignore */ }
+    if (ek) {
+      const c = await fetch("https://api.openai.com/v1/realtime/calls", { method: "POST", headers: { Authorization: `Bearer ${ek}`, "Content-Type": "application/sdp" }, body: "v=0\r\n", signal: AbortSignal.timeout(20_000) });
+      out.calls_status = c.status; out.calls_body = redact(await c.text());
+    }
+  }
+  return out;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: { "Access-Control-Allow-Origin": "*" } });
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   try {
     // The in-app Run now button calls through mavis-actions, which passes the signed-in user's id.
-    const body = await req.json().catch(() => ({})) as { userId?: string };
+    const body = await req.json().catch(() => ({})) as { userId?: string; voice_probe?: VoiceProbe };
+    // Service-role only diagnostic: relays a test request to OpenAI's realtime endpoints and returns status plus error text,
+    // with any key redacted. Used to find the exact request shape for a realtime model without guessing.
+    if (body.voice_probe) return json(await voiceProbe(body.voice_probe));
     let uid = (typeof body.userId === "string" && body.userId) || resolveOperatorUid(req);
     if (!uid) {
       const { data } = await sb.from("quests").select("user_id").order("created_at", { ascending: false }).limit(1);
