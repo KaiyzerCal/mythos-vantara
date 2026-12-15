@@ -1,5 +1,6 @@
 import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
+import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -2698,6 +2699,11 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     // Fresh numbers for "where am I?" questions: pathways, tiers, quests, level. Read-only.
     case "get_progress_summary": {
       return await buildProgressSummary(sb, userId);
+    }
+
+    // Skills nothing is training: no open quest and idle for a while. Read-only; MAVIS offers quests for them.
+    case "get_skill_coverage": {
+      return await loadNeglected(sb, userId, Math.max(7, Math.min(180, Number(p.idle_days ?? 30) || 30)));
     }
 
     // What MAVIS can verifiably do right now, from the weekly capability checkup note. Read-only.

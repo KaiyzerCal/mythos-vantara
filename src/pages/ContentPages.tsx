@@ -13,6 +13,7 @@ import { PageHeader, HudCard, RarityBadge, ProgressBar } from "@/components/Shar
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
+import { NeglectedSkillsPanel } from "@/components/NeglectedSkillsPanel";
 import { recordAutoMemory } from "@/mavis/autoMemory";
 import { signVaultUrls, vaultObjectPathOf } from "@/lib/vaultMedia";
 
@@ -1269,7 +1270,7 @@ const DEFAULT_SKILLS = [
 ];
 
 export function SkillsPage() {
-  const { skills, skillsLoading, createSkill, updateSkill, deleteSkill } = useAppData();
+  const { skills, skillsLoading, createSkill, updateSkill, deleteSkill, quests } = useAppData();
   const { user } = useAuth();
   const [showCreate, setShowCreate] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1505,6 +1506,8 @@ export function SkillsPage() {
       <PageHeader title="Skill Trees" subtitle={`${skills.filter((s) => s.unlocked).length} / ${skills.length} skills unlocked`} icon={<Sparkles size={18} />}
         actions={<button onClick={() => { resetForm(); setShowCreate(true); }} className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono bg-primary/10 border border-primary/30 text-primary rounded"><Plus size={12} /> Add Skill</button>}
       />
+
+      <NeglectedSkillsPanel skills={skills as any} quests={quests as any} />
 
       {/* Skill Chains */}
       <HudCard className="border-cyan-500/20 bg-cyan-500/5">
