@@ -10445,6 +10445,7 @@ export type Database = {
           completion_criteria: NonNullable<Json>
           consequence_quest_id: string | null
           created_at: string
+          criteria_done: NonNullable<Json>
           current_state: string | null
           deadline: string | null
           debuff_effects: NonNullable<Json>
@@ -10481,6 +10482,7 @@ export type Database = {
           completion_criteria?: NonNullable<Json>
           consequence_quest_id?: string | null
           created_at?: string
+          criteria_done?: NonNullable<Json>
           current_state?: string | null
           deadline?: string | null
           debuff_effects?: NonNullable<Json>
@@ -10516,6 +10518,7 @@ export type Database = {
           completion_criteria?: NonNullable<Json>
           consequence_quest_id?: string | null
           created_at?: string
+          criteria_done?: NonNullable<Json>
           current_state?: string | null
           deadline?: string | null
           debuff_effects?: NonNullable<Json>
