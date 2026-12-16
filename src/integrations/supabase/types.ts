@@ -13622,6 +13622,7 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: boolean
       }
+      cron_job_names: { Args: Record<PropertyKey, never>; Returns: string[] }
       cron_schedule: {
         Args: { p_command: string; p_jobname: string; p_schedule: string }
         Returns: number
