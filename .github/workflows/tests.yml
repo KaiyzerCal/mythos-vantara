@@ -1,0 +1,26 @@
+name: Tests
+
+# CI used to check only manifest drift, deno types and bundle size, so a test that hung the whole vitest suite sat on main
+# unnoticed. This runs the type check and the unit tests on every change, with a hard time limit so a hang fails loudly.
+
+on:
+  push:
+    branches: ["main", "staging"]
+  pull_request:
+    branches: ["main", "staging"]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Lovable edits package.json without always updating the lockfile, so npm ci would fail on drift.
+      - run: npm install --no-audit --no-fund --no-package-lock
+      - name: Type check
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Unit tests
+        run: npx vitest run --reporter=dot
