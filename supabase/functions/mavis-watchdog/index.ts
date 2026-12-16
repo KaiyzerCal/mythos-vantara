@@ -22,6 +22,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
+import { compareCronJobs } from "../_shared/expectedCron.ts";
 
 // Defined inline: supabase-js 2.49.4 has no "/cors" export, so importing it fails to boot.
 const corsHeaders = {
@@ -317,6 +318,13 @@ async function invariantChecks(sb: Sb): Promise<Problem[]> {
   let dead = 0;
   for (const q of (active ?? []) as Array<{ linked_skill_ids: string[] | null }>) for (const id of q.linked_skill_ids ?? []) if (!byId.has(id)) dead++;
   if (dead > 0) problems.push({ id: "inv:dead-links", kind: "dead skill links", text: `${dead} links on active quests point at skills that no longer exist` });
+  // 4. Every scheduled job we expect must still exist. Reads the job names through public.cron_job_names(); if that function
+  // is not installed yet the check is skipped rather than reported as a failure.
+  const { data: jobNames, error: cronErr } = await sb.rpc("cron_job_names");
+  if (!cronErr && Array.isArray(jobNames)) {
+    const { missing } = compareCronJobs((jobNames as Array<string | { jobname: string }>).map((j) => (typeof j === "string" ? j : j.jobname)));
+    if (missing.length > 0) problems.push({ id: "inv:cron-missing", kind: "scheduled jobs missing", text: `${missing.length} expected scheduled job${missing.length > 1 ? "s are" : " is"} gone: ${missing.slice(0, 8).join(", ")}${missing.length > 8 ? ", ..." : ""}` });
+  }
   return problems;
 }
 

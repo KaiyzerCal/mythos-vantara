@@ -66,3 +66,14 @@ export async function composioRun(uid: string, slug: string, args: Record<string
   if (r.data?.successful === false) throw new Error(`Composio ${slug}: ${String(r.data?.error ?? "failed").slice(0, 300)}`);
   return r.data?.data ?? r.data;
 }
+
+/** Slug list (and optionally one tool's input schema) for a toolkit, straight from Composio. Read-only; for discovery. */
+export async function composioToolInfo(toolkit: string, slug?: string): Promise<unknown> {
+  if (slug) {
+    const r = await cx(`/tools/${encodeURIComponent(slug)}`);
+    return r.ok ? { slug, input_parameters: r.data?.input_parameters ?? r.data?.parameters ?? r.data } : { slug, error: `${r.status} ${r.text.slice(0, 200)}` };
+  }
+  const r = await cx(`/tools?toolkit_slug=${encodeURIComponent(toolkit)}&limit=200`);
+  if (!r.ok) return { error: `${r.status} ${r.text.slice(0, 200)}` };
+  return { slugs: ((r.data?.items ?? r.data?.data ?? []) as Array<{ slug: string }>).map((t) => t.slug) };
+}
