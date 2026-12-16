@@ -2,6 +2,8 @@
 // MAVIS used to answer from whatever context it had been handed (truncated, stale, or missing) and said things like
 // "your pathways are at 0". This is the one place that answers "where am I", compact enough to hand back to the model.
 import { frontierSequence } from "./sefirot.ts";
+import { computeStats } from "./playerState.ts";
+import { loadPlayerState } from "./playerStateLoad.ts";
 
 // deno-lint-ignore no-explicit-any
 type Sb = any;
@@ -9,6 +11,7 @@ interface Row { id: string; name: string; category: string | null; tier: number 
 
 export async function buildProgressSummary(sb: Sb, userId: string) {
   const skills: Row[] = [];
+  // (rows are read below)
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from("skills").select("id, name, category, tier, proficiency, unlocked, parent_skill_id, is_sovereign_trunk")
       .eq("user_id", userId).order("id").range(from, from + 999);
@@ -48,6 +51,8 @@ export async function buildProgressSummary(sb: Sb, userId: string) {
     character: profile ? { level: profile.level, rank: profile.rank, xp: profile.xp, xp_to_next_level: profile.xp_to_next_level } : null,
     quests: { active: active?.count ?? null, completed: done?.count ?? null },
     beyonder_pathways: pathways,
+    stats: computeStats(skills as Array<{ category: string | null; tier: number | null; proficiency: number | null; unlocked: boolean | null }>),
+    player_state: await loadPlayerState(sb, userId).catch(() => null),
     general_skills_by_tier: general,
   };
 }

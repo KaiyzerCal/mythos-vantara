@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Crown, Copy, User, Zap, Star, Shield, Activity, Package, Swords, BookOpen, Waves } from "lucide-react";
 import { useAppData } from "@/contexts/AppDataContext";
+import { PlayerStatusPanel } from "@/components/PlayerStatusPanel";
 import { PageHeader, HudCard, ProgressBar, StatBadge, RankBadge, EnergyBar } from "@/components/SharedUI";
 import { AvatarUploader } from "@/components/AvatarUploader";
 import { SefirotTree } from "@/components/SefirotTree";
@@ -218,6 +219,8 @@ export default function CharacterPage() {
           </button>
         }
       />
+
+      <PlayerStatusPanel skills={skills as any} quests={quests as any} />
 
       {/* Identity Block */}
       <motion.div {...fadeIn(0)}>

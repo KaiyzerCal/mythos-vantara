@@ -2,6 +2,7 @@ import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
+import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -903,13 +904,17 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         const log = Array.isArray((quest as any).decisions_log) ? (quest as any).decisions_log : [];
         await sb.from("quests").update({ decisions_log: [...log, { date: new Date().toISOString().slice(0, 10), note: `Evidence — ${describeEvidence(ev)}` }] }).eq("id", questId).eq("user_id", userId);
       }
+      // States (Momentum, Comeback, Overextended) from how you have actually been doing scale the payout.
+      const afterEvidence = effXp;
+      const st = await loadPlayerState(sb, userId).catch(() => ({ states: [] as Array<{ name: string }>, xp_multiplier: 1 }));
+      if (st.xp_multiplier !== 1) effXp = Math.round(effXp * st.xp_multiplier);
       const [, , sefirot] = await Promise.all([
         awardXP(sb, userId, effXp),
-        logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${effXp - baseXp} XP evidence bonus` : ""}`, effXp),
+        logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${afterEvidence - baseXp} XP evidence bonus` : ""}${st.states.length ? ` [${st.states.map((x) => x.name).join(", ")} x${st.xp_multiplier}]` : ""}`, effXp),
         bumpLinkedSkillProficiency(sb, userId, asStringArray(quest.linked_skill_ids), effXp, String(quest.difficulty || "Normal"), { category: (quest as any).category, title: quest.title }),
         applyQuestCompletionRewards(sb, userId, quest),
       ]);
-      const evOut = proofCount + ev.attached.length > 0 ? { evidence: { verified: ev.verified, matched: ev.matched, attached: ev.attached, bonus_xp: effXp - baseXp } } : {};
+      const evOut = proofCount + ev.attached.length > 0 ? { evidence: { verified: ev.verified, matched: ev.matched, attached: ev.attached, bonus_xp: afterEvidence - baseXp }, ...(st.states.length ? { states: st.states.map((x) => x.name), xp_multiplier: st.xp_multiplier } : {}) } : (st.states.length ? { states: st.states.map((x) => x.name), xp_multiplier: st.xp_multiplier } : {});
       return sefirot || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...evOut } : undefined;
     }
 
