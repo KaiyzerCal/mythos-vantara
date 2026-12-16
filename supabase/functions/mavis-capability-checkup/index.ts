@@ -19,6 +19,7 @@ import { composioToolkits } from "../_shared/composio.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
 import { buildRealtimeSessionBody, mintRealtimeSecret, DEFAULT_REALTIME_MODEL } from "../_shared/realtimeSession.ts";
 import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
+import { BACKUP_NOTE_TITLE, BACKUP_STALE_HOURS, backupAgeHours } from "../_shared/backupPlan.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -104,9 +105,23 @@ async function connectedApps(uid: string): Promise<Result[]> {
   return want.map(([k, l]) => have.has(k) ? ok(`app_${k}`, l, "Connected apps", "active connection") : none(`app_${k}`, l, "Connected apps", "not connected; authorize it in Composio"));
 }
 
+async function backupProbe(sb: SupabaseClient, uid: string): Promise<Result[]> {
+  const { data } = await sb.from("mavis_notes").select("content").eq("user_id", uid).eq("title", BACKUP_NOTE_TITLE).maybeSingle();
+  const m = String(data?.content ?? "").match(/```json\n([\s\S]*?)\n```/);
+  if (!m) return [none("backup", "Nightly backup to Drive", "Core", "no backup has run yet")];
+  try {
+    const j = JSON.parse(m[1]) as { ok?: boolean; finished_at?: string; files?: number; failures?: string[] };
+    const age = backupAgeHours(j.finished_at);
+    if (!j.ok) return [bad("backup", "Nightly backup to Drive", "Core", `last run failed: ${(j.failures ?? []).join("; ").slice(0, 160) || "unknown"}`)];
+    if (age === null || age > BACKUP_STALE_HOURS) return [bad("backup", "Nightly backup to Drive", "Core", `last good backup is ${age ?? "?"} hours old`)];
+    return [ok("backup", "Nightly backup to Drive", "Core", `${j.files} files written ${age}h ago`)];
+  } catch { return [bad("backup", "Nightly backup to Drive", "Core", "status note unreadable")]; }
+}
+
 async function coreData(sb: SupabaseClient, uid: string): Promise<Result[]> {
   const out: Result[] = [];
   const { count, error } = await sb.from("skills").select("*", { count: "exact", head: true }).eq("user_id", uid);
+  out.push(...await backupProbe(sb, uid));
   out.push(error ? bad("data_skills", "Skills and quests data", "Core", error.message) : ok("data_skills", "Skills and quests data", "Core", `${count} skills readable`));
   try {
     const res = await fetch(`${SUPABASE_URL}/functions/v1/mavis-actions`, {
