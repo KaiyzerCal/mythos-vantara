@@ -4,7 +4,7 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
 import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
-import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill } from "../_shared/progression.ts";
+import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../_shared/progression.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -150,12 +150,29 @@ async function bumpLinkedSkillProficiency(
       }
     }
   }
-  await Promise.all((skills || []).map(async (skill: any) => {
+  // Abilities count toward their sequence: a share of each linked ability's gain also goes to the sequence it belongs to,
+  // through this same loop so the limb gate, the digestion ritual and unlocks apply to it exactly as to a direct gain.
+  const directIds = new Set<string>((skills || []).map((s: any) => s.id));
+  const dividendFor = new Map<string, number>();
+  let loopSkills: any[] = skills || [];
+  const abilityRows = (skills || []).filter((s: any) => s.category === "Beyonder" && s.parent_skill_id);
+  if (abilityRows.length > 0) {
+    const parentIds = [...new Set<string>(abilityRows.map((s: any) => s.parent_skill_id))];
+    const { data: parentRows } = await sb.from("skills").select("id, name, proficiency, tier, parent_skill_id, unlocked, category").in("id", parentIds).eq("user_id", userId);
+    const parentsById = new Map<string, any>((parentRows || []).map((p: any) => [p.id, p]));
+    for (const [pid, extra] of abilityDividends(abilityRows, parentsById, gain)) {
+      dividendFor.set(pid, extra);
+      if (!directIds.has(pid) && parentsById.get(pid)) loopSkills = [...loopSkills, parentsById.get(pid)];
+    }
+  }
+  await Promise.all(loopSkills.map(async (skill: any) => {
     const before = Number(skill.proficiency || 0);
+    const g = (directIds.has(skill.id) ? gain : 0) + (dividendFor.get(skill.id) ?? 0);
+    const fromAbilitiesOnly = !directIds.has(skill.id);
     // A general (non-Beyonder) skill that reaches 100% moves up a tier and starts over, carrying any overflow.
     // Beyonder sequences keep their own rules (digestion ritual, limb gate). See promoteSkill in _shared/progression.ts.
-    const promotion = skill.category !== "Beyonder" && SKILL_TIER_PROMOTION ? promoteSkill(before, gain, skill.tier) : null;
-    const after = promotion ? 100 : Math.max(before, capForLocked(Math.min(100, before + gain), skill.unlocked, skill.category === "Beyonder"));
+    const promotion = skill.category !== "Beyonder" && SKILL_TIER_PROMOTION ? promoteSkill(before, g, skill.tier) : null;
+    const after = promotion ? 100 : Math.max(before, capForLocked(Math.min(100, before + g), skill.unlocked, skill.category === "Beyonder"));
     if (plan) {
       const root = pathwayRoot(skill.id, plan.byId);
       if (root && root.id !== plan.trunk!.id) auxGains.set(root.id, Math.max(auxGains.get(root.id) ?? 0, after - before));
@@ -172,7 +189,7 @@ async function bumpLinkedSkillProficiency(
     // (Zap icon, "Skill Up" label) rather than introducing a new unmapped type.
     await logActivity(sb, userId, "skill_up", promotion
       ? `${skill.name} reached 100% - Tier ${Number(skill.tier ?? 0)} -> Tier ${promotion.tier}, now ${promotion.proficiency}%`
-      : `${skill.name} proficiency: ${before}% -> ${after}%`, 0);
+      : `${skill.name} proficiency: ${before}% -> ${after}%${fromAbilitiesOnly ? " (from its abilities)" : dividendFor.has(skill.id) ? " (includes its abilities)" : ""}`, 0);
 
     if (after >= 100) {
       // Limb saturation: an auxiliary sequence at 100% only unlocks its next sequence once the trunk has reached
