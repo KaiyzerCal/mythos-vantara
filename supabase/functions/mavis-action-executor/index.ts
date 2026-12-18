@@ -653,6 +653,20 @@ const SOCIAL_FN_BY_PLATFORM: Record<string, string> = {
   discord:   "mavis-nora-discord",
 };
 
+async function executeAirtableWrite(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-airtable-agent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try { data = JSON.parse(text); } catch { data = { raw: text }; }
+  if (!res.ok) throw new Error(`Airtable ${res.status}: ${text.slice(0, 200)}`);
+  return data;
+}
+
 async function executeAvatarPost(payload: Record<string, unknown>, userId: string): Promise<Record<string, unknown>> {
   const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-avatar-publish`, {
     method: "POST",
@@ -1332,6 +1346,10 @@ async function routeActionType(
     case "post_social":            return await executePostSocial(actionPayload, userId);
     // Approved in the queue: this is the only path that publishes an avatar post, so the model cannot skip your approval.
     case "avatar_social_post":     return await executeAvatarPost(actionPayload, userId);
+    case "airtable_create_record":
+    case "airtable_update_record":
+    case "airtable_enrich_record":
+    case "airtable_delete_record": return await executeAirtableWrite(actionPayload);
     case "create_drive_file":      return await executeCreateDriveFile(actionPayload, userId, adminSb);
     case "update_drive_file":      return await executeUpdateDriveFile(actionPayload, userId, adminSb);
     case "update_sheet":           return await executeUpdateSheet(actionPayload, userId, adminSb);

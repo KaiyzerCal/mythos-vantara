@@ -240,6 +240,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/pages/AirtablePage.tsx"
     ],
     "calledFromBackend": [
+      "mavis-action-executor",
       "mavis-agent"
     ],
     "isCronTarget": false,

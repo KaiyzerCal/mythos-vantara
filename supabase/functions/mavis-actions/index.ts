@@ -3,6 +3,7 @@ import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
+import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
 import { METRICS_NOTE_TITLE, readMetrics, renderMetrics, upsertReading } from "../_shared/outcomeMetrics.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
 import { parseDeadline } from "../_shared/questDeadline.ts";
@@ -2767,6 +2768,22 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const { error } = await sb.from("profiles").update({ notification_settings: { ...cur, system } }).eq("id", userId);
       if (error) throw error;
       return { system_quests: system };
+    }
+
+    // Record a promise: what, by when, to whom. It becomes a quest with a real deadline (see _shared/commitments.ts).
+    case "add_commitment": {
+      const { data: prof } = await sb.from("profiles").select("timezone").eq("id", userId).maybeSingle();
+      const built = commitmentQuest({ what: p.what ?? p.title, due: p.due ?? p.deadline, to: p.to, why: p.why, importance: p.importance }, prof?.timezone);
+      if ("error" in built) throw new Error(built.error);
+      const made: any = await executeAction(sb, userId, { type: "create_quest", params: { ...built.params, link_abilities: false } } as MavisAction);
+      if (made?.deduped) return { deduped: true, note: "You already have this commitment open." };
+      return { quest_id: made?.quest_id ?? null, due: built.params.deadline, title: built.params.title };
+    }
+
+    // Open commitments sorted into overdue, due soon and later, plus how many you kept in the last 30 days. Read-only.
+    case "get_commitments": {
+      const { data } = await sb.from("quests").select("id, title, status, category, deadline, description, updated_at").eq("user_id", userId).eq("category", COMMITMENT_CATEGORY).order("deadline", { ascending: true }).limit(300);
+      return summarizeCommitments((data ?? []) as CommitmentQuest[]);
     }
 
     // What the game is paying and whether life is moving with it. Read-only.

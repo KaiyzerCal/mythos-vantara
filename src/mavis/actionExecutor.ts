@@ -1,6 +1,7 @@
 import type { ParsedAction, ExecutionResult, ActionClassification } from "./types";
 import { ActionSchema } from "./actionSchemas";
 import { logEvent } from "./logEvent";
+import { classifyComposioSlug } from "../../supabase/functions/_shared/composioVerbs";
 
 const ALWAYS_CONFIRM = new Set([
   "delete_quest", "delete_task", "delete_skill", "delete_journal",
@@ -117,14 +118,8 @@ const LARGE_XP_THRESHOLD = 500;
 // if a read-y verb also appears (safety wins ties). Only a slug matching a known
 // read-only verb AND nothing mutating is AUTO. Unrecognized shapes default to
 // CONFIRM — same "when in doubt, ask" posture as everything else here.
-const COMPOSIO_MUTATING_VERBS = /_(CREATE|UPDATE|DELETE|REMOVE|SEND|POST|PUBLISH|WRITE|UPLOAD|EXECUTE|RUN|INVITE|SHARE|ADD|SET|ARCHIVE|CANCEL|APPROVE|MERGE|CLOSE|PAY|REFUND|TRANSFER)_/;
-const COMPOSIO_READONLY_VERBS = /_(GET|LIST|SEARCH|FETCH|FIND|READ|QUERY|VIEW)_/;
-
 function classifyComposioAction(payload: Record<string, unknown>): ActionClassification {
-  const slug = `_${String(payload.tool_slug ?? "").toUpperCase()}_`;
-  if (COMPOSIO_MUTATING_VERBS.test(slug)) return "CONFIRM";
-  if (COMPOSIO_READONLY_VERBS.test(slug)) return "AUTO";
-  return "CONFIRM";
+  return classifyComposioSlug(payload.tool_slug);
 }
 
 function classifyAction(action: ParsedAction): ActionClassification {

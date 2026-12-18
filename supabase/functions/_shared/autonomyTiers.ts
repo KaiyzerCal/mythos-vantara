@@ -21,6 +21,10 @@ export const DEFAULT_TIERS: Record<string, Tier> = {
   post_social: "approve",      // public post
   avatar_social_post: "approve", // public avatar video posted to your channels
   make_call: "approve",        // phone call
+  airtable_create_record: "auto",   // adds a row to your own base
+  airtable_update_record: "queue",  // overwrites fields in your own base
+  airtable_enrich_record: "queue",  // overwrites fields from outside data
+  airtable_delete_record: "approve",// removes a row for good
 };
 
 /** Actions whose effects leave the app and reach other people or public places. Shown with a warning when set to auto. */
@@ -31,6 +35,7 @@ export const ACTION_LABELS: Record<string, string> = {
   create_google_task: "Add a Google Task", create_drive_file: "Create a Drive file",
   draft_email: "Send an email", schedule_event: "Change your calendar", update_drive_file: "Edit a Drive document",
   update_sheet: "Edit a spreadsheet", post_social: "Post to social media", avatar_social_post: "Publish an avatar video", make_call: "Place a phone call",
+  airtable_create_record: "Add an Airtable record", airtable_update_record: "Change an Airtable record", airtable_enrich_record: "Fill in an Airtable record", airtable_delete_record: "Delete an Airtable record",
 };
 
 export const isTier = (v: unknown): v is Tier => typeof v === "string" && (TIERS as readonly string[]).includes(v);
@@ -48,4 +53,11 @@ export function resolveTier(actionType: string, override?: unknown): Tier {
 export function avatarPostNeedsApproval(overrides: Array<{ action_type: string; tier: string }>): boolean {
   const pick = (t: string) => overrides.find((o) => o.action_type === t)?.tier;
   return resolveTier("avatar_social_post", pick("avatar_social_post") ?? pick("post_social")) !== "auto";
+}
+
+const AIRTABLE_WRITES: Record<string, string> = { create_record: "airtable_create_record", update_record: "airtable_update_record", enrich_record: "airtable_enrich_record", delete_record: "airtable_delete_record" };
+
+/** The tiered action name for an Airtable tool call, or null when it only reads. */
+export function airtableWriteType(action: unknown): string | null {
+  return AIRTABLE_WRITES[String(action ?? "")] ?? null;
 }
