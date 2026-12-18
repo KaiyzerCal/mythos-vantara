@@ -57,6 +57,7 @@ export const EXPECTED_CRON_JOBS: readonly string[] = [
   "mavis-skill-neglect-weekly",
   "mavis-system-quests-daily",
   "mavis-backup-export-nightly",
+  "mavis-balance-report-weekly",
   "mavis-smoke-rolling-10m",
   "mavis-so-curator",
   "mavis-so-scheduler",

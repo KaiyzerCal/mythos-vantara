@@ -1,6 +1,8 @@
 import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
+import { loadBalance } from "../_shared/balanceReportLoad.ts";
+import { METRICS_NOTE_TITLE, readMetrics, renderMetrics, upsertReading } from "../_shared/outcomeMetrics.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
 import { parseDeadline } from "../_shared/questDeadline.ts";
 import { loadPlayerState } from "../_shared/playerStateLoad.ts";
@@ -2750,6 +2752,25 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const { error } = await sb.from("profiles").update({ notification_settings: { ...cur, system } }).eq("id", userId);
       if (error) throw error;
       return { system_quests: system };
+    }
+
+    // What the game is paying and whether life is moving with it. Read-only.
+    case "get_balance_report": {
+      return await loadBalance(sb, userId);
+    }
+
+    // Record a real-world outcome reading (income, workouts per week, case milestones) so level is checked against life.
+    case "set_outcome_metric": {
+      const name = String(p.name ?? "").trim();
+      const value = Number(p.value);
+      if (!name || !Number.isFinite(value)) throw new Error("set_outcome_metric needs a name and a numeric value");
+      const { data: noteRow } = await sb.from("mavis_notes").select("id, content").eq("user_id", userId).eq("title", METRICS_NOTE_TITLE).maybeSingle();
+      const metrics = upsertReading(readMetrics(noteRow?.content), { name, value, unit: p.unit !== undefined ? String(p.unit) : undefined, target: p.target !== undefined && p.target !== null ? Number(p.target) : p.target === null ? null : undefined, date: p.date ? String(p.date).slice(0, 10) : undefined });
+      const content = renderMetrics(metrics);
+      const now = new Date().toISOString();
+      if (noteRow?.id) await sb.from("mavis_notes").update({ content, updated_at: now }).eq("id", noteRow.id);
+      else await sb.from("mavis_notes").insert({ user_id: userId, title: METRICS_NOTE_TITLE, content, tags: ["system", "outcomes"], updated_at: now });
+      return { metric: metrics.find((m) => m.name.toLowerCase() === name.toLowerCase()) };
     }
 
     // Skills nothing is training: no open quest and idle for a while. Read-only; MAVIS offers quests for them.
