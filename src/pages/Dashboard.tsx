@@ -10,6 +10,7 @@ import {
 import { useAppData } from "@/contexts/AppDataContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader, HudCard, ProgressBar, StatBadge, RankBadge, QuestTypeBadge } from "@/components/SharedUI";
+import { TodayWindow } from "@/components/TodayWindow";
 import { RANK_COLORS } from "@/types/rpg";
 import { StreakHeatmap } from "@/components/StreakHeatmap";
 import { OnboardingWidget } from "@/components/OnboardingWidget";
@@ -60,7 +61,7 @@ const CORE_STATS = [
 export default function Dashboard() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { profile, quests, questStats, journalEntries } = useAppData();
+  const { profile, quests, questStats, journalEntries, skills } = useAppData();
 
   // Every hook in this component must run before the `if (!profile)` bail-out
   // further down. `profile` is null on the first render and populated on a
@@ -285,6 +286,8 @@ export default function Dashboard() {
       </motion.div>
 
       <StoryCard />
+
+      <TodayWindow quests={quests as any} skills={skills as any} />
 
       <PageHeader
         title="Black Sun Monarch"

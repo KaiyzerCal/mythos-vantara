@@ -2,17 +2,16 @@ import { useMemo } from "react";
 import { Activity } from "lucide-react";
 import { HudCard } from "@/components/SharedUI";
 import { computeStates } from "../../supabase/functions/_shared/playerState";
+import { completionDaysOf, localDay } from "@/lib/completionDays";
 
 // The states (Momentum, Comeback, Overextended) that change your XP right now. Computed in the browser with the same rules
 // the backend applies when a quest is completed. Your stats are the stored ones further down this page.
 export function PlayerStatusPanel({ quests }: { quests: Array<{ status: string; updated_at?: string | null; deadline?: string | null }> }) {
   const state = useMemo(() => {
-    const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
     const now = new Date();
-    const since = now.getTime() - 12 * 86_400_000;
-    const completionDays = [...new Set(quests.filter((q) => q.status === "completed" && q.updated_at && new Date(q.updated_at).getTime() >= since).map((q) => day(new Date(q.updated_at as string))))];
+    const completionDays = completionDaysOf(quests, now);
     const overdueActive = quests.filter((q) => q.status === "active" && q.deadline && new Date(q.deadline).getTime() < now.getTime()).length;
-    return computeStates({ completionDays, overdueActive, today: day(now) });
+    return computeStates({ completionDays, overdueActive, today: localDay(now) });
   }, [quests]);
 
   return (
