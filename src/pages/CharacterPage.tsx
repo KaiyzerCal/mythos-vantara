@@ -220,7 +220,7 @@ export default function CharacterPage() {
         }
       />
 
-      <PlayerStatusPanel skills={skills as any} quests={quests as any} />
+      <PlayerStatusPanel quests={quests as any} />
 
       {/* Identity Block */}
       <motion.div {...fadeIn(0)}>

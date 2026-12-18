@@ -1,22 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeStats, computeStates, currentStreak, skillPoints } from "../../../supabase/functions/_shared/playerState";
-
-describe("stats", () => {
-  it("values a tier at 100 points plus the percentage", () => {
-    expect(skillPoints({ category: "Combat", tier: 1, proficiency: 40 })).toBe(40);
-    expect(skillPoints({ category: "Combat", tier: 5, proficiency: 40 })).toBe(440);
-  });
-  it("counts nothing for locked skills, and only the percentage for a Beyonder sequence", () => {
-    expect(skillPoints({ category: "Combat", tier: 6, proficiency: 50, unlocked: false })).toBe(0);
-    expect(skillPoints({ category: "Beyonder", tier: 9, proficiency: 30, unlocked: true })).toBe(30);
-    expect(skillPoints({ category: "Beyonder", tier: 9, proficiency: 0, unlocked: true })).toBe(0);
-  });
-  it("takes the square root of the grouped total and ignores unknown categories", () => {
-    const s = computeStats([{ category: "Combat", tier: 3, proficiency: 0 }, { category: "Physical", tier: 1, proficiency: 100 }, { category: "Cooking", tier: 9, proficiency: 0 }]);
-    expect(s.STR).toBe(Math.floor(Math.sqrt(300)));
-    expect(s.INT).toBe(0);
-  });
-});
+import { computeStates, currentStreak } from "../../../supabase/functions/_shared/playerState";
 
 describe("states", () => {
   const today = "2026-12-15";
