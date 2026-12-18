@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import * as sefirot from "../../../supabase/functions/_shared/sefirot";
-import { SKILL_TIER_PROMOTION, promoteSkill } from "../../../supabase/functions/_shared/progression";
+import { SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../../../supabase/functions/_shared/progression";
 
 // Execute the real helper bodies, without evaluating Deno entrypoint setup.
 function helper(path: string, name: string, deps: Record<string, unknown>) {
@@ -60,7 +60,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: helper("supabase/functions/mavis-actions/index.ts", "computeProficiencyGain", {
         DIFFICULTY_MULTIPLIER: { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Impossible: 8 },
       }),
@@ -79,7 +79,7 @@ describe("monitoring regressions", () => {
     ];
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 5,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
@@ -87,6 +87,24 @@ describe("monitoring regressions", () => {
     expect(skills[0].tier).toBe(6);
     expect(skills[0].proficiency).toBe(3);
     expect(db.logs.some(t => t.includes("Tier 5 -> Tier 6"))).toBe(true);
+  });
+
+  it("passes a share of an ability's gain up to its sequence, and a quest that links only the ability still moves the sequence", async () => {
+    const skills = [
+      { id: "root", name: "Door", parent_skill_id: null as string | null, proficiency: 0 },
+      { id: "seq", name: "Apprentice", parent_skill_id: "root", proficiency: 40 },
+      { id: "abl", name: "Efficient Movement", parent_skill_id: "seq", proficiency: 10 },
+    ].map(row => ({ tier: 1, unlocked: true, category: "Beyonder", user_id: "operator", ...row }));
+    const db = database({ skills });
+    const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
+      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      computeProficiencyGain: () => 8,
+      logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
+    });
+    await bump(db.sb, "operator", ["abl"], 50, "Normal"); // only the ability is linked
+    expect(skills.find(s => s.id === "abl")?.proficiency).toBe(18);   // its own +8
+    expect(skills.find(s => s.id === "seq")?.proficiency).toBe(42);   // +25% of 8 = +2 from its ability
+    expect(db.logs.some(t => t.includes("40% -> 42%") && t.includes("from its abilities"))).toBe(true);
   });
 
   it("loads Telegram identity, stats, quests and energy using real schema fields", async () => {

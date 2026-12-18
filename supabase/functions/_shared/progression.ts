@@ -66,3 +66,30 @@ export function promoteSkill(before: number, gain: number, tier: unknown): { tie
   if (raw < 100) return null;
   return { tier: Number(tier ?? 0) + 1, proficiency: Math.min(99, Math.max(0, raw - 100)) };
 }
+
+/**
+ * Abilities count toward their sequence. When a quest trains an ability, a share of that gain also goes to the sequence
+ * the ability belongs to, through the same path a direct gain takes (so the limb gate, the digestion ritual and unlocks
+ * all apply). It is added on top and never lowers anything, so existing progress is untouched.
+ */
+export const ABILITY_PROGRESS_SHARE = 0.25;
+
+export interface AbilityLinkRow { id: string; parent_skill_id: string | null; category: string | null; unlocked?: boolean | null }
+export interface SequenceRow { id: string; parent_skill_id: string | null; category: string | null; unlocked?: boolean | null }
+
+/**
+ * For the skills a quest trains, the extra proficiency each parent sequence earns from its linked abilities. An ability is
+ * a Beyonder skill whose parent is itself a child of a pathway root. Each ability passes up at least 1 point, and one
+ * quest never adds more than its own base gain to a single sequence however many of its abilities are linked.
+ */
+export function abilityDividends(linked: AbilityLinkRow[], parentsById: Map<string, SequenceRow>, gain: number): Map<string, number> {
+  const out = new Map<string, number>();
+  const per = Math.max(1, Math.round(gain * ABILITY_PROGRESS_SHARE));
+  for (const a of linked) {
+    if (a.category !== "Beyonder" || !a.parent_skill_id || a.unlocked === false) continue;
+    const parent = parentsById.get(a.parent_skill_id);
+    if (!parent || parent.category !== "Beyonder" || !parent.parent_skill_id || parent.unlocked === false) continue; // the parent must be a sequence
+    out.set(parent.id, Math.min(Math.max(1, gain), (out.get(parent.id) ?? 0) + per));
+  }
+  return out;
+}
