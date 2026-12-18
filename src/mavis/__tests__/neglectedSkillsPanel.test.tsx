@@ -35,4 +35,22 @@ describe("NeglectedSkillsPanel proposals", () => {
     expect(a.params.quests[0].linked_skill_names).toEqual(["Haki"]);
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
   });
+
+  it("Train skill: tapping a neglected skill shows what trains it and creates one quest for it in one tap", async () => {
+    invoke.mockClear();
+    const onCreated = vi.fn();
+    render(<NeglectedSkillsPanel skills={skills} quests={[]} onCreated={onCreated} />);
+    fireEvent.click(screen.getByText(/Neglected skills/));
+    fireEvent.click(await screen.findByText(/Haki · 80%/));
+    expect(await screen.findByText(/Trains by: a daily discipline you keep no matter what/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Train skill"));
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+    const [fn, opts] = invoke.mock.calls[0] as [string, { body: { actions: Array<{ type: string; params: { quests: Array<Record<string, unknown>> } }> } }];
+    expect(fn).toBe("mavis-actions");
+    expect(opts.body.actions[0].type).toBe("create_quests_bulk");
+    expect(opts.body.actions[0].params.quests).toHaveLength(1);
+    expect(opts.body.actions[0].params.quests[0].title).toBe("Train Haki");
+    expect(opts.body.actions[0].params.quests[0].skill_id).toBeUndefined();
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  });
 });
