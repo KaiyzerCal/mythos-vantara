@@ -653,6 +653,19 @@ const SOCIAL_FN_BY_PLATFORM: Record<string, string> = {
   discord:   "mavis-nora-discord",
 };
 
+async function executeAvatarPost(payload: Record<string, unknown>, userId: string): Promise<Record<string, unknown>> {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-avatar-publish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+    body: JSON.stringify({ userId, ...payload }),
+    signal: AbortSignal.timeout(280_000), // HeyGen poll budget plus the publish
+  });
+  const data = await res.json().catch(() => ({})) as Record<string, unknown>;
+  if (!res.ok) throw new Error(String(data.error ?? `mavis-avatar-publish returned ${res.status}`));
+  return data;
+}
+
+
 async function executePostSocial(
   payload: Record<string, unknown>,
   userId: string,
@@ -1317,6 +1330,8 @@ async function routeActionType(
     case "create_event":           return await executeScheduleEvent(actionPayload, userId, adminSb);
     case "create_task":            return await executeCreateTask(actionPayload, userId, adminSb);
     case "post_social":            return await executePostSocial(actionPayload, userId);
+    // Approved in the queue: this is the only path that publishes an avatar post, so the model cannot skip your approval.
+    case "avatar_social_post":     return await executeAvatarPost(actionPayload, userId);
     case "create_drive_file":      return await executeCreateDriveFile(actionPayload, userId, adminSb);
     case "update_drive_file":      return await executeUpdateDriveFile(actionPayload, userId, adminSb);
     case "update_sheet":           return await executeUpdateSheet(actionPayload, userId, adminSb);

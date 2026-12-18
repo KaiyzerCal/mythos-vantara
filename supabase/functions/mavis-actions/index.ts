@@ -1,6 +1,7 @@
 import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
+import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { METRICS_NOTE_TITLE, readMetrics, renderMetrics, upsertReading } from "../_shared/outcomeMetrics.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
@@ -2279,6 +2280,20 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     // ── Avatar Social Post — script → HeyGen avatar video → TikTok/YouTube ───
     // generate_and_post (script) | post_existing (video_url)
     case "avatar_social_post": {
+      // A public post must not go out on MAVIS's say-so. Unless you have explicitly set this action to auto, it waits in your
+      // approval queue; the executor publishes it only when you approve there (it calls mavis-avatar-publish itself).
+      const { data: tierRows } = await sb.from("mavis_autonomy_config").select("action_type, tier").eq("user_id", userId).in("action_type", ["avatar_social_post", "post_social"]);
+      if (avatarPostNeedsApproval((tierRows ?? []) as Array<{ action_type: string; tier: string }>)) {
+        const platforms = Array.isArray((p as any).platforms) ? (p as any).platforms.join(", ") : String((p as any).platform ?? "your channels");
+        const summary = `Publish an avatar video to ${platforms}${(p as any).script ? `: "${String((p as any).script).slice(0, 80)}"` : ""}`;
+        const { data: row, error: qErr } = await sb.from("mavis_action_queue").insert({
+          user_id: userId, action_type: "avatar_social_post", action_payload: p, source_context: summary,
+          source_system: "mavis-actions", autonomy_tier: "approve", status: "pending", priority: 5,
+        }).select("id").single();
+        if (qErr) throw qErr;
+        await logActivity(sb, userId, "approval_requested", `Waiting for your approval: ${summary}`, 0);
+        return { queued: true, action_id: row?.id, note: "A public post waits for your approval. Approve it in the Approvals list and it will publish." };
+      }
       const asRes = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-avatar-publish`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },

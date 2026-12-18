@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { MavisActivityFeed } from "@/components/MavisActivityFeed";
 import { ApprovalQueue } from "@/components/ApprovalQueue";
+import { AutonomyLevels } from "@/components/AutonomyLevels";
 import { CausalInsights } from "@/components/CausalInsights";
 import { LoadingState } from "@/components/LoadingState";
 import { StandingOrdersWidget } from "@/components/StandingOrdersWidget";
@@ -543,6 +544,7 @@ export default function Dashboard() {
                 )}
               </div>
               <ApprovalQueue userId={user.id} onCountChange={setApprovalCount} />
+              <div className="mt-3 border-t border-border/40 pt-3"><AutonomyLevels userId={user.id} /></div>
             </HudCard>
 
             {/* Standing Orders */}

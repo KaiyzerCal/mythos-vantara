@@ -454,6 +454,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "status": "ACTIVE",
     "calledFromFrontend": [],
     "calledFromBackend": [
+      "mavis-action-executor",
       "mavis-actions"
     ],
     "isCronTarget": false,
