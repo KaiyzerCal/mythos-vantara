@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { toast } from "sonner";
 import { NeglectedSkillsPanel } from "@/components/NeglectedSkillsPanel";
+import { subSummary } from "@/lib/skillSubSummary";
 import { recordAutoMemory } from "@/mavis/autoMemory";
 import { signVaultUrls, vaultObjectPathOf } from "@/lib/vaultMedia";
 
@@ -1390,10 +1391,6 @@ export function SkillsPage() {
     const avg = trained.length ? Math.round(trained.reduce((n, s) => n + prof(s), 0) / trained.length) : 0;
     return { mastered, training, untrained: skills.length - mastered - training, avg };
   }, [skills]);
-  const subRollup = (id: string) => {
-    const subs = skills.filter((x) => x.parent_skill_id === id);
-    return subs.length ? Math.round(subs.reduce((n, x) => n + prof(x), 0) / subs.length) : 0;
-  };
 
   // Typing a search finds a skill (or sub-skill/ability at any depth — the
   // Beyonder tree alone is 1100+ rows, three levels deep) by name or
@@ -1755,8 +1752,8 @@ export function SkillsPage() {
                       <p className="text-sm font-display font-bold">{s.name}</p>
                       <span className="text-xs font-mono text-muted-foreground border border-border rounded px-1.5 py-0.5">T{s.tier}</span>
                       {subs.length > 0 && (
-                        <button onClick={(e) => { e.stopPropagation(); toggleExpand(s.id); }} className="text-xs font-mono text-primary/60 hover:text-primary transition-colors">
-                          {isExpanded ? "▾" : "▸"} {subs.length} sub · avg {subRollup(s.id)}%
+                        <button onClick={(e) => { e.stopPropagation(); toggleExpand(s.id); }} title={subSummary(s, subs).title} className="text-xs font-mono text-primary/60 hover:text-primary transition-colors">
+                          {isExpanded ? "▾" : "▸"} {subSummary(s, subs).label}
                         </button>
                       )}
                     </div>
