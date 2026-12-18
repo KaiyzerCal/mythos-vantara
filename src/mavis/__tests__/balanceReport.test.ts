@@ -26,9 +26,11 @@ describe("balance report rules", () => {
     const x = xpSummary(ev, NOW);
     expect(x).toMatchObject({ xp_7d: 150, xp_30d: 220, active_days_30d: 2, xp_per_active_day: 110 });
   });
-  it("measures how many general skills moved in 30 days", () => {
+  it("measures how many general skills moved in the last 21 days, the same window as the neglected-skills rule", () => {
     const s = skillMovement([{ category: "Combat", unlocked: true, parent_skill_id: null, last_trained_at: ago(3) }, { category: "Combat", unlocked: true, parent_skill_id: null, last_trained_at: ago(60) }, { category: "Beyonder", unlocked: true, parent_skill_id: null, last_trained_at: ago(1) }], NOW);
-    expect(s).toEqual({ general_skills: 2, trained_last_30d: 1, share_trained: 50 });
+    expect(s).toEqual({ general_skills: 2, trained_recently: 1, window_days: 21, share_trained: 50 });
+    // 25 days ago counts as moved in a 30-day window but not in the 21-day one
+    expect(skillMovement([{ category: "Combat", unlocked: true, parent_skill_id: null, last_trained_at: ago(25) }], NOW).trained_recently).toBe(0);
   });
   it("reports System dailies and evidence use", () => {
     const qs = [q({ category: "System Daily", status: "completed" }), q({ category: "System Daily", status: "failed" }), q({ category: "Penalty", status: "active" }),
