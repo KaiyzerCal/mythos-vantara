@@ -23,6 +23,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { fetchAllRows } from "../_shared/pagination.ts";
+import { planLadders, generalCandidates } from "../_shared/skillChainPlan.ts";
 
 const SB_URL  = Deno.env.get("SUPABASE_URL")!;
 const SB_SRK  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -156,12 +157,13 @@ serve(async (req) => {
         // Additive by default — see the matching comment on
         // auto_link_quest_chains above for why.
         const replaceExisting = p.replace_existing === true;
-        const skills = await fetchAllRows(sb, "skills", "id,name,description,category,tier,proficiency", userId);
+        const skills = await fetchAllRows(sb, "skills", "id,name,description,category,tier,proficiency,parent_skill_id", userId);
         if (!skills?.length) { result = { chains_created: 0, message: "No skills found" }; break; }
 
-        const existingChainIds = (await sb.from("skill_chains").select("id").eq("user_id", userId)).data?.map((r: any) => r.id) ?? [];
+        const existing = (await sb.from("skill_chains").select("id, title").eq("user_id", userId)).data ?? [];
+        const existingChainIds = existing.map((r: any) => r.id);
 
-        let candidateSkills = skills as any[];
+        let alreadyChained = new Set<string>();
         if (replaceExisting) {
           if (existingChainIds.length) {
             await sb.from("skill_chain_items").delete().in("chain_id", existingChainIds);
@@ -169,12 +171,23 @@ serve(async (req) => {
           }
         } else if (existingChainIds.length) {
           const { data: existingItems } = await sb.from("skill_chain_items").select("skill_id").in("chain_id", existingChainIds);
-          const alreadyChained = new Set((existingItems ?? []).map((i: any) => i.skill_id));
-          candidateSkills = candidateSkills.filter((s: any) => !alreadyChained.has(s.id));
+          alreadyChained = new Set((existingItems ?? []).map((i: any) => i.skill_id));
         }
 
+        // Beyonder pathways are chains already (Seq.9 up to Seq.0): build them from structure, no model call.
+        const ladders = planLadders(skills as any[], replaceExisting ? new Set() : new Set<string>(existing.map((r: any) => r.title)));
+        let ladderChains = 0;
+        for (const ladder of ladders) {
+          const { data: lr, error: le } = await sb.from("skill_chains").insert({ user_id: userId, title: ladder.title.slice(0, 120), description: ladder.description.slice(0, 500), category: ladder.category }).select("id").single();
+          if (le || !lr) continue;
+          await sb.from("skill_chain_items").insert(ladder.skillIds.map((sid: string, pos: number) => ({ chain_id: lr.id, skill_id: sid, position: pos })));
+          ladderChains++;
+        }
+
+        // The model only groups general skills (no Beyonder, no abilities, no canary).
+        const candidateSkills = generalCandidates(skills as any[], alreadyChained) as any[];
         if (candidateSkills.length === 0) {
-          result = { chains_created: 0, skills_analyzed: 0, message: "Every skill is already in a chain. Pass replace_existing:true to rebuild from scratch." };
+          result = { chains_created: ladderChains, ladders_created: ladderChains, skills_analyzed: 0, message: ladderChains ? "Pathway chains built; every general skill is already in a chain." : "Every skill is already in a chain. Pass replace_existing:true to rebuild from scratch." };
           break;
         }
 
@@ -235,7 +248,7 @@ serve(async (req) => {
           chainsCreated++;
         }
 
-        result = { chains_created: chainsCreated, skills_analyzed: candidateSkills.length, chains_suggested: suggested.length, mode: replaceExisting ? "replace" : "additive" };
+        result = { chains_created: chainsCreated + ladderChains, ladders_created: ladderChains, skills_analyzed: candidateSkills.length, chains_suggested: suggested.length, mode: replaceExisting ? "replace" : "additive" };
         break;
       }
 
