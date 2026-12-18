@@ -12,7 +12,7 @@ const NOTE_TITLE = "MAVIS Balance Report";
 function render(r: Awaited<ReturnType<typeof loadBalance>>): string {
   const L: string[] = [`# ${NOTE_TITLE}`, `As of ${r.as_of}.`, ""];
   L.push("## What the game paid", `- ${r.xp.xp_7d} XP in 7 days, ${r.xp.xp_30d} XP in 30 days, across ${r.xp.active_days_30d} active days (${r.xp.xp_per_active_day} XP per active day).`);
-  L.push(`- ${r.skills.trained_last_30d} of ${r.skills.general_skills} general skills moved in 30 days (${r.skills.share_trained}%).`);
+  L.push(`- ${r.skills.trained_recently} of ${r.skills.general_skills} general skills moved in ${r.skills.window_days} days (${r.skills.share_trained}%).`);
   L.push(`- System dailies: ${r.system_dailies.issued} issued, ${r.system_dailies.completed} done, ${r.system_dailies.failed} missed, ${r.system_dailies.penalties} reset quests.`);
   L.push(`- Evidence: ${r.evidence.with_evidence} of ${r.evidence.completed_30d} completions carried proof.`, `- ${r.open_quests} open quests, ${r.stale_open} of them older than two weeks.`, "", "## Completion by difficulty (60 days)");
   for (const d of r.difficulty) L.push(`- ${d.difficulty}: ${d.completed} done, ${d.failed} failed, ${d.stale_open} stale${d.completion_rate !== null ? `, ${d.completion_rate}% completion` : ""}${d.median_hours_to_complete !== null ? `, median ${d.median_hours_to_complete}h to finish` : ""}`);

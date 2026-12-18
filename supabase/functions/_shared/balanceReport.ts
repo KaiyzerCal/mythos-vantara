@@ -11,6 +11,8 @@ export interface Metric { name: string; unit?: string; target?: number | null; h
 const DAY = 86_400_000;
 const DIFFS = ["Easy", "Normal", "Hard", "Extreme", "Impossible"];
 export const STALE_OPEN_DAYS = 14;
+/** Same window as the neglected-skills rule, so the two never disagree about whether a skill has moved. */
+export const SKILL_MOVEMENT_DAYS = 21;
 
 export function median(xs: number[]): number | null {
   if (xs.length === 0) return null;
@@ -50,8 +52,8 @@ export function xpSummary(events: EventRow[], now = Date.now()) {
 
 export function skillMovement(skills: SRow[], now = Date.now()) {
   const general = skills.filter((s) => s.category !== "Beyonder" && !s.parent_skill_id && s.unlocked !== false);
-  const moved = general.filter((s) => s.last_trained_at && now - Date.parse(s.last_trained_at) <= 30 * DAY).length;
-  return { general_skills: general.length, trained_last_30d: moved, share_trained: general.length ? Math.round((moved / general.length) * 100) : 0 };
+  const moved = general.filter((s) => s.last_trained_at && now - Date.parse(s.last_trained_at) <= SKILL_MOVEMENT_DAYS * DAY).length;
+  return { general_skills: general.length, trained_recently: moved, window_days: SKILL_MOVEMENT_DAYS, share_trained: general.length ? Math.round((moved / general.length) * 100) : 0 };
 }
 
 export function systemDailies(quests: QRow[], now = Date.now()) {
@@ -91,7 +93,7 @@ export function buildFlags(r: { difficulty: DifficultyRow[]; xp: ReturnType<type
   }
   if (r.stale_open >= 30) f.push(`${r.stale_open} quests have been open over ${STALE_OPEN_DAYS} days. A long list hides what matters; fail or archive the ones you will not do.`);
   if (r.xp.active_days_14d < 5) f.push(`Only ${r.xp.active_days_14d} active days in the last 14. Fewer, smaller daily quests may fit better than a long list.`);
-  if (r.skills.general_skills > 0 && r.skills.share_trained < 50) f.push(`Only ${r.skills.share_trained}% of your general skills moved in 30 days.`);
+  if (r.skills.general_skills > 0 && r.skills.share_trained < 50) f.push(`Only ${r.skills.share_trained}% of your general skills moved in ${r.skills.window_days} days.`);
   const stale = r.metrics.filter((m) => m.stale);
   if (r.metrics.length === 0) f.push("No outcome metrics are set. Without them, level only measures activity. Pick two or three real numbers (income, workouts per week, case milestones).");
   else if (stale.length > 0 && r.xp.xp_30d > 0) f.push(`Your level is moving but ${stale.map((m) => m.name).join(", ")} ${stale.length > 1 ? "have" : "has"} not been updated in 30 days, so I cannot tell whether life is moving with it.`);
