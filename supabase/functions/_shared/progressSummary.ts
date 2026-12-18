@@ -2,7 +2,6 @@
 // MAVIS used to answer from whatever context it had been handed (truncated, stale, or missing) and said things like
 // "your pathways are at 0". This is the one place that answers "where am I", compact enough to hand back to the model.
 import { frontierSequence } from "./sefirot.ts";
-import { computeStats } from "./playerState.ts";
 import { loadPlayerState } from "./playerStateLoad.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -41,7 +40,7 @@ export async function buildProgressSummary(sb: Sb, userId: string) {
     .slice(0, 40).map((s) => ({ skill: s.name, tier: s.tier, percent: Number(s.proficiency ?? 0) }));
 
   const [{ data: profile }, active, done] = await Promise.all([
-    sb.from("profiles").select("level, rank, xp, xp_to_next_level").eq("id", userId).maybeSingle(),
+    sb.from("profiles").select("level, rank, xp, xp_to_next_level, stat_str, stat_agi, stat_vit, stat_int, stat_wis, stat_cha, stat_lck").eq("id", userId).maybeSingle(),
     sb.from("quests").select("*", { count: "exact", head: true }).eq("user_id", userId).eq("status", "active"),
     sb.from("quests").select("*", { count: "exact", head: true }).eq("user_id", userId).eq("status", "completed"),
   ]);
@@ -51,7 +50,7 @@ export async function buildProgressSummary(sb: Sb, userId: string) {
     character: profile ? { level: profile.level, rank: profile.rank, xp: profile.xp, xp_to_next_level: profile.xp_to_next_level } : null,
     quests: { active: active?.count ?? null, completed: done?.count ?? null },
     beyonder_pathways: pathways,
-    stats: computeStats(skills as Array<{ category: string | null; tier: number | null; proficiency: number | null; unlocked: boolean | null }>),
+    stats: profile ? { STR: profile.stat_str, AGI: profile.stat_agi, VIT: profile.stat_vit, INT: profile.stat_int, WIS: profile.stat_wis, CHA: profile.stat_cha, LCK: profile.stat_lck } : null,
     player_state: await loadPlayerState(sb, userId).catch(() => null),
     general_skills_by_tier: general,
   };

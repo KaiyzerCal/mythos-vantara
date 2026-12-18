@@ -1,39 +1,8 @@
-// Player stats and states. Stats come from what you have actually trained; states come from how you have actually been
-// doing, and change XP. All of it is computed from data the app already has (no wearables needed), and every state is
-// designed to reward showing up or soften a bad stretch, never to punish a rough one.
+// Player states. They come from how you have actually been doing and change XP. Computed from data the app already has
+// (no wearables needed), and every state is designed to reward showing up or soften a bad stretch, never to punish a
+// rough one. Character stats are the stored profile stats that quests raise; there is no second, derived set.
 
 export interface StatSkill { category: string | null; tier: number | null; proficiency: number | null; unlocked?: boolean | null }
-
-// Which skill categories feed which stat. Beyonder pathways feed SENSE (their lore is perception and spirit).
-const GROUPS: Record<string, string[]> = {
-  STR: ["Combat", "Physical", "Passive"],
-  VIT: ["Physical & Mental Resilience", "Chaos Mastery"],
-  INT: ["Mental", "Technical", "Strategic Thinking", "Creative", "Adaptability & Problem-Solving"],
-  CHA: ["Social Dynamics", "Leadership", "Business"],
-  SENSE: ["Metaphysical", "Spiritual", "Meta-Ability", "Beyonder"],
-};
-
-export type StatName = keyof typeof GROUPS;
-
-/**
- * A skill's raw points: each tier is worth 100, plus its current percentage. Locked skills count for nothing. A Beyonder
- * sequence's tier is its place on the ladder, not something earned, so only its current percentage counts.
- */
-export function skillPoints(s: StatSkill): number {
-  if (s.unlocked === false) return 0;
-  if (s.category === "Beyonder") return Math.max(0, s.proficiency ?? 0);
-  return Math.max(0, ((s.tier ?? 1) - 1) * 100 + (s.proficiency ?? 0));
-}
-
-/** Diminishing returns: stat = floor(sqrt(total points)), so breadth and depth both count but nothing runs away. */
-export function computeStats(skills: StatSkill[]): Record<StatName, number> {
-  const out = {} as Record<StatName, number>;
-  for (const [stat, cats] of Object.entries(GROUPS)) {
-    const total = skills.filter((s) => s.category && cats.includes(s.category)).reduce((n, s) => n + skillPoints(s), 0);
-    out[stat as StatName] = Math.floor(Math.sqrt(total));
-  }
-  return out;
-}
 
 export interface StateInput {
   /** ISO dates (YYYY-MM-DD) of days on which at least one quest was completed, most recent first or any order. */
