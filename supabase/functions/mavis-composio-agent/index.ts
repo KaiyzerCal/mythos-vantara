@@ -22,6 +22,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { classifyComposioSlug } from "../_shared/composioVerbs.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -156,6 +157,13 @@ serve(async (req) => {
 
     const toolSlug = String(body.tool_slug ?? "").trim();
     if (!toolSlug) return json({ error: "tool_slug is required" }, 400);
+
+    // A signed-in operator confirms mutating tools in the browser. A server-side caller (the service key) has no human in the
+    // loop, so it may only run read-only tools here; anything that changes or sends must go through the approval queue.
+    const bearer = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+    if (bearer === SERVICE_KEY && classifyComposioSlug(toolSlug) === "CONFIRM") {
+      return json({ successful: false, error: `${toolSlug} changes or sends something, so it needs your approval and cannot run from a background caller.` }, 403);
+    }
 
     const exec = await cx(`/tools/execute/${encodeURIComponent(toolSlug)}`, {
       method: "POST",

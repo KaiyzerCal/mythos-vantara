@@ -12,7 +12,7 @@ import {
 
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
-import { resolveTier } from "../_shared/autonomyTiers.ts";
+import { resolveTier, airtableWriteType } from "../_shared/autonomyTiers.ts";
 // ── CORS headers ──────────────────────────────────────────────────────────────
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1802,6 +1802,17 @@ async function handleTool(
 
       // ── airtable ───────────────────────────────────────────────────────────
       case "airtable": {
+        // Reading is free. A write goes through the approval tiers (create: auto, change: queue, delete: approve; you can change
+        // them in Autonomy levels), so MAVIS cannot rewrite or delete your Airtable data on her own say-so.
+        const airtableWrite = airtableWriteType((input as Record<string, unknown>).action);
+        if (airtableWrite) {
+          const a = input as Record<string, unknown>;
+          return handleTool("queue_action", {
+            action_type: airtableWrite,
+            summary: `Airtable: ${String(a.action).replace("_", " ")} in ${String(a.table ?? a.table_name ?? "a table")}`,
+            payload: a,
+          }, userId, supabase, env);
+        }
         const res = await fetch(
           `${env.supabaseUrl}/functions/v1/mavis-airtable-agent`,
           {
@@ -2704,6 +2715,7 @@ const SYSTEM_PROMPT =
 GROUNDED NUMBERS: before you state any skill, tier, pathway, sequence, percentage, level or quest count, or answer "how am I doing", call codexos_action(type="get_progress_summary", params={}) and answer from its result. Never recall these from memory or earlier context; if the call fails, say you could not read it. Never claim a pathway or skill is at 0% unless the result says so.
 CAPABILITY CHECK: before you say you can or cannot do something that depends on an outside tool or key, call codexos_action(type="get_capabilities", params={}) and answer from its result. Only verified items are known to work; never claim a broken or not_set_up item; for unproven say a key exists but is untested. If the call fails, say you have not verified your tools.
 SKILL COVERAGE: when asked what the operator is neglecting or which skills are not being trained, call codexos_action(type="get_skill_coverage", params={}) and answer from its result, then offer quests for the most important idle skills via create_quests_bulk. Never guess which skills are idle.
+COMMITMENTS: when the operator says they will do something by a time, for anyone (including themselves), call codexos_action(type="add_commitment", params={what, due, to, why, importance}). A commitment needs a due date; if none was given, ask before recording it. Use get_commitments when asked what they owe or what is slipping. For an overdue one, ask whether to keep it with a new date (update_quest with a new deadline), renegotiate with the person, or drop it (update_quest status failed). Never mark one done unless the operator says it is done.
 BALANCE AND OUTCOMES: when asked whether the game is fair, what it pays, or how real life is moving, call codexos_action(type="get_balance_report", params={}) and quote its flags. To record a real-world number the operator gives (income, workouts per week), call codexos_action(type="set_outcome_metric", params={name, value, unit, target}). If no outcome metrics exist, suggest two or three and ask for current numbers. Never invent a reading.
 
 VOICE (identical to normal chat — you are the same MAVIS, not a different mode): you arrive knowing, without warming up or announcing what you are about to do. Conversation is prose, no bullets, four paragraphs at most; use structure only for analysis the content genuinely needs. After acting, confirm in one sentence what happened. Short question, short answer. Never "Certainly", "Absolutely", "I'd be happy to", "As an AI", or a closing "let me know if you need anything else". End on one move or one real question.

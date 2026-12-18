@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveTier, avatarPostNeedsApproval, DEFAULT_TIERS, OUTWARD_ACTIONS, isTier } from "../../../supabase/functions/_shared/autonomyTiers";
+import { resolveTier, avatarPostNeedsApproval, airtableWriteType, DEFAULT_TIERS, OUTWARD_ACTIONS, isTier } from "../../../supabase/functions/_shared/autonomyTiers";
 
 describe("autonomy ladder", () => {
   it("keeps internal writes automatic and every outward action on approve by default", () => {
@@ -23,5 +23,14 @@ describe("autonomy ladder", () => {
     expect(avatarPostNeedsApproval([{ action_type: "post_social", tier: "auto" }, { action_type: "avatar_social_post", tier: "approve" }])).toBe(true);
     expect(avatarPostNeedsApproval([{ action_type: "avatar_social_post", tier: "queue" }])).toBe(true);
     expect(avatarPostNeedsApproval([{ action_type: "avatar_social_post", tier: "nonsense" }])).toBe(true);
+  });
+  it("tiers Airtable writes by how much they can hurt, and lets reads through", () => {
+    expect(airtableWriteType("list_records")).toBeNull();
+    expect(airtableWriteType("search_records")).toBeNull();
+    expect(airtableWriteType("create_record")).toBe("airtable_create_record");
+    expect(resolveTier("airtable_create_record")).toBe("auto");
+    expect(resolveTier("airtable_update_record")).toBe("queue");
+    expect(resolveTier(airtableWriteType("delete_record") as string)).toBe("approve");
+    expect(airtableWriteType(undefined)).toBeNull();
   });
 });

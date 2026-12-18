@@ -39,4 +39,16 @@ describe("today window", () => {
     expect(t.next).toBe("Train a neglected skill: Haki.");
     expect(t.neglected_top).toEqual(["Haki"]);
   });
+
+  it("puts a promise you have broken ahead of everything else, and a commitment due soon ahead of the System quest", () => {
+    const promise = (title: string, hours: number) => q({ title: `Commitment: ${title}`, category: "Commitment", deadline: h(hours) });
+    const daily = q({ title: "Train Haki", category: "System Daily", deadline: h(6) });
+    const late = buildToday({ ...base, quests: [promise("Send Dana the lease", -3), daily, q({ title: "Ascension Ritual: X", category: "Ascension Ritual" })] });
+    expect(late.next).toMatch(/^You promised: Send Dana the lease\. It is past due/);
+    expect(late.commitments[0]).toMatchObject({ title: "Send Dana the lease", hours_left: -3 });
+    expect(late.overdue).toBe(0); // a late commitment is reported as a commitment, not double counted as an overdue quest
+    const soon = buildToday({ ...base, quests: [promise("Call the school", 10), daily] });
+    expect(soon.next).toBe("Commitment due in 10h: Call the school.");
+    expect(soon.due_soon).toHaveLength(0);
+  });
 });

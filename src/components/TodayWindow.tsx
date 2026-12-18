@@ -10,7 +10,7 @@ const left = (h: number) => (h >= 24 ? `${Math.round(h / 24)}d` : `${h}h`);
 // One glance at what matters today. Same rules MAVIS and the backend use (supabase/functions/_shared/todayWindow.ts).
 export function TodayWindow({ quests, skills }: { quests: TodayQuest[]; skills: TodaySkill[] }) {
   const t = useMemo(() => buildToday({ quests, skills, completionDays: completionDaysOf(quests as Array<{ status: string; updated_at?: string | null }>), today: localDay(new Date()) }), [quests, skills]);
-  const empty = !t.dailies.length && !t.due_soon.length && !t.rituals.length && !t.decay_watch.length && !t.overdue;
+  const empty = !t.commitments.length && !t.dailies.length && !t.due_soon.length && !t.rituals.length && !t.decay_watch.length && !t.overdue;
 
   return (
     <HudCard className="border-primary/30">
@@ -23,6 +23,9 @@ export function TodayWindow({ quests, skills }: { quests: TodayQuest[]; skills: 
       <p className="text-sm font-body text-foreground mb-3">{t.next}</p>
       {!empty && (
         <div className="grid gap-3 sm:grid-cols-2">
+          {t.commitments.length > 0 && (
+            <Section title="Commitments">{t.commitments.slice(0, 4).map((c) => <Row key={c.id} text={c.title} tail={c.hours_left < 0 ? "past due" : `in ${left(c.hours_left)}`} warn={c.hours_left < 0} />)}</Section>
+          )}
           {t.rituals.length > 0 && (
             <Section title="Ritual ready">{t.rituals.map((r) => <Row key={r.id} text={r.title} />)}</Section>
           )}
