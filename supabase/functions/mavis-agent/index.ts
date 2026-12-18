@@ -12,6 +12,7 @@ import {
 
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
+import { resolveTier } from "../_shared/autonomyTiers.ts";
 // ── CORS headers ──────────────────────────────────────────────────────────────
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -704,21 +705,7 @@ async function handleTool(
         const summary = String(input.summary ?? "");
         const payload = (input.payload ?? {}) as Record<string, unknown>;
 
-        // Default autonomy tiers — safe minimums, overridable per user
-        const DEFAULT_TIERS: Record<string, "auto" | "queue" | "approve"> = {
-          create_task:        "auto",    // DB task — no external side-effect
-          create_note:        "auto",    // Note — no external side-effect
-          update_memory:      "auto",    // Memory write — no external side-effect
-          create_google_task: "queue",   // Native Google Task — low risk, log it
-          create_drive_file:  "queue",   // New Drive file — low risk, log it
-          draft_email:        "approve", // Sends email — always ask
-          schedule_event:     "approve", // Calendar change — always ask
-          update_drive_file:  "approve", // Edits existing content — always ask
-          update_sheet:       "approve", // Edits sheet data — always ask
-          post_social:        "approve", // Public post — always ask
-          make_call:          "approve", // Phone call — always ask
-        };
-
+        // Default autonomy tiers live in _shared/autonomyTiers.ts (safe minimums, overridable per user).
         // Check for per-user override
         const { data: cfgRow } = await supabase
           .from("mavis_autonomy_config")
@@ -727,10 +714,7 @@ async function handleTool(
           .eq("action_type", actionType)
           .maybeSingle();
 
-        const tier: "auto" | "queue" | "approve" =
-          (cfgRow?.tier as "auto" | "queue" | "approve" | null) ??
-          DEFAULT_TIERS[actionType] ??
-          "approve";
+        const tier = resolveTier(actionType, cfgRow?.tier);
 
         // ── Auto tier: execute immediately, log silently ──────────────────
         if (tier === "auto") {
@@ -1605,6 +1589,12 @@ async function handleTool(
         const bodyData  = input.body as Record<string, unknown> | undefined;
 
         if (!endpoint) return { error: "endpoint is required" };
+
+        // Reading is free. Anything that changes or sends (POST, PUT, PATCH, DELETE) must go through the approval tiers, so use
+        // queue_action (draft_email, schedule_event, update_drive_file, update_sheet) instead of calling the API directly.
+        if (method !== "GET") {
+          return { error: "google_api is read-only. To send, change or delete something, use queue_action (draft_email, schedule_event, update_drive_file, update_sheet) so it goes through approval." };
+        }
 
         // All Google services share the same OAuth grant. Try the requested
         // provider first, then fall back to any connected Google provider.
@@ -2916,7 +2906,7 @@ APPROVE (always ask the operator first):
   • schedule_event — add to Google Calendar
   • update_drive_file — edit existing documents
   • update_sheet — write to existing spreadsheet cells
-  • post_social, make_call — external communications
+  • post_social, avatar_social_post, make_call — external communications
 
 ═══════════════════════════════════════════
 YOUR OPERATING PRINCIPLES
