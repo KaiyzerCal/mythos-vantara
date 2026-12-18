@@ -2,6 +2,7 @@ import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
+import { parseDeadline } from "../_shared/questDeadline.ts";
 import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../_shared/progression.ts";
@@ -673,6 +674,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         completion_criteria: Array.isArray(p.completion_criteria) ? p.completion_criteria : [],
         is_consequence: Boolean(p.is_consequence || false),
         consequence_quest_id: p.consequence_quest_id ? String(p.consequence_quest_id) : null,
+        // Dropped before: every MAVIS-made quest had no deadline, so System dailies never expired.
+        deadline: parseDeadline(p.deadline),
       }).select("id").single();
       if (error) throw error;
       await logActivity(sb, userId, "quest_created", `Quest created: ${String(p.title || "New Quest")}`, 0);
@@ -843,6 +846,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       // quest_type is the flat-dispatch-safe alternate name for "type" —
       // see the comment on create_quest above.
       if (p.quest_type !== undefined && updates.type === undefined) updates.type = p.quest_type;
+      if (p.deadline !== undefined) updates.deadline = parseDeadline(p.deadline); // null clears it
       // create_quest has always accepted this; update_quest never did, so an
       // existing quest could never be (re)linked to a skill — including a
       // Beyonder pathway/sequence — after creation.

@@ -12,6 +12,7 @@ const StatusField = z.enum(["active", "completed", "archived"]).optional();
 // real_world_mapping/category/loot_rewards/linked_skill_ids). Found via
 // vantara-crud-update-fix-brief.md follow-up.
 export const CreateQuestSchema = z.object({
+  deadline: z.union([z.string(), z.number()]).nullable().optional(), // ISO timestamp; null clears it on update
   type: z.literal("create_quest"),
   title: TitleField,
   description: DescField,
@@ -85,6 +86,7 @@ export const AutoLinkQuestSkillsSchema = z.object({
 // update_quest handler's field loop does read. parent_quest_id removed —
 // not in that loop, unused on update.
 export const UpdateQuestSchema = z.object({
+  deadline: z.union([z.string(), z.number()]).nullable().optional(), // ISO timestamp; null clears it on update
   type: z.literal("update_quest"),
   quest_id: z.string().min(1).optional(),
   task_id: z.string().min(1).optional(),
