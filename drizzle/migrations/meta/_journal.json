@@ -64,6 +64,13 @@
       "when": 1797379425056,
       "tag": "0008_watchdog_cron_job_names",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797770542373,
+      "tag": "0009_db_write_snapshots_recorder",
+      "breakpoints": true
     }
   ]
 }

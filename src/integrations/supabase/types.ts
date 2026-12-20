@@ -1153,6 +1153,55 @@ export type Database = {
         }
         Relationships: []
       }
+      db_write_snapshots: {
+        Row: {
+          active: number | null
+          connections: number | null
+          cron_failed_1h: number | null
+          cron_history_rows: number | null
+          db_bytes: number | null
+          id: number
+          lock_waiters: number | null
+          net_response_rows: number | null
+          stats_reset: string | null
+          taken_at: string
+          top_queries: Json | null
+          top_writers: Json | null
+          wal_bytes: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: number | null
+          connections?: number | null
+          cron_failed_1h?: number | null
+          cron_history_rows?: number | null
+          db_bytes?: number | null
+          id?: never
+          lock_waiters?: number | null
+          net_response_rows?: number | null
+          stats_reset?: string | null
+          taken_at?: string
+          top_queries?: Json | null
+          top_writers?: Json | null
+          wal_bytes?: number | null
+        }
+        Update: {
+          active?: number | null
+          connections?: number | null
+          cron_failed_1h?: number | null
+          cron_history_rows?: number | null
+          db_bytes?: number | null
+          id?: never
+          lock_waiters?: number | null
+          net_response_rows?: number | null
+          stats_reset?: string | null
+          taken_at?: string
+          top_queries?: Json | null
+          top_writers?: Json | null
+          wal_bytes?: number | null
+        }
+        Relationships: []
+      }
       device_push_tokens: {
         Row: {
           active: boolean
@@ -13779,6 +13828,10 @@ export type Database = {
       mavis_prune_logs: { Args: Record<PropertyKey, never>; Returns: Json }
       mavis_system_health: { Args: Record<PropertyKey, never>; Returns: Json }
       prune_gesture_events: { Args: { p_user_id: string }; Returns: undefined }
+      record_db_snapshot: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       search_mavis_memories: {
         Args: {
           match_count?: number
