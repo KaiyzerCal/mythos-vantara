@@ -71,6 +71,13 @@
       "when": 1797770542373,
       "tag": "0009_db_write_snapshots_recorder",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797772551314,
+      "tag": "0010_black_sun_ability_audit",
+      "breakpoints": true
     }
   ]
 }
