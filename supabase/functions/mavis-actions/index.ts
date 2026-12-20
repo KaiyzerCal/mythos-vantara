@@ -4,6 +4,7 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
+import { FOCUS_NOTE_TITLE, cleanFocusRequest, readFocus, renderFocus } from "../_shared/focusLimbs.ts";
 import { METRICS_NOTE_TITLE, readMetrics, renderMetrics, upsertReading } from "../_shared/outcomeMetrics.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
 import { parseDeadline } from "../_shared/questDeadline.ts";
@@ -224,7 +225,7 @@ async function bumpLinkedSkillProficiency(
       }
     }
   }));
-  // Sovereign convergence: 33% of each auxiliary gain also flows into the Black Sun's active sequence.
+  // Sovereign convergence: 20% of each auxiliary gain also flows into the Black Sun's active sequence.
   const conv = await payConvergence(sb, userId, plan, auxGains, log);
   if (conv.reachedHundred && DIGESTION_GATE_ENABLED && !ritual) {
     // Convergence filled the trunk sequence: same rule, it waits for the ritual.
@@ -2803,6 +2804,38 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       if (noteRow?.id) await sb.from("mavis_notes").update({ content, updated_at: now }).eq("id", noteRow.id);
       else await sb.from("mavis_notes").insert({ user_id: userId, title: METRICS_NOTE_TITLE, content, tags: ["system", "outcomes"], updated_at: now });
       return { metric: metrics.find((m) => m.name.toLowerCase() === name.toLowerCase()) };
+    }
+
+    // Focus limbs: two or three Beyonder limb pathways to concentrate on, so limb points are not spread over 27 pathways.
+    case "set_focus_limbs":
+    case "get_focus_limbs": {
+      const norm = (x: string) => x.toLowerCase().replace(/[_\s]+/g, " ").trim();
+      const { data: roots } = await sb.from("skills").select("id, name, is_sovereign_trunk").eq("user_id", userId).eq("category", "Beyonder").is("parent_skill_id", null);
+      const limbRoots = (roots || []).filter((r: any) => !r.is_sovereign_trunk);
+      const { data: noteRow } = await sb.from("mavis_notes").select("id, content").eq("user_id", userId).eq("title", FOCUS_NOTE_TITLE).maybeSingle();
+      let focus = readFocus(noteRow?.content);
+      if (action.type === "set_focus_limbs") {
+        const wanted = cleanFocusRequest(p.pathways);
+        const matched = wanted.map((w) => limbRoots.find((r: any) => norm(r.name) === norm(w)));
+        const bad = wanted.filter((_, i) => !matched[i]);
+        if (bad.length) throw new Error(`Not a limb pathway: ${bad.join(", ")}. The Black Sun trunk is not a limb. Limb pathways: ${limbRoots.map((r: any) => r.name).join(", ")}.`);
+        focus = { pathways: matched.map((r: any) => r.name), set_on: new Date().toISOString().slice(0, 10) };
+        const content = renderFocus(focus);
+        const now = new Date().toISOString();
+        if (noteRow?.id) await sb.from("mavis_notes").update({ content, updated_at: now }).eq("id", noteRow.id);
+        else await sb.from("mavis_notes").insert({ user_id: userId, title: FOCUS_NOTE_TITLE, content, tags: ["system", "focus"], updated_at: now });
+      }
+      if (!focus) return { focus: [], note: "No focus limbs set. Suggest two or three limb pathways the operator is already doing real work in, then call set_focus_limbs." };
+      const rootByName = new Map<string, any>(limbRoots.map((r: any) => [norm(r.name), r]));
+      const out: Array<Record<string, unknown>> = [];
+      for (const name of focus.pathways) {
+        const root = rootByName.get(norm(name));
+        if (!root) { out.push({ pathway: name, note: "no longer a limb pathway" }); continue; }
+        const { data: seqs } = await sb.from("skills").select("name, tier, proficiency, unlocked").eq("user_id", userId).eq("parent_skill_id", root.id).eq("unlocked", true).order("tier", { ascending: false }).limit(1);
+        const cur = seqs?.[0];
+        out.push({ pathway: root.name, current_sequence: cur?.name ?? null, proficiency: cur?.proficiency ?? null });
+      }
+      return { focus: out, set_on: focus.set_on, how_to_use: "When a quest could honestly train one of these, link it to that sequence. Never force a link that is not true." };
     }
 
     // Skills nothing is training: no open quest and idle for a while. Read-only; MAVIS offers quests for them.

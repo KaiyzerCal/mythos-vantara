@@ -51,7 +51,7 @@ function database(rows: Record<string, any[]>, allowed?: Record<string, string[]
 }
 
 describe("monitoring regressions", () => {
-  it("keeps the full Black Sun gain (40 → 45) and adds the 33% dividend (45 → 47)", async () => {
+  it("keeps the full Black Sun gain (40 → 45) and adds the 20% dividend (45 → 46)", async () => {
     const skills = [
       { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
       { id: "aux", name: "Auxiliary", parent_skill_id: null },
@@ -67,10 +67,10 @@ describe("monitoring regressions", () => {
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
     const result = await bump(db.sb, "operator", ["aseq", "tseq"], 50, "Extreme");
-    expect(db.writes.filter(w => w.id === "tseq").map(w => w.proficiency)).toEqual([45, 47]);
-    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(47);
-    expect(result.convergence_points).toBe(2);
-    expect(db.logs.some(text => text.includes("45% -> 47%"))).toBe(true);
+    expect(db.writes.filter(w => w.id === "tseq").map(w => w.proficiency)).toEqual([45, 46]);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(46);
+    expect(result.convergence_points).toBe(1);
+    expect(db.logs.some(text => text.includes("45% -> 46%"))).toBe(true);
   });
 
   it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {

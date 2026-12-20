@@ -1,13 +1,13 @@
 // ── Sefirot Anchor Protocol (v1) ─────────────────────────────────────────────
 // The Black Sun pathway is the Sovereign Trunk; every other Beyonder pathway is an auxiliary limb of it.
-//   • Convergence: whenever a quest advances an auxiliary pathway, 33% of that gain also flows to the trunk's active sequence.
+//   • Convergence: whenever a quest advances an auxiliary pathway, 20% of that gain also flows to the trunk's active sequence.
 //   • Anti-dilution: more than 3 non-neighbouring pathways on one quest fragments focus (-15% digestion yield).
 //   • Limb saturation: an auxiliary sequence at 100% cannot unlock its next sequence by itself; it needs the trunk to reach
 //     the same tier (equilibrium) or a quest that is an Ascension Ritual.
 // Pure rules live here (unit-tested); the database orchestration is below and is shared by every surface through
 // mavis-actions' complete_quest.
 
-export const CONVERGENCE_RATE = 0.33;
+export const CONVERGENCE_RATE = 0.2; // was 0.33; lowered Dec 2026 so limbs keep pace with the trunk
 export const FRAGMENT_THRESHOLD = 3; // more than this many distinct focus groups = fragmented
 export const FRAGMENT_YIELD = 0.85;  // -15% digestion yield
 
