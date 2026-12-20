@@ -7,9 +7,9 @@ import {
 const sk = (id: string, over: Partial<SefSkill> = {}): SefSkill => ({ id, name: id, tier: 1, proficiency: 0, unlocked: true, parent_skill_id: null, ...over });
 
 describe("convergence", () => {
-  it("is 33% of the gain, at least 1 when there is a gain", () => {
-    expect(convergenceDividend(6)).toBe(2);
-    expect(convergenceDividend(15)).toBe(5);
+  it("is 20% of the gain, at least 1 when there is a gain", () => {
+    expect(convergenceDividend(6)).toBe(1);
+    expect(convergenceDividend(15)).toBe(3);
     expect(convergenceDividend(2)).toBe(1);
     expect(convergenceDividend(0)).toBe(0);
   });
