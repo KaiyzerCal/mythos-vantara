@@ -1289,7 +1289,7 @@ export function SkillsPage() {
 
   // ── Skill Chains ─────────────────────────────────────────
   const [skillChains, setSkillChains] = useState<any[]>([]);
-  const [skillChainsPanelOpen, setSkillChainsPanelOpen] = useState(true);
+  const [skillChainsPanelOpen, setSkillChainsPanelOpen] = useState(false); // starts collapsed; tap the title or chevron to open
   const [skillChainsLoading, setSkillChainsLoading] = useState(false);
 
   const loadSkillChains = useCallback(async () => {
@@ -1508,8 +1508,10 @@ export function SkillsPage() {
 
       {/* Skill Chains */}
       <HudCard className="border-cyan-500/20 bg-cyan-500/5">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
+        <div className={`flex items-center justify-between ${skillChainsPanelOpen ? "mb-3" : ""}`}>
+          <div className="flex items-center gap-2 cursor-pointer select-none" role="button" tabIndex={0} aria-expanded={skillChainsPanelOpen}
+            onClick={() => setSkillChainsPanelOpen((v) => !v)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSkillChainsPanelOpen((v) => !v); } }}>
             <Link2 size={12} className="text-cyan-400" />
             <span className="text-xs font-mono text-cyan-400 uppercase tracking-widest">Skill Chains</span>
             {skillChains.length > 0 && (
