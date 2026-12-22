@@ -78,6 +78,13 @@
       "when": 1797772551314,
       "tag": "0010_black_sun_ability_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797943319335,
+      "tag": "0011_beyonder_prerequisite_audit",
+      "breakpoints": true
     }
   ]
 }
