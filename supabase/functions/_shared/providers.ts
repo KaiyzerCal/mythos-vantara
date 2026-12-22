@@ -6,6 +6,8 @@
 // of its own thinner, paid-providers-only fallback chain. Fully
 // parameter-driven, zero request-scope closure dependencies.
 
+import { MODELS, withModelFallback } from "./modelRegistry.ts";
+
 // ── Provider health TTL (circuit-breaker) ─────────────────────────────────────
 // Module-level Map persists within a warm Deno isolate; prevents hammering a
 // degraded provider on repeated requests within the same isolate lifetime.
@@ -323,7 +325,7 @@ export async function callOpenAI(messages: any[], system: string, key: string, m
   return d.choices?.[0]?.message?.content ?? "";
 }
 
-export async function callClaude(messages: any[], system: string, key: string, model = "claude-haiku-4-5-20251001", useThinking = false): Promise<string> {
+async function callClaudeOnce(messages: any[], system: string, key: string, model: string, useThinking = false): Promise<string> {
   // Anthropic requires strictly alternating user/assistant roles. Merge consecutive
   // same-role messages so a bad history never causes an unrecoverable 400.
   const merged: any[] = [];
@@ -366,6 +368,20 @@ export async function callClaude(messages: any[], system: string, key: string, m
   // Filter out thinking blocks — return only text content blocks
   const blocks: any[] = Array.isArray(d.content) ? d.content : [];
   return blocks.filter((b: any) => b.type === "text").map((b: any) => b.text).join("") || "";
+}
+
+// Preferred Claude model per job (see _shared/modelRegistry.ts). Callers that pass their own model keep it; if it is retired
+// the wrappers below move to the next model for the same job instead of failing.
+export const CLAUDE_FAST = MODELS.claude.fast[0];
+export const CLAUDE_SMART = MODELS.claude.smart[0];
+export const CLAUDE_DEEP = MODELS.claude.deep[0];
+
+export function callClaude(messages: any[], system: string, key: string, model = "claude-haiku-4-5-20251001", useThinking = false): Promise<string> {
+  return withModelFallback("claude", model, (m) => callClaudeOnce(messages, system, key, m, useThinking));
+}
+
+export function callClaudeStream(messages: any[], system: string, key: string, model = "claude-haiku-4-5-20251001", useThinking = false): Promise<ReadableStream<string>> {
+  return withModelFallback("claude", model, (m) => callClaudeStreamOnce(messages, system, key, m, useThinking));
 }
 
 export async function callGrok(messages: any[], system: string, key: string, model = "grok-3-mini"): Promise<string> {
@@ -626,7 +642,7 @@ async function callWithFallbackInner(
   if (premiumFirst) {
     if (primary === "claude" && keys.claude && !isProviderUnhealthy("claude")) {
       try {
-        return { content: await callClaude(messages, system, keys.claude, "claude-sonnet-4-6", useThinking), provider: useThinking ? "claude-sonnet-thinking" : "claude-sonnet" };
+        return { content: await callClaude(messages, system, keys.claude, CLAUDE_SMART, useThinking), provider: useThinking ? "claude-sonnet-thinking" : "claude-sonnet" };
       } catch (err: any) {
         if (!(err instanceof ProviderUnavailableError)) console.warn(`[fallback] non-quota error, still cascading toward gateway: ${String(err?.message ?? err).slice(0, 200)}`);
         markProviderUnhealthy("claude", unfundedCooldownMs((err as any)?.status, String((err as any)?.reason ?? (err as any)?.message ?? "")), String((err as any)?.message ?? "").slice(0, 120));
@@ -647,7 +663,7 @@ async function callWithFallbackInner(
   // Tier 4 — Claude Haiku (cheap)
   if (keys.claude && !isProviderUnhealthy("claude")) {
     try {
-      return { content: await callClaude(messages, system, keys.claude, "claude-haiku-4-5-20251001"), provider: "claude-haiku" };
+      return { content: await callClaude(messages, system, keys.claude, CLAUDE_FAST), provider: "claude-haiku" };
     } catch (err: any) {
       if (!(err instanceof ProviderUnavailableError)) console.warn(`[fallback] non-quota error, still cascading toward gateway: ${String(err?.message ?? err).slice(0, 200)}`);
       markProviderUnhealthy("claude", unfundedCooldownMs((err as any)?.status, String((err as any)?.reason ?? (err as any)?.message ?? "")), String((err as any)?.message ?? "").slice(0, 120));
@@ -658,7 +674,7 @@ async function callWithFallbackInner(
   // Tier 5 — Claude Sonnet (premium)
   if (keys.claude && !isProviderUnhealthy("claude-sonnet")) {
     try {
-      return { content: await callClaude(messages, system, keys.claude, "claude-sonnet-4-6"), provider: "claude-sonnet" };
+      return { content: await callClaude(messages, system, keys.claude, CLAUDE_SMART), provider: "claude-sonnet" };
     } catch (err: any) {
       if (!(err instanceof ProviderUnavailableError)) console.warn(`[fallback] non-quota error, still cascading toward gateway: ${String(err?.message ?? err).slice(0, 200)}`);
       markProviderUnhealthy("claude-sonnet", unfundedCooldownMs((err as any)?.status, String((err as any)?.reason ?? (err as any)?.message ?? "")), String((err as any)?.message ?? "").slice(0, 120));
@@ -850,7 +866,7 @@ export async function callOpenAIStream(messages: any[], system: string, key: str
   return oaiSseToTextStream(res.body!);
 }
 
-export async function callClaudeStream(messages: any[], system: string, key: string, model = "claude-haiku-4-5-20251001", useThinking = false): Promise<ReadableStream<string>> {
+async function callClaudeStreamOnce(messages: any[], system: string, key: string, model: string, useThinking = false): Promise<ReadableStream<string>> {
   const res = await fetchStreamWithFailover("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -1072,7 +1088,7 @@ async function callWithFallbackStreamInner(
   // Tier 1 — Mode-designated provider
   if (primary === "claude" && keys.claude && !isProviderUnhealthy("claude")) {
     try {
-      const stream = await callClaudeStream(messages, system, keys.claude, "claude-sonnet-4-6", useThinking);
+      const stream = await callClaudeStream(messages, system, keys.claude, CLAUDE_SMART, useThinking);
       return { stream, provider: useThinking ? "claude-sonnet-thinking" : "claude-sonnet" };
     } catch (e: any) {
       console.warn(`[stream-fallback] claude: ${String(e?.message ?? e).replace(/(sk-|key[=:\s"]*)[A-Za-z0-9_\-*.]{6,}/gi, "$1[redacted]").slice(0, 240)} → ${e instanceof ProviderUnavailableError ? "cascading" : "cascading (non-quota)"}`);
@@ -1089,7 +1105,7 @@ async function callWithFallbackStreamInner(
     }
   }
   if (keys.claude && !isProviderUnhealthy("claude")) {
-    try { return { stream: await callClaudeStream(messages, system, keys.claude, "claude-haiku-4-5-20251001", false), provider: "claude-haiku" }; }
+    try { return { stream: await callClaudeStream(messages, system, keys.claude, CLAUDE_FAST, false), provider: "claude-haiku" }; }
     catch (e: any) {
       console.warn(`[stream-fallback] claude: ${String(e?.message ?? e).replace(/(sk-|key[=:\s"]*)[A-Za-z0-9_\-*.]{6,}/gi, "$1[redacted]").slice(0, 240)} → ${e instanceof ProviderUnavailableError ? "cascading" : "cascading (non-quota)"}`);
       if (!(e instanceof ProviderUnavailableError)) console.warn(`[fallback] non-quota error, still cascading toward gateway: ${String(e?.message ?? e).slice(0, 200)}`);

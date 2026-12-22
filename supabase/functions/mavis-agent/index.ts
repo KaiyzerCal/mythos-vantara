@@ -13,6 +13,7 @@ import {
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
 import { resolveTier, airtableWriteType } from "../_shared/autonomyTiers.ts";
+import { MODELS, candidatesFor, isModelUnusable, markModelDead } from "../_shared/modelRegistry.ts";
 // ── CORS headers ──────────────────────────────────────────────────────────────
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -2304,7 +2305,7 @@ async function runAgentLoop(
   onEvent?: (event: Record<string, unknown>) => void,
   providerChain: ProviderId[] = ["groq", "anthropic", "gateway"],
 ): Promise<AgentLoopResult> {
-  const anthropicModel = "claude-sonnet-4-6";
+  const anthropicModel = MODELS.claude.smart[0]; // preferred model; the loop below falls back if it is retired
   // OpenAI-compatible providers share one request/response shape.
   // OpenAI's GPT-5 family rejects max_tokens — it requires max_completion_tokens.
   const compatProviders: Record<string, { url: string; key: string; model: string; tokenParam: string }> = {
@@ -2471,22 +2472,30 @@ async function runAgentLoop(
       try {
         if (candidate === "anthropic") {
           if (!claudeKey) { console.log(`[agent-cascade] anthropic skipped — no key configured`); continue; }
-          const res = await fetchWithFailover("https://api.anthropic.com/v1/messages", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "x-api-key": claudeKey,
-              "anthropic-version": "2023-06-01",
-            },
-            body: JSON.stringify({
-              model: anthropicModel,
-              max_tokens: 4096,
-              system,
-              messages,
-              tools: MAVIS_TOOLS,
-              ...(useStreaming ? { stream: true } : {}),
-            }),
-          });
+          // Try the preferred model, then the backups for the same job, when a model is retired or rejects what we send.
+          let res!: Response;
+          for (const claudeModel of candidatesFor("claude", anthropicModel)) {
+            res = await fetchWithFailover("https://api.anthropic.com/v1/messages", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-api-key": claudeKey,
+                "anthropic-version": "2023-06-01",
+              },
+              body: JSON.stringify({
+                model: claudeModel,
+                max_tokens: 4096,
+                system,
+                messages,
+                tools: MAVIS_TOOLS,
+                ...(useStreaming ? { stream: true } : {}),
+              }),
+            });
+            if (res.ok) break;
+            const peek = (await res.clone().text()).slice(0, 400);
+            if (!isModelUnusable(res.status, peek)) break;
+            markModelDead(claudeModel, `${res.status} ${peek}`);
+          }
           if (!res.ok) {
             const errBody = (await res.text()).slice(0, 200);
             console.warn(`[agent-cascade] anthropic failed (${res.status}) after ${Date.now() - attemptStart}ms: ${errBody}`);
