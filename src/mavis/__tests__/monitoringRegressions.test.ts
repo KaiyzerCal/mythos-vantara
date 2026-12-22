@@ -30,7 +30,7 @@ function database(rows: Record<string, any[]>, allowed?: Record<string, string[]
       },
       eq(key: string, value: unknown) { data = data.filter(row => row[key] === value); return q; },
       in(key: string, values: unknown[]) { data = data.filter(row => values.includes(row[key])); return q; },
-      contains() { data = []; return q; },
+      contains(key: string, values: unknown[]) { data = data.filter(row => Array.isArray(row[key]) && values.every(v => row[key].includes(v))); return q; },
       order() { return q; }, limit() { return q; },
       range(from: number, to: number) { data = data.slice(from, to + 1); return q; },
       update(value: any) { update = value; return q; },
@@ -71,6 +71,32 @@ describe("monitoring regressions", () => {
     expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(46);
     expect(result.convergence_points).toBe(1);
     expect(db.logs.some(text => text.includes("45% -> 46%"))).toBe(true);
+  });
+
+  it("says so when an Ascension Ritual opens nothing, and names what it did open", async () => {
+    const make = (prereq: string[]) => [
+      { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
+      { id: "t3", name: "Mist Weaver", parent_skill_id: "trunk", tier: 3, proficiency: 100, unlocked: true },
+      { id: "t4", name: "Eclipse Agent", parent_skill_id: "trunk", tier: 4, proficiency: 0, unlocked: false, prerequisites: prereq },
+    ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
+    const run = async (skills: any[]) => {
+      const db = database({ skills });
+      const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
+        ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        computeProficiencyGain: () => 5,
+        logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
+      });
+      const result = await bump(db.sb, "operator", ["t3"], 200, "Hard", { category: "Ascension Ritual", title: "Ascension Ritual: Mist Weaver" });
+      return { result, db, skills };
+    };
+    const broken = await run(make([]));
+    expect(broken.result.ritual_opened_nothing).toEqual(["Mist Weaver"]);
+    expect(broken.skills.find(s => s.id === "t4")?.unlocked).toBe(false);
+    expect(broken.db.logs.some(t => t.includes("no next sequence was opened"))).toBe(true);
+    const fixed = await run(make(["t3"]));
+    expect(fixed.result.ritual_opened).toEqual(["Eclipse Agent"]);
+    expect(fixed.skills.find(s => s.id === "t4")?.unlocked).toBe(true);
+    expect(fixed.result.ritual_opened_nothing).toBeUndefined();
   });
 
   it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {

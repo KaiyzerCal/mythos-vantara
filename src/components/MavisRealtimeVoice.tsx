@@ -205,7 +205,7 @@ export function MavisRealtimeVoice({ onClose, context }: MavisRealtimeVoiceProps
     } else try {
       const [result] = await executeActions([action]);
       output = result.status === "success"
-        ? { success: true }
+        ? { success: true, ...(result.message ? { note: result.message } : {}) }
         : { success: false, error: result.message ?? "Action failed" };
     } catch (err) {
       output = { success: false, error: err instanceof Error ? err.message : String(err) };

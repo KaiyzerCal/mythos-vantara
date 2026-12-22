@@ -26,6 +26,12 @@ export function useMavisActionHandlers() {
       if (failed.length > 0) {
         throw new Error(failed.map((r: any) => `${r.type}: ${r.error || "Unknown error"}`).join(" | "));
       }
+      // Plain-language notes from the server (for example "the ritual did not open the next sequence"), so the caller can
+      // say more than "done".
+      const notes = Array.isArray(actionData?.results)
+        ? actionData.results.map((r: any) => (typeof r?.data?.note === "string" ? r.data.note : "")).filter(Boolean)
+        : [];
+      return notes.length ? notes.join(" ") : undefined;
     });
 
     // propose_product — queues create_product task for operator approval in Inbox

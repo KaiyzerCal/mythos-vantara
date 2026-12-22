@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
 import { buildRealtimeSessionBody, mintRealtimeSecret, DEFAULT_REALTIME_MODEL } from "../_shared/realtimeSession.ts";
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
-import { SPOKEN_STYLE_BLOCK, GROUNDED_NUMBERS_BLOCK, CAPABILITY_CHECK_BLOCK } from "../_shared/speakable.ts";
+import { SPOKEN_STYLE_BLOCK, GROUNDED_NUMBERS_BLOCK, CAPABILITY_CHECK_BLOCK, ACTION_RESULTS_BLOCK, HANDS_FREE_BLOCK } from "../_shared/speakable.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -91,8 +91,8 @@ serve(async (req) => {
   } catch { /* non-fatal — proceed without profile */ }
 
   const instructions = operatorContext
-    ? `${MAVIS_VOICE_INSTRUCTIONS}\n\nOPERATOR CONTEXT: ${operatorContext}${CREATIVE_PRACTICE_BLOCK}${SPOKEN_STYLE_BLOCK}${GROUNDED_NUMBERS_BLOCK}${CAPABILITY_CHECK_BLOCK}`
-    : MAVIS_VOICE_INSTRUCTIONS + CREATIVE_PRACTICE_BLOCK + SPOKEN_STYLE_BLOCK + GROUNDED_NUMBERS_BLOCK + CAPABILITY_CHECK_BLOCK;
+    ? `${MAVIS_VOICE_INSTRUCTIONS}\n\nOPERATOR CONTEXT: ${operatorContext}${CREATIVE_PRACTICE_BLOCK}${SPOKEN_STYLE_BLOCK}${GROUNDED_NUMBERS_BLOCK}${CAPABILITY_CHECK_BLOCK}${ACTION_RESULTS_BLOCK}${HANDS_FREE_BLOCK}`
+    : MAVIS_VOICE_INSTRUCTIONS + CREATIVE_PRACTICE_BLOCK + SPOKEN_STYLE_BLOCK + GROUNDED_NUMBERS_BLOCK + CAPABILITY_CHECK_BLOCK + ACTION_RESULTS_BLOCK + HANDS_FREE_BLOCK;
 
   // ── Create the OpenAI Realtime ephemeral key (GA flow) ────────────────────────
   const minted = await mintRealtimeSecret(OPENAI_KEY, buildRealtimeSessionBody({ model: REALTIME_MODEL, instructions, tools: toOpenAIRealtimeTools() }));

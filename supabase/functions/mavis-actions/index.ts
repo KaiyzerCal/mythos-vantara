@@ -146,6 +146,8 @@ async function bumpLinkedSkillProficiency(
   const gated: string[] = [];
   const readyToDigest: SefSkill[] = [];
   // An Ascension Ritual opens the next sequence of every linked sequence already at 100%, whatever its own gain this time.
+  const ritualOpened: string[] = [];
+  const ritualOpenedNothing: string[] = [];
   if (ritual) {
     for (const skill of skills || []) {
       if (Number(skill.proficiency || 0) < 100) continue;
@@ -153,6 +155,13 @@ async function bumpLinkedSkillProficiency(
       for (const u of next || []) {
         await sb.from("skills").update({ unlocked: true, updated_at: new Date().toISOString() }).eq("id", u.id).eq("user_id", userId);
         await logActivity(sb, userId, "skill_created", `${u.name} unlocked (digested ${skill.name} through the Ascension Ritual)`, 0);
+        ritualOpened.push(u.name);
+      }
+      // Say so out loud when a ritual opens nothing: it used to complete and pay out in silence, so a broken prerequisite
+      // chain looked like success. The last sequence (tier 10) has nothing after it, so that is not a fault.
+      if ((next || []).length === 0 && Number(skill.tier ?? 0) < 10) {
+        ritualOpenedNothing.push(skill.name);
+        await logActivity(sb, userId, "skill_up", `Ascension Ritual completed for ${skill.name}, but no next sequence was opened - its next sequence is not linked to it (missing prerequisite)`, 0);
       }
     }
   }
@@ -250,8 +259,10 @@ async function bumpLinkedSkillProficiency(
     }
   }
   const released = trunkReached ? await releaseSaturatedLimbs(sb, userId, plan, trunkReached, log) : [];
-  if (!plan || (auxGains.size === 0 && !plan.fragmented && gated.length === 0 && readyToDigest.length === 0)) return null;
+  if (!plan || (auxGains.size === 0 && !plan.fragmented && gated.length === 0 && readyToDigest.length === 0 && ritualOpened.length === 0 && ritualOpenedNothing.length === 0)) return null;
   return {
+    ritual_opened: ritualOpened.length ? ritualOpened : undefined,
+    ritual_opened_nothing: ritualOpenedNothing.length ? ritualOpenedNothing : undefined,
     ready_to_digest: readyToDigest.length ? readyToDigest.map((r) => r.name) : undefined,
     convergence_into: conv.into, convergence_points: conv.dividend,
     fragmented_focus: plan.fragmented, limb_saturated: gated, limbs_released: released,
@@ -941,7 +952,13 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         applyQuestCompletionRewards(sb, userId, quest),
       ]);
       const evOut = proofCount + ev.attached.length > 0 ? { evidence: { verified: ev.verified, matched: ev.matched, attached: ev.attached, bonus_xp: afterEvidence - baseXp }, ...(st.states.length ? { states: st.states.map((x) => x.name), xp_multiplier: st.xp_multiplier } : {}) } : (st.states.length ? { states: st.states.map((x) => x.name), xp_multiplier: st.xp_multiplier } : {});
-      return sefirot || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...evOut } : undefined;
+      // A plain sentence the voice and chat surfaces can read out, so "done" is never all the operator hears.
+      const rOpened = (sefirot as any)?.ritual_opened as string[] | undefined;
+      const rNothing = (sefirot as any)?.ritual_opened_nothing as string[] | undefined;
+      const note = rNothing?.length
+        ? `The quest is complete, but the ritual did NOT open the next sequence after ${rNothing.join(", ")}: it is not linked. Tell the operator that plainly.`
+        : rOpened?.length ? `The ritual opened ${rOpened.join(", ")}.` : undefined;
+      return sefirot || note || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...(note ? { note } : {}), ...evOut } : undefined;
     }
 
     case "delete_quest": {
