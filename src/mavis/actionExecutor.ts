@@ -144,7 +144,7 @@ function classifyAction(action: ParsedAction): ActionClassification {
   return "AUTO";
 }
 
-type ActionHandler = (payload: Record<string, unknown>) => Promise<void> | void;
+type ActionHandler = (payload: Record<string, unknown>) => Promise<string | void> | string | void;
 const actionHandlers: Partial<Record<string, ActionHandler>> = {};
 let defaultHandler: ActionHandler | null = null;
 
@@ -171,9 +171,9 @@ export async function executeAction(action: ParsedAction): Promise<ExecutionResu
     // Legacy action format uses "params" nesting — route straight to defaultHandler if registered
     if (defaultHandler) {
       try {
-        await defaultHandler(normalizedPayload);
+        const note = await defaultHandler(normalizedPayload);
         logEvent("action_executed", { type: action.type, classification: "legacy", status: "success" });
-        return { status: "success", action };
+        return typeof note === "string" && note ? { status: "success", action, message: note } : { status: "success", action };
       } catch (err) {
         logEvent("action_executed", { type: action.type, classification: "legacy", status: "error" });
         return { status: "error", action, message: err instanceof Error ? err.message : String(err) };
@@ -204,9 +204,9 @@ export async function executeAction(action: ParsedAction): Promise<ExecutionResu
   }
 
   try {
-    await handler(normalizedPayload);
+    const note = await handler(normalizedPayload);
     logEvent("action_executed", { type: action.type, classification, status: "success" });
-    return { status: "success", action };
+    return typeof note === "string" && note ? { status: "success", action, message: note } : { status: "success", action };
   } catch (err) {
     logEvent("action_executed", { type: action.type, classification, status: "error" });
     return { status: "error", action, message: err instanceof Error ? err.message : String(err) };

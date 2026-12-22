@@ -723,7 +723,7 @@ export function VoiceChatOverlay({
         return {
           id: call.id,
           name: call.name,
-          response: result.status === "success" ? { success: true } : { success: false, error: result.message ?? "Action failed" },
+          response: result.status === "success" ? { success: true, ...(result.message ? { note: result.message } : {}) } : { success: false, error: result.message ?? "Action failed" },
         };
       } catch (err) {
         return { id: call.id, name: call.name, response: { success: false, error: err instanceof Error ? err.message : String(err) } };
