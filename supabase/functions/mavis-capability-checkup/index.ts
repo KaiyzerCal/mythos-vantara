@@ -19,6 +19,8 @@ import { composioToolkits } from "../_shared/composio.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
 import { buildRealtimeSessionBody, mintRealtimeSecret, DEFAULT_REALTIME_MODEL } from "../_shared/realtimeSession.ts";
 import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
+import { MODELS, type ModelProvider } from "../_shared/modelRegistry.ts";
+import { compareToRegistry } from "../_shared/modelCurrency.ts";
 import { BACKUP_NOTE_TITLE, BACKUP_STALE_HOURS, backupAgeHours } from "../_shared/backupPlan.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -54,6 +56,55 @@ async function modelProvider(key: string, label: string, url: string, headers: R
   if (!secret) return [none(key, label, "AI providers", "no API key set")];
   const r = await get(url, headers);
   return [r.ok ? ok(key, label, "AI providers", "key accepted") : bad(key, label, "AI providers", `provider answered ${r.status || "no response"}${r.status === 401 || r.status === 403 ? " (key rejected)" : ""}`)];
+}
+
+// ── Model currency ─────────────────────────────────────────────────────
+// Is every model we rely on still offered, and does each preferred Claude model answer with the app's own request shape?
+// Listing models costs nothing; the Claude calls ask for one output token each.
+
+async function modelCurrency(keys: { anth: string; openai: string; gem: string; xai: string }): Promise<Result[]> {
+  const out: Result[] = [];
+  const lists: Array<[ModelProvider, string, string, () => Promise<{ ok: boolean; status: number; body: any }>, (b: any) => string[]]> = [
+    ["claude", "Claude", keys.anth, () => get("https://api.anthropic.com/v1/models?limit=100", { "x-api-key": keys.anth, "anthropic-version": "2023-06-01" }), (b) => (b?.data ?? []).map((m: { id: string }) => m.id)],
+    ["openai", "OpenAI", keys.openai, () => get("https://api.openai.com/v1/models", { Authorization: `Bearer ${keys.openai}` }), (b) => (b?.data ?? []).map((m: { id: string }) => m.id)],
+    ["gemini", "Gemini", keys.gem, () => get(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${keys.gem}`), (b) => (b?.models ?? []).map((m: { name: string }) => m.name)],
+    ["grok", "Grok", keys.xai, () => get("https://api.x.ai/v1/models", { Authorization: `Bearer ${keys.xai}` }), (b) => (b?.data ?? []).map((m: { id: string }) => m.id)],
+  ];
+  await Promise.all(lists.map(async ([provider, name, secret, list, pick]) => {
+    if (!secret) return; // the provider's own probe already says "no key"
+    const key = `models_${provider}`; const label = `${name} models`;
+    const r = await list();
+    if (!r.ok) { out.push(maybe(key, label, "AI providers", `could not list models (HTTP ${r.status || "no response"}), so model currency is not checked`)); return; }
+    const cur = compareToRegistry(provider, pick(r.body));
+    const hint = cur.newer.length ? ` Also offered, not in our list yet (review): ${cur.newer.join(", ")}.` : "";
+    const preferred = cur.missing.filter((m) => m.preferred);
+    if (preferred.length) {
+      out.push(bad(key, label, "AI providers", `preferred ${preferred.map((m) => `${m.model} (${m.role})`).join(", ")} is not offered to this key; calls fall back to the backup.${hint}`));
+    } else if (cur.missing.length) {
+      out.push(maybe(key, label, "AI providers", `backup ${cur.missing.map((m) => `${m.model} (${m.role})`).join(", ")} is no longer offered, so one fallback is gone.${hint}`));
+    } else {
+      out.push(ok(key, label, "AI providers", `all models in our list are offered (${cur.total} listed).${hint}`));
+    }
+  }));
+  if (keys.anth) {
+    const preferred = (Object.entries(MODELS.claude) as Array<[string, readonly string[]]>).map(([role, l]) => [role, l[0]] as const);
+    const live = await Promise.all(preferred.map(async ([role, model]) => {
+      try {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-api-key": keys.anth, "anthropic-version": "2023-06-01", "anthropic-beta": "prompt-caching-2024-07-31" },
+          body: JSON.stringify({ model, max_tokens: 1, system: "ping", messages: [{ role: "user", content: "ping" }] }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        return res.ok ? null : `${model} (${role}) answered ${res.status}: ${(await res.text()).slice(0, 110)}`;
+      } catch (e) { return `${model} (${role}) did not answer: ${e instanceof Error ? e.message : String(e)}`; }
+    }));
+    const failed = live.filter((x): x is string => !!x);
+    out.push(failed.length
+      ? bad("claude_live", "Preferred Claude models answer", "AI providers", failed.join(" | "))
+      : ok("claude_live", "Preferred Claude models answer", "AI providers", `${preferred.map(([, m]) => m).join(", ")} each answered a one-token request with the app's request shape. The thinking setting is not tested here`));
+  }
+  return out;
 }
 
 async function openaiAndVoice(): Promise<Result[]> {
@@ -156,6 +207,7 @@ async function allProbes(sb: SupabaseClient, uid: string): Promise<Result[]> {
   const eleven = env("ELEVENLABS_API_KEY");
   const groups = await Promise.all([
     openaiAndVoice(),
+    modelCurrency({ anth, openai: env("OPENAI_API_KEY", "OPENAI_API"), gem, xai }),
     modelProvider("anthropic", "Anthropic Claude", "https://api.anthropic.com/v1/models", { "x-api-key": anth, "anthropic-version": "2023-06-01" }, anth),
     modelProvider("gemini", "Google Gemini (also reads video)", `https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=${gem}`, {}, gem),
     modelProvider("groq", "Groq", "https://api.groq.com/openai/v1/models", { Authorization: `Bearer ${grp}` }, grp),
