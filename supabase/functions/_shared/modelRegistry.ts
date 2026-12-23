@@ -11,8 +11,8 @@ export type ModelRole = "fast" | "smart" | "deep";
 export const MODELS = {
   claude: {
     fast:  ["claude-haiku-5-5", "claude-haiku-4-5-20251001"],
-    smart: ["claude-sonnet-5-5", "claude-sonnet-4-6"],
-    deep:  ["claude-opus-5-5", "claude-opus-4-8"],
+    smart: ["claude-sonnet-5-6", "claude-sonnet-5-5", "claude-sonnet-4-6"],
+    deep:  ["claude-opus-5-6", "claude-opus-5-5", "claude-opus-4-8"],
   },
   // Single entries for now: they use rolling aliases or have no newer id confirmed. The weekly model check (next step)
   // fills these in from each provider's own model list instead of guessing.

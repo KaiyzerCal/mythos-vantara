@@ -52,10 +52,17 @@ async function get(url: string, headers: Record<string, string> = {}): Promise<{
 
 // ── Probes ───────────────────────────────────────────────────────────────────
 
+// The provider's own words for why it said no (for example "API key expired" or "service disabled"), trimmed. Never includes the key.
+function providerReason(body: any): string {
+  const msg = body?.error?.message ?? body?.error?.status ?? (typeof body?.error === "string" ? body.error : "") ?? "";
+  const clean = String(msg).replace(/key=[A-Za-z0-9_-]+/g, "key=…").replace(/\s+/g, " ").trim().slice(0, 160);
+  return clean ? `: ${clean}` : "";
+}
+
 async function modelProvider(key: string, label: string, url: string, headers: Record<string, string>, secret: string): Promise<Result[]> {
   if (!secret) return [none(key, label, "AI providers", "no API key set")];
   const r = await get(url, headers);
-  return [r.ok ? ok(key, label, "AI providers", "key accepted") : bad(key, label, "AI providers", `provider answered ${r.status || "no response"}${r.status === 401 || r.status === 403 ? " (key rejected)" : ""}`)];
+  return [r.ok ? ok(key, label, "AI providers", "key accepted") : bad(key, label, "AI providers", `provider answered ${r.status || "no response"}${r.status === 401 || r.status === 403 ? " (key rejected)" : ""}${providerReason(r.body)}`)];
 }
 
 // ── Model currency ─────────────────────────────────────────────────────
