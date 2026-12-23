@@ -7,10 +7,11 @@ import {
 const sk = (id: string, over: Partial<SefSkill> = {}): SefSkill => ({ id, name: id, tier: 1, proficiency: 0, unlocked: true, parent_skill_id: null, ...over });
 
 describe("convergence", () => {
-  it("is 20% of the gain, at least 1 when there is a gain", () => {
+  it("is 10% of the gain, with no minimum: a small gain pays the trunk nothing", () => {
     expect(convergenceDividend(6)).toBe(1);
-    expect(convergenceDividend(15)).toBe(3);
-    expect(convergenceDividend(2)).toBe(1);
+    expect(convergenceDividend(15)).toBe(2);
+    expect(convergenceDividend(4)).toBe(0);
+    expect(convergenceDividend(2)).toBe(0);
     expect(convergenceDividend(0)).toBe(0);
   });
 });

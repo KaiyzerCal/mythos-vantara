@@ -1,13 +1,13 @@
 // ── Sefirot Anchor Protocol (v1) ─────────────────────────────────────────────
 // The Black Sun pathway is the Sovereign Trunk; every other Beyonder pathway is an auxiliary limb of it.
-//   • Convergence: whenever a quest advances an auxiliary pathway, 20% of that gain also flows to the trunk's active sequence.
+//   • Convergence: whenever a quest advances an auxiliary pathway, 10% of that gain also flows to the trunk's active sequence.
 //   • Anti-dilution: more than 3 non-neighbouring pathways on one quest fragments focus (-15% digestion yield).
 //   • Limb saturation: an auxiliary sequence at 100% cannot unlock its next sequence by itself; it needs the trunk to reach
 //     the same tier (equilibrium) or a quest that is an Ascension Ritual.
 // Pure rules live here (unit-tested); the database orchestration is below and is shared by every surface through
 // mavis-actions' complete_quest.
 
-export const CONVERGENCE_RATE = 0.2; // was 0.33; lowered Dec 2026 so limbs keep pace with the trunk
+export const CONVERGENCE_RATE = 0.1; // was 0.33, then 0.2; lowered so the trunk leaves room to live in each sequence (see dwell.ts)
 export const FRAGMENT_THRESHOLD = 3; // more than this many distinct focus groups = fragmented
 export const FRAGMENT_YIELD = 0.85;  // -15% digestion yield
 
@@ -32,7 +32,8 @@ export function pathwayRoot(id: string, byId: Map<string, SefSkill>): SefSkill |
   return null;
 }
 
-export const convergenceDividend = (gain: number): number => (gain > 0 ? Math.max(1, Math.round(gain * CONVERGENCE_RATE)) : 0);
+// No minimum of 1: a small limb gain pays the trunk nothing. The old minimum made a cut in the rate barely matter.
+export const convergenceDividend = (gain: number): number => (gain > 0 ? Math.round(gain * CONVERGENCE_RATE) : 0);
 
 /** Pathways sharing a body mapping are neighbours (one focus group); an unmapped pathway is its own group. */
 export function focusGroupCount(auxRoots: SefSkill[]): number {
@@ -142,6 +143,8 @@ export function isGatedLimbSequence(skill: SefSkill, plan: SefirotPlan | null): 
 export async function payConvergence(
   sb: any, userId: string, plan: SefirotPlan | null, gains: Map<string, number>,
   log: (type: string, text: string) => Promise<void>,
+  /** Optional pacing hook: given the sequence and where it would land, returns where it may land (see dwell.ts). */
+  holdAt?: (seq: SefSkill, wouldBe: number) => Promise<number>,
 ): Promise<{ dividend: number; into: string | null; reachedHundred: SefSkill | null }> {
   const none: { dividend: number; into: string | null; reachedHundred: SefSkill | null } = { dividend: 0, into: null, reachedHundred: null };
   try {
@@ -151,7 +154,8 @@ export async function payConvergence(
     let dividend = 0;
     for (const g of gains.values()) dividend += convergenceDividend(g);
     const before = Number(active.proficiency ?? 0);
-    const after = Math.min(100, before + dividend);
+    let after = Math.min(100, before + dividend);
+    if (holdAt && after >= 100) after = Math.max(before, await holdAt(active, after));
     if (after === before) return none;
     const { error } = await sb.from("skills").update({ proficiency: after, updated_at: new Date().toISOString() }).eq("id", active.id).eq("user_id", userId);
     if (error) throw error;
