@@ -2,7 +2,7 @@
 // Once a day (morning): (1) any System daily past its deadline is marked failed and, if penalties are on, costs one small
 // "reset" quest (never XP, never stacked, softened to a lighter reset after three missed days running); (2) if no System
 // daily is open, issues up to three from the skills nothing is training. Opt-outs live in
-// profiles.notification_settings.system ({ daily, penalties }); nothing is issued during quiet hours (22:00-05:00 local).
+// profiles.notification_settings.system ({ daily, penalties, acting_per_day }); nothing is issued during quiet hours (22:00-05:00 local).
 
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
@@ -94,6 +94,22 @@ Deno.serve(async (req) => {
         if (created.length > 0) lines.unshift(`Daily Quests have arrived:\n${created.map((c) => `• ${c.title}`).join("\n")}`);
       } else out.issued = 0;
     } else out.issued = 0;
+
+    // ── 3. Acting quests: the System also assigns sequences to LIVE. Any pathway can get one; the trunk, focus limbs and
+    // whichever sequences have gone longest without one come first. One open per sequence, so they cannot pile up. ────────
+    if (settings.acting_per_day > 0) {
+      try {
+        const r = await act(uid, "propose_acting_quests", { count: settings.acting_per_day, dry_run: dry });
+        if (dry) out.would_issue_acting = r?.would_create ?? [];
+        else {
+          const made = (r?.created ?? []) as Array<{ title: string }>;
+          out.acting_issued = made.length;
+          if (made.length > 0) lines.push(`Acting quests. Don't just log the sequence, live it:\n${made.map((c) => `• ${c.title}`).join("\n")}`);
+        }
+      } catch (e) {
+        out.acting_error = e instanceof Error ? e.message : String(e);
+      }
+    }
 
     if (dry) return json({ ...out, dry_run: true });
     if (lines.length > 0) await telegram(`[System]\n${lines.join("\n\n")}`);

@@ -1,5 +1,6 @@
 // The Sovereign Sefirot Tree: the Black Sun Monarch at the centre, every auxiliary pathway radiating out as an
 // anatomical extension of it, grouped by body mapping. Read-only view of the skills already loaded in the app.
+import { DigestingBanner } from "@/components/DigestingBanner";
 import { useMemo } from "react";
 import type { Skill } from "@/hooks/useDataHooks";
 
@@ -80,6 +81,7 @@ export function SefirotTree({ skills }: { skills: Skill[] }) {
         <span className="uppercase tracking-widest" style={{ color: "#fbbf24" }}>Black Sun · Sovereign Trunk</span>
         <span className="text-foreground text-right">{model.trunkSeq ? `Seq.${10 - model.trunkSeq.tier} ${model.trunkSeq.name} ${model.trunkSeq.proficiency}%` : "locked"}</span>
       </p>
+      <DigestingBanner />
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs font-mono">
         {model.groups.map((g) => (
           <div key={g.key}>

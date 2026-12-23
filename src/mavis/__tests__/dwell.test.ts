@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt, MIN_DWELL_DAYS } from "../../../supabase/functions/_shared/dwell";
+import { holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt, planOverflow, MIN_DWELL_DAYS } from "../../../supabase/functions/_shared/dwell";
 
 const DAY = 86_400_000;
 
@@ -41,5 +41,14 @@ describe("trunk pacing", () => {
     expect(await trunkSequenceUnlockedAt(sb, "u", seqs[1], seqs)).toBe("2026-12-22T02:07:21Z");
     expect(await trunkSequenceUnlockedAt(sb, "u", seqs[2], seqs)).toBe("2026-11-08T15:00:00Z");
     expect(await trunkSequenceUnlockedAt(sb, "u", { id: "t9", tier: 9, parent_skill_id: "trunk" }, seqs)).toBeNull();
+  });
+
+  it("spreads overflow over the least-progressed abilities and never past 100", () => {
+    const abilities = [{ id: "a", name: "A", proficiency: 10 }, { id: "b", name: "B", proficiency: 0 }, { id: "c", name: "C", proficiency: 99 }];
+    expect(planOverflow(abilities, 4)).toEqual([{ id: "b", name: "B", from: 0, to: 4 }]);
+    const full = [{ id: "a", name: "A", proficiency: 100 }];
+    expect(planOverflow(full, 5)).toEqual([]);
+    expect(planOverflow([{ id: "a", name: "A", proficiency: 98 }], 5)).toEqual([{ id: "a", name: "A", from: 98, to: 100 }]);
+    expect(planOverflow(abilities, 0)).toEqual([]);
   });
 });

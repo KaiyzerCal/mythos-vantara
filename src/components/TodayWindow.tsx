@@ -4,6 +4,7 @@ import { Sunrise, Flame } from "lucide-react";
 import { HudCard } from "@/components/SharedUI";
 import { buildToday, type TodayQuest, type TodaySkill } from "../../supabase/functions/_shared/todayWindow";
 import { completionDaysOf, localDay } from "@/lib/completionDays";
+import { DigestingBanner } from "@/components/DigestingBanner";
 
 const left = (h: number) => (h >= 24 ? `${Math.round(h / 24)}d` : `${h}h`);
 
@@ -21,6 +22,7 @@ export function TodayWindow({ quests, skills }: { quests: TodayQuest[]; skills: 
         <Link to="/quests" className="ml-auto text-[11px] font-mono text-muted-foreground hover:text-foreground">All quests</Link>
       </div>
       <p className="text-sm font-body text-foreground mb-3">{t.next}</p>
+      <DigestingBanner className="mb-3" />
       {!empty && (
         <div className="grid gap-3 sm:grid-cols-2">
           {t.commitments.length > 0 && (
