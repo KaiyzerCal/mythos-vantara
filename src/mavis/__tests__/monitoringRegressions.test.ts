@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import * as sefirot from "../../../supabase/functions/_shared/sefirot";
+import * as dwell from "../../../supabase/functions/_shared/dwell";
 import { SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../../../supabase/functions/_shared/progression";
 
 // Execute the real helper bodies, without evaluating Deno entrypoint setup.
@@ -51,7 +52,7 @@ function database(rows: Record<string, any[]>, allowed?: Record<string, string[]
 }
 
 describe("monitoring regressions", () => {
-  it("keeps the full Black Sun gain (40 → 45) and adds the 20% dividend (45 → 46)", async () => {
+  it("gives the Black Sun half its gain on a quest that also trains a limb (40 → 43) and adds the 10% dividend (43 → 44)", async () => {
     const skills = [
       { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
       { id: "aux", name: "Auxiliary", parent_skill_id: null },
@@ -60,17 +61,17 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: helper("supabase/functions/mavis-actions/index.ts", "computeProficiencyGain", {
         DIFFICULTY_MULTIPLIER: { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Impossible: 8 },
       }),
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
     const result = await bump(db.sb, "operator", ["aseq", "tseq"], 50, "Extreme");
-    expect(db.writes.filter(w => w.id === "tseq").map(w => w.proficiency)).toEqual([45, 46]);
-    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(46);
+    expect(db.writes.filter(w => w.id === "tseq").map(w => w.proficiency)).toEqual([43, 44]);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(44);
     expect(result.convergence_points).toBe(1);
-    expect(db.logs.some(text => text.includes("45% -> 46%"))).toBe(true);
+    expect(db.logs.some(text => text.includes("43% -> 44%"))).toBe(true);
   });
 
   it("says so when an Ascension Ritual opens nothing, and names what it did open", async () => {
@@ -82,7 +83,7 @@ describe("monitoring regressions", () => {
     const run = async (skills: any[]) => {
       const db = database({ skills });
       const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-        ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
         computeProficiencyGain: () => 5,
         logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
       });
@@ -99,13 +100,41 @@ describe("monitoring regressions", () => {
     expect(fixed.result.ritual_opened_nothing).toBeUndefined();
   });
 
+  it("holds a young trunk sequence at 99% for seven days, then lets it finish", async () => {
+    const DAY = 86_400_000;
+    const build = (ritualDoneDaysAgo: number) => {
+      const skills = [
+        { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
+        { id: "t3", name: "Mist Weaver", parent_skill_id: "trunk", tier: 3, proficiency: 100 },
+        { id: "t4", name: "Eclipse Agent", parent_skill_id: "trunk", tier: 4, proficiency: 95 },
+      ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
+      const quests = [{ id: "r", user_id: "operator", category: "Ascension Ritual", status: "completed", linked_skill_ids: ["t3"], updated_at: new Date(Date.now() - ritualDoneDaysAgo * DAY).toISOString() }];
+      const db = database({ skills, quests });
+      const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
+        ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        computeProficiencyGain: () => 15,
+        logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
+      });
+      return { db, skills, bump };
+    };
+    const young = build(2);
+    await young.bump(young.db.sb, "operator", ["t4"], 500, "Extreme");
+    expect(young.skills.find(s => s.id === "t4")?.proficiency).toBe(99);
+    expect(young.db.logs.some(t => t.includes("digesting") && t.includes("holds at 99%"))).toBe(true);
+
+    const old = build(9);
+    const result = await old.bump(old.db.sb, "operator", ["t4"], 500, "Extreme");
+    expect(old.skills.find(s => s.id === "t4")?.proficiency).toBe(100);
+    expect(result.ready_to_digest).toEqual(["Eclipse Agent"]);
+  });
+
   it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {
     const skills = [
       { id: "sales", name: "Sales Mastery", category: "Business", tier: 5, proficiency: 98, unlocked: true, parent_skill_id: null as string | null, user_id: "operator" },
     ];
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 5,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
@@ -123,7 +152,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 8,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });

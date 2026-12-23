@@ -4,6 +4,7 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
+import { MIN_DWELL_DAYS, holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt } from "../_shared/dwell.ts";
 import { FOCUS_NOTE_TITLE, cleanFocusRequest, readFocus, renderFocus } from "../_shared/focusLimbs.ts";
 import { METRICS_NOTE_TITLE, readMetrics, renderMetrics, upsertReading } from "../_shared/outcomeMetrics.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
@@ -180,14 +181,28 @@ async function bumpLinkedSkillProficiency(
       if (!directIds.has(pid) && parentsById.get(pid)) loopSkills = [...loopSkills, parentsById.get(pid)];
     }
   }
+  // Pacing (see _shared/dwell.ts): a trunk sequence cannot pass 99% until it has been unlocked MIN_DWELL_DAYS. Not applied to the
+  // Ascension Ritual itself, and never when the unlock date is unknown.
+  const dwell = async (seq: any, wouldBe: number): Promise<number> => {
+    if (wouldBe < 100 || ritual || !plan?.trunk) return wouldBe;
+    const at = await trunkSequenceUnlockedAt(sb, userId, seq, plan.all);
+    const h = holdAtNinetyNine(wouldBe, at);
+    if (h.heldUntil) await log("skill_up", `${seq.name} is digesting: it holds at 99% until ${h.heldUntil} (${MIN_DWELL_DAYS} days in a sequence). Limb pathways keep training at full speed.`);
+    return h.value;
+  };
+  const touchesLimbs = !!plan && plan.auxRoots.length > 0;
   await Promise.all(loopSkills.map(async (skill: any) => {
     const before = Number(skill.proficiency || 0);
-    const g = (directIds.has(skill.id) ? gain : 0) + (dividendFor.get(skill.id) ?? 0);
+    // The trunk's own sequence earns half when the same quest also trains a limb pathway.
+    const isTrunkSeq = !!plan?.trunk && skill.parent_skill_id === plan.trunk.id;
+    const direct = isTrunkSeq ? trunkDirectGain(gain, touchesLimbs) : gain;
+    const g = (directIds.has(skill.id) ? direct : 0) + (dividendFor.get(skill.id) ?? 0);
     const fromAbilitiesOnly = !directIds.has(skill.id);
     // A general (non-Beyonder) skill that reaches 100% moves up a tier and starts over, carrying any overflow.
     // Beyonder sequences keep their own rules (digestion ritual, limb gate). See promoteSkill in _shared/progression.ts.
     const promotion = skill.category !== "Beyonder" && SKILL_TIER_PROMOTION ? promoteSkill(before, g, skill.tier) : null;
-    const after = promotion ? 100 : Math.max(before, capForLocked(Math.min(100, before + g), skill.unlocked, skill.category === "Beyonder"));
+    let after = promotion ? 100 : Math.max(before, capForLocked(Math.min(100, before + g), skill.unlocked, skill.category === "Beyonder"));
+    if (isTrunkSeq && after >= 100) after = Math.max(before, await dwell(skill, after));
     if (plan) {
       const root = pathwayRoot(skill.id, plan.byId);
       if (root && root.id !== plan.trunk!.id) auxGains.set(root.id, Math.max(auxGains.get(root.id) ?? 0, after - before));
@@ -235,7 +250,7 @@ async function bumpLinkedSkillProficiency(
     }
   }));
   // Sovereign convergence: 20% of each auxiliary gain also flows into the Black Sun's active sequence.
-  const conv = await payConvergence(sb, userId, plan, auxGains, log);
+  const conv = await payConvergence(sb, userId, plan, auxGains, log, dwell);
   if (conv.reachedHundred && DIGESTION_GATE_ENABLED && !ritual) {
     // Convergence filled the trunk sequence: same rule, it waits for the ritual.
     readyToDigest.push(conv.reachedHundred);

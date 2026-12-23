@@ -4,6 +4,7 @@
 import { frontierSequence } from "./sefirot.ts";
 import { loadPlayerState } from "./playerStateLoad.ts";
 import { describeLastAdvanced, parseAdvance, realTrainedDay } from "./progressTimes.ts";
+import { holdAtNinetyNine, trunkSequenceUnlockedAt } from "./dwell.ts";
 
 // deno-lint-ignore no-explicit-any
 type Sb = any;
@@ -41,6 +42,22 @@ export async function buildProgressSummary(sb: Sb, userId: string) {
       banked_ahead: banked ? `${label(banked)} ${Number(banked.proficiency ?? 0)}%` : undefined,
     };
   });
+  // How long the trunk has been in its current sequence, and when it may finish (a sequence holds at 99% for its first 7 days).
+  const trunkRoot = roots.find((r) => r.is_sovereign_trunk);
+  if (trunkRoot) {
+    const seqs = bey.filter((x) => x.parent_skill_id === trunkRoot.id);
+    // deno-lint-ignore no-explicit-any
+    const cur = frontierSequence(seqs as any) as Row | null;
+    const entry: Record<string, unknown> | undefined = pathways.find((x) => x.id === trunkRoot.id);
+    if (cur && entry) {
+      const at = await trunkSequenceUnlockedAt(sb, userId, cur, seqs);
+      if (at) {
+        entry.days_in_sequence = Math.max(0, Math.floor((Date.now() - new Date(at).getTime()) / 86_400_000));
+        const held = holdAtNinetyNine(100, at);
+        if (held.heldUntil) entry.digesting_until = held.heldUntil;
+      }
+    }
+  }
   const general = skills.filter((s) => s.category !== "Beyonder" && !s.parent_skill_id)
     .sort((a, b) => Number(b.tier ?? 0) - Number(a.tier ?? 0) || Number(b.proficiency ?? 0) - Number(a.proficiency ?? 0))
     .slice(0, 40).map((s) => ({ skill: s.name, tier: s.tier, percent: Number(s.proficiency ?? 0), last_trained: realTrainedDay(s.last_trained_at) ?? (Number(s.proficiency ?? 0) > 0 ? "date unknown" : "never") }));
