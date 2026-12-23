@@ -1,5 +1,6 @@
 // Moved from MavisChat.tsx — preserves the full MAVIS personality verbatim.
 import { makeRelevance, pickRelevant, selectBeyonder, ts } from "./promptRelevance";
+import { formatPathwayStatus } from "./pathwayStatus";
 import type { AppContextSnapshot } from "./appContextLoader";
 import { getStandingOrders } from "./standingOrders";
 import { buildMemoryContext } from "./memoryEngine";
@@ -104,7 +105,7 @@ export function buildSystemPrompt(
   const otherSkills = allSkills.filter((s: any) => s.category !== "Beyonder");
   const skillList = [
     otherSkills.map((s: any) => `  • [${s.id}] ${s.name} | cat:${s.category} | T${s.tier} | prof:${s.proficiency}% | energy:${s.energy_type} | unlocked:${s.unlocked} | cost:${s.cost}${s.description ? ` | desc: ${s.description}` : ""}${s.parent_skill_id ? ` | parent:${s.parent_skill_id}` : ""}`).join("\n"),
-    beyonderSkills.length ? `  BEYONDER PATHWAYS (${beyonderSkills.filter((s: any) => !s.parent_skill_id).length} pathways, each with 10 sequences from Sequence 9 — least developed — down to Sequence 0 — mastery — each sequence carries 3 real-world abilities):\n${formatBeyonderTree(selectBeyonder(beyonderSkills, rel)).split("\n").map((l) => `  ${l}`).join("\n")}\n  (All pathway roots are listed; sequences and abilities appear only for pathways/sequences relevant to this message — ${beyonderSkills.length} Beyonder rows exist in total. Use suggest_skill_links or ask for any other; never invent an id.)` : "",
+    beyonderSkills.length ? `${formatPathwayStatus(beyonderSkills)}\n  BEYONDER PATHWAYS (${beyonderSkills.filter((s: any) => !s.parent_skill_id).length} pathways, each with 10 sequences from Sequence 9 — least developed — down to Sequence 0 — mastery — each sequence carries 3 real-world abilities):\n${formatBeyonderTree(selectBeyonder(beyonderSkills, rel)).split("\n").map((l) => `  ${l}`).join("\n")}\n  (All pathway roots are listed; sequences and abilities appear only for pathways/sequences relevant to this message — ${beyonderSkills.length} Beyonder rows exist in total. Use suggest_skill_links or ask for any other; never invent an id.)` : "",
   ].filter(Boolean).join("\n");
   // Journal / vault: 500 characters of content for the 8 most relevant (else most recent) entries, a
   // compact title line for the rest.

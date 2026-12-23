@@ -6,6 +6,7 @@ import { scoreImportance, compressBlock, isHighStakesQuery, estimateLlmCost, det
 import { trimToFit, routeToProvider, callClaude, callGemini, callWithFallback, callWithFallbackStream, logAiUsage } from "../_shared/providers.ts";
 import { parseActionBlocks, executeAgentAction, formatToolResults, hasActionIntent, hasResearchIntent, resolveActionsNative } from "./toolDispatch.ts";
 import { truncateAtWord } from "../_shared/truncateAtWord.ts";
+import { formatPathwayStatus } from "../_shared/pathwayStatus.ts";
 import { tavilySearch, needsWebSearch, buildMavisPrompt, formatBeyonderTree } from "./promptBuilder.ts";
 import { buildSharedTruth } from "../_shared/context.ts";
 import { searchAppData, formatSearchBlock, type AppSearchHit } from "../_shared/appSearch.ts";
@@ -582,7 +583,7 @@ When relevant, acknowledge the user's companion network — the bonds they've bu
       return !!seqParent && _pathwayHit.has(seqParent.parent_skill_id); // ability of a named pathway
     });
     const fmtSkillsBeyonder = skillsBeyonder.length
-      ? `\n  BEYONDER PATHWAYS (${_beyRoots.length} pathways; Sequence 9 = least developed down to Sequence 0 = mastery, each sequence has 3 abilities). All pathway roots are listed; sequences and abilities appear ONLY for pathways/sequences relevant to this message (${skillsBeyonder.length - _beyRoots.length} others exist). For any other, call suggest_skill_links or ask — never invent an id:\n${formatBeyonderTree(_beyShown).split("\n").map((l) => `  ${l}`).join("\n")}`
+      ? `\n${formatPathwayStatus(skillsBeyonder)}\n  BEYONDER PATHWAYS (${_beyRoots.length} pathways; Sequence 9 = least developed down to Sequence 0 = mastery, each sequence has 3 abilities). All pathway roots are listed; sequences and abilities appear ONLY for pathways/sequences relevant to this message (${skillsBeyonder.length - _beyRoots.length} others exist). For any other, call suggest_skill_links or ask — never invent an id:\n${formatBeyonderTree(_beyShown).split("\n").map((l) => `  ${l}`).join("\n")}`
       : "";
     const fmtSkills = [fmtSkillsFlat, fmtSkillsBeyonder].filter(Boolean).join("\n") || "  None";
     const fmtCouncils = dbState.councils.map((c: any) =>
