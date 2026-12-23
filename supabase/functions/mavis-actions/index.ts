@@ -4,7 +4,10 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
-import { MIN_DWELL_DAYS, holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt } from "../_shared/dwell.ts";
+import { planActing } from "../_shared/actingQuests.ts";
+import { loadDigestingStatus } from "../_shared/digestingStatus.ts";
+import { loadActingPlanInput } from "../_shared/actingQuestsLoad.ts";
+import { MIN_DWELL_DAYS, deepenAbilities, holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt } from "../_shared/dwell.ts";
 import { FOCUS_NOTE_TITLE, cleanFocusRequest, readFocus, renderFocus } from "../_shared/focusLimbs.ts";
 import { METRICS_NOTE_TITLE, readMetrics, renderMetrics, upsertReading } from "../_shared/outcomeMetrics.ts";
 import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceItem } from "../_shared/evidence.ts";
@@ -183,12 +186,16 @@ async function bumpLinkedSkillProficiency(
   }
   // Pacing (see _shared/dwell.ts): a trunk sequence cannot pass 99% until it has been unlocked MIN_DWELL_DAYS. Not applied to the
   // Ascension Ritual itself, and never when the unlock date is unknown.
-  const dwell = async (seq: any, wouldBe: number): Promise<number> => {
-    if (wouldBe < 100 || ritual || !plan?.trunk) return wouldBe;
+  // `raw` is where the sequence would land with no cap; anything over 99% goes into its abilities while it is held.
+  const dwell = async (seq: any, raw: number): Promise<number> => {
+    if (raw < 100 || ritual || !plan?.trunk) return Math.min(100, raw);
     const at = await trunkSequenceUnlockedAt(sb, userId, seq, plan.all);
-    const h = holdAtNinetyNine(wouldBe, at);
-    if (h.heldUntil) await log("skill_up", `${seq.name} is digesting: it holds at 99% until ${h.heldUntil} (${MIN_DWELL_DAYS} days in a sequence). Limb pathways keep training at full speed.`);
-    return h.value;
+    const h = holdAtNinetyNine(100, at);
+    if (!h.heldUntil) return Math.min(100, raw);
+    const deepened = await deepenAbilities(sb, userId, seq.id, plan.all, Math.max(0, raw - 99));
+    const extra = deepened.length ? ` The extra points went into its abilities: ${deepened.map((d) => `${d.name} ${d.from}% -> ${d.to}%`).join(", ")}.` : "";
+    await log("skill_up", `${seq.name} is digesting: it holds at 99% until ${h.heldUntil} (${MIN_DWELL_DAYS} days in a sequence). Limb pathways keep training at full speed.${extra}`);
+    return 99;
   };
   const touchesLimbs = !!plan && plan.auxRoots.length > 0;
   await Promise.all(loopSkills.map(async (skill: any) => {
@@ -202,7 +209,7 @@ async function bumpLinkedSkillProficiency(
     // Beyonder sequences keep their own rules (digestion ritual, limb gate). See promoteSkill in _shared/progression.ts.
     const promotion = skill.category !== "Beyonder" && SKILL_TIER_PROMOTION ? promoteSkill(before, g, skill.tier) : null;
     let after = promotion ? 100 : Math.max(before, capForLocked(Math.min(100, before + g), skill.unlocked, skill.category === "Beyonder"));
-    if (isTrunkSeq && after >= 100) after = Math.max(before, await dwell(skill, after));
+    if (isTrunkSeq && after >= 100) after = Math.max(before, await dwell(skill, before + g));
     if (plan) {
       const root = pathwayRoot(skill.id, plan.byId);
       if (root && root.id !== plan.trunk!.id) auxGains.set(root.id, Math.max(auxGains.get(root.id) ?? 0, after - before));
@@ -2791,13 +2798,32 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       return await buildProgressSummary(sb, userId);
     }
 
+    // Where the Black Sun's current sequence stands in its minimum stay, for the app to show. Read-only.
+    case "get_digesting_status": {
+      return { status: await loadDigestingStatus(sb, userId) };
+    }
+
+    // Acting quests: play a sequence's role in a real situation. For ANY pathway or sequence the operator names, or, with
+    // no target, the sequences that have gone longest without one (trunk and focus limbs first). One open per sequence.
+    case "propose_acting_quests": {
+      const input = await loadActingPlanInput(sb, userId);
+      const list = (v: unknown) => (Array.isArray(v) ? v : typeof v === "string" && v.trim() ? [v] : []).map((x) => String(x));
+      const plan = planActing({ ...input, limit: p.count !== undefined ? Number(p.count) : undefined, pathways: list(p.pathways ?? p.pathway), sequences: list(p.sequences ?? p.sequence) });
+      if (p.dry_run === true) return { would_create: plan.drafts.map((d) => d.title), skipped: plan.skipped };
+      if (plan.drafts.length === 0) return { created: [], skipped: plan.skipped, note: "Nothing to issue: every target already has an open acting quest, is not unlocked, or was not found." };
+      const quests = plan.drafts.map(({ pathway: _p, sequence: _s, ...q }) => q);
+      const r: any = await executeAction(sb, userId, { type: "create_quests_bulk", params: { quests } } as MavisAction);
+      return { created: r?.created ?? [], deduped: r?.deduped ?? [], failed: r?.failed ?? [], skipped: plan.skipped };
+    }
+
     // Turn the System's daily quests and penalty quests on or off. Stored in profiles.notification_settings.system.
     case "set_system_quest_settings": {
       const { data: prof } = await sb.from("profiles").select("notification_settings").eq("id", userId).maybeSingle();
       const cur = (prof?.notification_settings && typeof prof.notification_settings === "object" ? prof.notification_settings : {}) as Record<string, unknown>;
-      const system = { ...readSystemSettings(cur) } as Record<string, boolean>;
+      const system = { ...readSystemSettings(cur) } as Record<string, unknown>;
       if (typeof p.daily === "boolean") system.daily = p.daily;
       if (typeof p.penalties === "boolean") system.penalties = p.penalties;
+      if (p.acting_per_day !== undefined && Number.isFinite(Number(p.acting_per_day))) system.acting_per_day = Math.max(0, Math.min(33, Math.floor(Number(p.acting_per_day))));
       const { error } = await sb.from("profiles").update({ notification_settings: { ...cur, system } }).eq("id", userId);
       if (error) throw error;
       return { system_quests: system };

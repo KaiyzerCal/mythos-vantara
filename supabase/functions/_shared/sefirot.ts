@@ -144,7 +144,7 @@ export async function payConvergence(
   sb: any, userId: string, plan: SefirotPlan | null, gains: Map<string, number>,
   log: (type: string, text: string) => Promise<void>,
   /** Optional pacing hook: given the sequence and where it would land, returns where it may land (see dwell.ts). */
-  holdAt?: (seq: SefSkill, wouldBe: number) => Promise<number>,
+  holdAt?: (seq: SefSkill, rawAfter: number) => Promise<number>,
 ): Promise<{ dividend: number; into: string | null; reachedHundred: SefSkill | null }> {
   const none: { dividend: number; into: string | null; reachedHundred: SefSkill | null } = { dividend: 0, into: null, reachedHundred: null };
   try {
@@ -154,8 +154,9 @@ export async function payConvergence(
     let dividend = 0;
     for (const g of gains.values()) dividend += convergenceDividend(g);
     const before = Number(active.proficiency ?? 0);
-    let after = Math.min(100, before + dividend);
-    if (holdAt && after >= 100) after = Math.max(before, await holdAt(active, after));
+    const raw = before + dividend;
+    let after = Math.min(100, raw);
+    if (holdAt && after >= 100) after = Math.max(before, await holdAt(active, raw));
     if (after === before) return none;
     const { error } = await sb.from("skills").update({ proficiency: after, updated_at: new Date().toISOString() }).eq("id", active.id).eq("user_id", userId);
     if (error) throw error;

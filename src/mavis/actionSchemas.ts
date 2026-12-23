@@ -54,7 +54,9 @@ export const CreateQuestSchema = z.object({
 export const GetProgressSummarySchema = z.object({ type: z.literal("get_progress_summary") });
 export const GetSkillCoverageSchema = z.object({ type: z.literal("get_skill_coverage"), idle_days: z.number().optional() });
 export const RunCapabilityCheckupSchema = z.object({ type: z.literal("run_capability_checkup") });
-export const SetSystemQuestSettingsSchema = z.object({ type: z.literal("set_system_quest_settings"), daily: z.boolean().optional(), penalties: z.boolean().optional() });
+export const SetSystemQuestSettingsSchema = z.object({ type: z.literal("set_system_quest_settings"), daily: z.boolean().optional(), penalties: z.boolean().optional(), acting_per_day: z.number().int().min(0).max(33).optional() });
+export const GetDigestingStatusSchema = z.object({ type: z.literal("get_digesting_status") });
+export const ProposeActingQuestsSchema = z.object({ type: z.literal("propose_acting_quests"), pathways: z.union([z.string(), z.array(z.string())]).optional(), pathway: z.string().optional(), sequences: z.union([z.string(), z.array(z.string())]).optional(), sequence: z.string().optional(), count: z.number().int().min(0).max(33).optional(), dry_run: z.boolean().optional() });
 export const SetFocusLimbsSchema = z.object({ type: z.literal("set_focus_limbs"), pathways: z.array(z.string().min(1)).min(2).max(3) });
 export const GetFocusLimbsSchema = z.object({ type: z.literal("get_focus_limbs") });
 export const GetBalanceReportSchema = z.object({ type: z.literal("get_balance_report") });
@@ -1281,7 +1283,7 @@ export const ComposioActionSchema = z.object({
 // UNION — ALL SCHEMAS
 export const ActionSchema = z.discriminatedUnion("type", [
   CreateQuestSchema, UpdateQuestSchema, DeleteQuestSchema, CompleteQuestSchema,
-  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, AddCommitmentSchema, GetCommitmentsSchema, GetBalanceReportSchema, SetFocusLimbsSchema, GetFocusLimbsSchema, SetOutcomeMetricSchema, SetSystemQuestSettingsSchema, RunCapabilityCheckupSchema, GetSkillCoverageSchema, AutoLinkQuestSkillsSchema,
+  SuggestSkillLinksSchema, GetProgressSummarySchema, GetCapabilitiesSchema, AddCommitmentSchema, GetCommitmentsSchema, GetBalanceReportSchema, SetFocusLimbsSchema, GetFocusLimbsSchema, SetOutcomeMetricSchema, SetSystemQuestSettingsSchema, ProposeActingQuestsSchema, GetDigestingStatusSchema, RunCapabilityCheckupSchema, GetSkillCoverageSchema, AutoLinkQuestSkillsSchema,
   CreateTaskSchema, UpdateTaskSchema, DeleteTaskSchema,
   CreateSkillSchema, CreateBeyonderPathwaySchema, CreateQuestsBulkSchema, UpdateSkillSchema, DeleteSkillSchema,
   CreateJournalSchema, UpdateJournalSchema, DeleteJournalSchema,

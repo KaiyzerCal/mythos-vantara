@@ -107,6 +107,8 @@ describe("monitoring regressions", () => {
         { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
         { id: "t3", name: "Mist Weaver", parent_skill_id: "trunk", tier: 3, proficiency: 100 },
         { id: "t4", name: "Eclipse Agent", parent_skill_id: "trunk", tier: 4, proficiency: 95 },
+        { id: "ab1", name: "Ability One", parent_skill_id: "t4", tier: 1, proficiency: 0 },
+        { id: "ab2", name: "Ability Two", parent_skill_id: "t4", tier: 1, proficiency: 20 },
       ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
       const quests = [{ id: "r", user_id: "operator", category: "Ascension Ritual", status: "completed", linked_skill_ids: ["t3"], updated_at: new Date(Date.now() - ritualDoneDaysAgo * DAY).toISOString() }];
       const db = database({ skills, quests });
@@ -121,6 +123,10 @@ describe("monitoring regressions", () => {
     await young.bump(young.db.sb, "operator", ["t4"], 500, "Extreme");
     expect(young.skills.find(s => s.id === "t4")?.proficiency).toBe(99);
     expect(young.db.logs.some(t => t.includes("digesting") && t.includes("holds at 99%"))).toBe(true);
+    // 95 + 15 = 110 would be reached; 11 points are over the 99% cap and deepen the abilities (least progressed first).
+    expect(young.skills.find(s => s.id === "ab1")?.proficiency).toBe(11);
+    expect(young.skills.find(s => s.id === "ab2")?.proficiency).toBe(20);
+    expect(young.db.logs.some(t => t.includes("went into its abilities"))).toBe(true);
 
     const old = build(9);
     const result = await old.bump(old.db.sb, "operator", ["t4"], 500, "Extreme");

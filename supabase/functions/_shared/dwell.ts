@@ -44,3 +44,34 @@ export async function trunkSequenceUnlockedAt(sb: any, userId: string, seq: SeqR
     return null;
   }
 }
+
+export interface AbilityRow { id: string; name: string; proficiency?: number | null }
+export interface OverflowStep { id: string; name: string; from: number; to: number }
+
+/**
+ * Points that a held sequence cannot take (anything over 99%) go into its abilities instead of vanishing: one point at a
+ * time to whichever ability is least progressed, none past 100. Pure; the caller writes the result.
+ */
+export function planOverflow(abilities: AbilityRow[], points: number): OverflowStep[] {
+  const state = abilities.map((a) => ({ id: a.id, name: a.name, from: Number(a.proficiency ?? 0), to: Number(a.proficiency ?? 0) }));
+  for (let i = 0; i < Math.max(0, Math.floor(points)); i++) {
+    const open = state.filter((a) => a.to < 100).sort((a, b) => a.to - b.to)[0];
+    if (!open) break;
+    open.to += 1;
+  }
+  return state.filter((a) => a.to > a.from);
+}
+
+/** Writes an overflow plan. Never throws: a failed write only means the extra points are not banked. */
+// deno-lint-ignore no-explicit-any
+export async function deepenAbilities(sb: any, userId: string, seqId: string, all: Array<AbilityRow & { parent_skill_id?: string | null }>, points: number): Promise<OverflowStep[]> {
+  try {
+    const steps = planOverflow(all.filter((a) => a.parent_skill_id === seqId), points);
+    for (const st of steps) {
+      await sb.from("skills").update({ proficiency: st.to, updated_at: new Date().toISOString() }).eq("id", st.id).eq("user_id", userId);
+    }
+    return steps;
+  } catch {
+    return [];
+  }
+}
