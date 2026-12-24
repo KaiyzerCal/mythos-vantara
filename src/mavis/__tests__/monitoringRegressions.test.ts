@@ -61,7 +61,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: helper("supabase/functions/mavis-actions/index.ts", "computeProficiencyGain", {
         DIFFICULTY_MULTIPLIER: { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Impossible: 8 },
       }),
@@ -83,7 +83,7 @@ describe("monitoring regressions", () => {
     const run = async (skills: any[]) => {
       const db = database({ skills });
       const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-        ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
         computeProficiencyGain: () => 5,
         logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
       });
@@ -113,7 +113,7 @@ describe("monitoring regressions", () => {
       const quests = [{ id: "r", user_id: "operator", category: "Ascension Ritual", status: "completed", linked_skill_ids: ["t3"], updated_at: new Date(Date.now() - ritualDoneDaysAgo * DAY).toISOString() }];
       const db = database({ skills, quests });
       const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-        ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
         computeProficiencyGain: () => 15,
         logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
       });
@@ -134,13 +134,36 @@ describe("monitoring regressions", () => {
     expect(result.ready_to_digest).toEqual(["Eclipse Agent"]);
   });
 
+  it("an acting quest trains its limb and nothing else: no trunk anchor, no convergence bonus", async () => {
+    const skills = [
+      { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
+      { id: "aux", name: "Error", parent_skill_id: null },
+      { id: "tseq", name: "Trunk sequence", parent_skill_id: "trunk", proficiency: 40 },
+      { id: "aseq", name: "Closer", parent_skill_id: "aux", proficiency: 40 },
+    ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
+    const db = database({ skills });
+    const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      computeProficiencyGain: () => 10,
+      logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
+    });
+    const acting = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: "Acting", title: "Act the role: Closer" });
+    expect(skills.find(s => s.id === "aseq")?.proficiency).toBe(50);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(40);   // unchanged
+    expect(acting?.convergence_points ?? 0).toBe(0);
+    // the same quest as an ordinary limb quest DOES feed the trunk through the convergence bonus
+    const ordinary = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: "Side", title: "Practise Closer" });
+    expect(ordinary?.convergence_points).toBe(1);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(41);
+  });
+
   it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {
     const skills = [
       { id: "sales", name: "Sales Mastery", category: "Business", tier: 5, proficiency: 98, unlocked: true, parent_skill_id: null as string | null, user_id: "operator" },
     ];
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 5,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
@@ -158,7 +181,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 8,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });

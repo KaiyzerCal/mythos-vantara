@@ -3,12 +3,14 @@
 // abilities) into that assignment. Built from the skill rows, no model call, so every quest is specific to its sequence.
 //
 // MAVIS can issue one for ANY pathway or sequence on request, and the daily System run issues a handful on its own, choosing
-// the sequences that have gone longest without one. At most one acting quest is open per sequence, so the board cannot flood.
+// the limb sequences that have gone longest without one. The Black Sun trunk is NOT chosen automatically: it already moves
+// fastest, and acting quests are meant to bring the limbs up. (Ask for it by name and you get one.) At most one acting quest
+// is open per sequence, so the board cannot flood.
 import { frontierSequence } from "./sefirot.ts";
 
 export const ACTING_CATEGORY = "Acting";
-export const DEFAULT_ACTING_PER_DAY = 5;
-export const MAX_ACTING_PER_DAY = 33;
+export const DEFAULT_ACTING_POOL = 10;
+export const MAX_ACTING_POOL = 32;
 
 // deno-lint-ignore no-explicit-any
 type Row = any;
@@ -27,6 +29,9 @@ export interface ActingDraft {
   pathway: string;
   sequence: string;
 }
+
+/** How many to issue to bring a standing pool of `pool` up to size when `open` are already out. */
+export const topUpCount = (pool: number, open: number): number => Math.max(0, Math.floor(pool) - Math.max(0, Math.floor(open)));
 
 export const actingTitle = (seqName: string) => `Act the role: ${seqName}`;
 
@@ -134,17 +139,16 @@ export function planActing(input: ActingPlanInput): { drafts: ActingDraft[]; ski
     return { drafts, skipped };
   }
 
-  // Automatic choice: the trunk first, then focus limbs, then whichever pathway has gone longest without an acting quest.
-  // A sequence at 100% is waiting for its Ascension Ritual, so it is left to that.
+  // Automatic choice: limb pathways only, focus limbs first, then whichever has gone longest without an acting quest. A
+  // sequence at 100% is waiting for its Ascension Ritual, so it is left to that.
   const focus = new Set((input.focus ?? []).map(norm));
-  const candidates = roots.map((root) => ({ root, seq: frontierSequence(seqsOf(root)) }))
+  const candidates = roots.filter((root) => !root.is_sovereign_trunk).map((root) => ({ root, seq: frontierSequence(seqsOf(root)) }))
     .filter((c): c is { root: Row; seq: Row } => !!c.seq && Number(c.seq.proficiency ?? 0) < 100)
     .sort((a, b) =>
-      Number(!!b.root.is_sovereign_trunk) - Number(!!a.root.is_sovereign_trunk) ||
       Number(focus.has(norm(b.root.name))) - Number(focus.has(norm(a.root.name))) ||
       (input.lastActedAt.get(a.seq.name) ?? 0) - (input.lastActedAt.get(b.seq.name) ?? 0) ||
       String(a.root.name).localeCompare(String(b.root.name)));
-  const limit = Math.max(0, Math.min(MAX_ACTING_PER_DAY, input.limit ?? DEFAULT_ACTING_PER_DAY));
+  const limit = Math.max(0, Math.min(MAX_ACTING_POOL, input.limit ?? DEFAULT_ACTING_POOL));
   for (const c of candidates) {
     if (drafts.length >= limit) break;
     if (input.openTitles.has(actingTitle(c.seq.name))) continue; // quiet skip: not worth reporting in an automatic run

@@ -4,7 +4,7 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
-import { planActing } from "../_shared/actingQuests.ts";
+import { ACTING_CATEGORY, planActing, topUpCount } from "../_shared/actingQuests.ts";
 import { loadDigestingStatus } from "../_shared/digestingStatus.ts";
 import { loadActingPlanInput } from "../_shared/actingQuestsLoad.ts";
 import { MIN_DWELL_DAYS, deepenAbilities, holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt } from "../_shared/dwell.ts";
@@ -257,7 +257,11 @@ async function bumpLinkedSkillProficiency(
     }
   }));
   // Sovereign convergence: 20% of each auxiliary gain also flows into the Black Sun's active sequence.
-  const conv = await payConvergence(sb, userId, plan, auxGains, log, dwell);
+  // An acting quest does not feed the trunk (see above), so it pays no convergence bonus either.
+  const feedsTrunk = String(quest.category ?? "") !== ACTING_CATEGORY;
+  const conv = feedsTrunk
+    ? await payConvergence(sb, userId, plan, auxGains, log, dwell)
+    : { dividend: 0, into: null as string | null, reachedHundred: null as SefSkill | null };
   if (conv.reachedHundred && DIGESTION_GATE_ENABLED && !ritual) {
     // Convergence filled the trunk sequence: same rule, it waits for the ritual.
     readyToDigest.push(conv.reachedHundred);
@@ -666,7 +670,10 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const limbSplit = splitLimbLinks(swappedIds, sefPlan0, (p.limb_confirmed === true || !LIMB_CONFIRMATION_REQUIRED));
       linkedSkillIds = limbSplit.keep;
       const sefPlan = rebuildPlan(sefPlan0, linkedSkillIds);
-      const anchored = await withPrimaryAxis(sb, userId, linkedSkillIds, sefPlan);
+      // An acting quest trains the limb it names and nothing else: no Black Sun anchor (the trunk already moves fastest).
+      const anchored = String(p.category ?? "") === ACTING_CATEGORY
+        ? { ids: linkedSkillIds, added: null as string | null, swapped: [] as Array<{ from: string; to: string }> }
+        : await withPrimaryAxis(sb, userId, linkedSkillIds, sefPlan);
       linkedSkillIds = anchored.ids;
       // Abilities earn progress too: also link the ability each linked sequence practises, when the quest text clearly matches one.
       let abilitiesLinked: string[] = [];
@@ -2808,7 +2815,14 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     case "propose_acting_quests": {
       const input = await loadActingPlanInput(sb, userId);
       const list = (v: unknown) => (Array.isArray(v) ? v : typeof v === "string" && v.trim() ? [v] : []).map((x) => String(x));
-      const plan = planActing({ ...input, limit: p.count !== undefined ? Number(p.count) : undefined, pathways: list(p.pathways ?? p.pathway), sequences: list(p.sequences ?? p.sequence) });
+      // topup: fill the standing pool (the operator's acting_pool setting) up to its size, counting what is already open.
+      let limit: number | undefined = p.count !== undefined ? Number(p.count) : undefined;
+      if (p.topup === true) {
+        const { data: prof } = await sb.from("profiles").select("notification_settings").eq("id", userId).maybeSingle();
+        const pool = readSystemSettings(prof?.notification_settings).acting_pool;
+        limit = topUpCount(pool, input.openTitles.size);
+      }
+      const plan = planActing({ ...input, limit, pathways: list(p.pathways ?? p.pathway), sequences: list(p.sequences ?? p.sequence) });
       if (p.dry_run === true) return { would_create: plan.drafts.map((d) => d.title), skipped: plan.skipped };
       if (plan.drafts.length === 0) return { created: [], skipped: plan.skipped, note: "Nothing to issue: every target already has an open acting quest, is not unlocked, or was not found." };
       const quests = plan.drafts.map(({ pathway: _p, sequence: _s, ...q }) => q);
@@ -2823,7 +2837,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const system = { ...readSystemSettings(cur) } as Record<string, unknown>;
       if (typeof p.daily === "boolean") system.daily = p.daily;
       if (typeof p.penalties === "boolean") system.penalties = p.penalties;
-      if (p.acting_per_day !== undefined && Number.isFinite(Number(p.acting_per_day))) system.acting_per_day = Math.max(0, Math.min(33, Math.floor(Number(p.acting_per_day))));
+      if (p.acting_pool !== undefined && Number.isFinite(Number(p.acting_pool))) system.acting_pool = Math.max(0, Math.min(32, Math.floor(Number(p.acting_pool))));
       const { error } = await sb.from("profiles").update({ notification_settings: { ...cur, system } }).eq("id", userId);
       if (error) throw error;
       return { system_quests: system };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { actingDraft, actingTitle, firstSentence, pickGeneralSkill, planActing, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
+import { actingDraft, actingTitle, firstSentence, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
 
 const sk = (o: any) => ({ category: "Beyonder", tier: 1, proficiency: 0, unlocked: true, parent_skill_id: null, is_sovereign_trunk: false, description: "", ...o });
 const rows = [
@@ -38,22 +38,34 @@ describe("acting quests", () => {
     expect(pickGeneralSkill("unrelated astral travel", general)).toBeNull();
   });
 
-  it("automatic choice: trunk first, then focus limbs, then longest since an acting quest; skips a full sequence", () => {
+  it("automatic choice is limbs only: focus limbs first, then longest since an acting quest; never the trunk, never a full sequence", () => {
     const r = planActing({ ...base, focus: ["Visionary"], limit: 5 });
-    expect(r.drafts.map((d) => d.pathway)).toEqual(["Black Sun", "Visionary", "Error"]);  // Moon is full (waiting on its ritual)
+    expect(r.drafts.map((d) => d.pathway)).toEqual(["Visionary", "Error"]);  // Black Sun is the trunk; Moon is full (waiting on its ritual)
   });
 
   it("automatic choice respects the limit and the one-open-per-sequence rule", () => {
-    const open = new Set([actingTitle("Eclipse Agent")]);
+    const open = new Set([actingTitle("Spectator")]);
     const r = planActing({ ...base, openTitles: open, limit: 1 });
     expect(r.drafts.map((d) => d.pathway)).toEqual(["Error"]);
     expect(planActing({ ...base, limit: 0 }).drafts).toEqual([]);
   });
 
   it("rotates: the sequence acted most recently goes last", () => {
-    const acted = new Map([["Closer", Date.now()], ["Spectator", Date.now() - 5 * 86_400_000]]);
+    const acted = new Map([["Spectator", Date.now()], ["Closer", Date.now() - 5 * 86_400_000]]);
     const r = planActing({ ...base, lastActedAt: acted, limit: 5 });
-    expect(r.drafts.map((d) => d.sequence)).toEqual(["Eclipse Agent", "Spectator", "Closer"]);
+    expect(r.drafts.map((d) => d.sequence)).toEqual(["Closer", "Spectator"]);
+  });
+
+  it("tops a standing pool up to its size and never below zero", () => {
+    expect(topUpCount(10, 4)).toBe(6);
+    expect(topUpCount(10, 10)).toBe(0);
+    expect(topUpCount(10, 14)).toBe(0);
+    expect(topUpCount(0, 0)).toBe(0);
+  });
+
+  it("the trunk can still be asked for by name", () => {
+    const r = planActing({ ...base, pathways: ["Black Sun"] });
+    expect(r.drafts.map((d) => d.sequence)).toEqual(["Eclipse Agent"]);
   });
 
   it("explicit targets work for any pathway or sequence, and say why one is skipped", () => {

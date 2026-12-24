@@ -2,7 +2,7 @@
 // Once a day (morning): (1) any System daily past its deadline is marked failed and, if penalties are on, costs one small
 // "reset" quest (never XP, never stacked, softened to a lighter reset after three missed days running); (2) if no System
 // daily is open, issues up to three from the skills nothing is training. Opt-outs live in
-// profiles.notification_settings.system ({ daily, penalties, acting_per_day }); nothing is issued during quiet hours (22:00-05:00 local).
+// profiles.notification_settings.system ({ daily, penalties, acting_pool }); nothing is issued during quiet hours (22:00-05:00 local).
 
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
@@ -43,7 +43,10 @@ Deno.serve(async (req) => {
   try {
     const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
     // { "dry_run": true } reports what would happen and writes nothing.
-    const dry = ((await req.json().catch(() => ({}))) as { dry_run?: boolean }).dry_run === true;
+    const body = (await req.json().catch(() => ({}))) as { dry_run?: boolean; only?: string };
+    const dry = body.dry_run === true;
+    // { "only": "acting" } is the evening top-up: just the acting pool, so the dailies and penalties still run once a day.
+    const onlyActing = body.only === "acting";
     let uid = Deno.env.get("TELEGRAM_OPERATOR_USER_ID") ?? null;
     if (!uid) {
       const { data } = await sb.from("quests").select("user_id").order("created_at", { ascending: false }).limit(1);
@@ -61,7 +64,7 @@ Deno.serve(async (req) => {
     const out: Record<string, unknown> = { ok: true };
 
     // ── 1. Expire missed System dailies, and answer them with at most one small penalty ────────────────
-    const { data: open } = await sb.from("quests").select("id, title, deadline").eq("user_id", uid).eq("category", SYSTEM_DAILY_CATEGORY).eq("status", "active");
+    const { data: open } = onlyActing ? { data: [] } : await sb.from("quests").select("id, title, deadline").eq("user_id", uid).eq("category", SYSTEM_DAILY_CATEGORY).eq("status", "active");
     const missed = ((open ?? []) as Array<{ id: string; title: string; deadline: string | null }>).filter((q) => q.deadline && new Date(q.deadline) < now);
     if (missed.length > 0 && dry) out.would_expire = missed.map((q) => q.title);
     else if (missed.length > 0) {
@@ -83,8 +86,8 @@ Deno.serve(async (req) => {
     }
 
     // ── 2. Issue today's set, only if none is open ─────────────────────────────────────────────────────
-    const { count: stillOpen } = await sb.from("quests").select("*", { count: "exact", head: true }).eq("user_id", uid).eq("category", SYSTEM_DAILY_CATEGORY).eq("status", "active");
-    if ((stillOpen ?? 0) === 0) {
+    const { count: stillOpen } = onlyActing ? { count: 1 } : await sb.from("quests").select("*", { count: "exact", head: true }).eq("user_id", uid).eq("category", SYSTEM_DAILY_CATEGORY).eq("status", "active");
+    if (!onlyActing && (stillOpen ?? 0) === 0) {
       const drafts = proposeQuests(await loadNeglectedList(sb, uid, 21), 3).map((q) => asSystemDaily(q, now));
       if (drafts.length > 0 && dry) out.would_issue = drafts.map((d) => d.title);
       else if (drafts.length > 0) {
@@ -93,13 +96,14 @@ Deno.serve(async (req) => {
         out.issued = created.length;
         if (created.length > 0) lines.unshift(`Daily Quests have arrived:\n${created.map((c) => `• ${c.title}`).join("\n")}`);
       } else out.issued = 0;
-    } else out.issued = 0;
+    } else if (!onlyActing) out.issued = 0;
 
-    // ── 3. Acting quests: the System also assigns sequences to LIVE. Any pathway can get one; the trunk, focus limbs and
-    // whichever sequences have gone longest without one come first. One open per sequence, so they cannot pile up. ────────
-    if (settings.acting_per_day > 0) {
+    // ── 3. Acting quests: the System also assigns limb sequences to LIVE. It keeps a standing pool open (acting_pool, default
+    // 10) and tops it up twice a day: focus limbs first, then whichever limb has gone longest without one. One open per
+    // sequence, so they cannot pile up, and finishing one is what brings the next. The trunk is left alone. ────────────────
+    if (settings.acting_pool > 0) {
       try {
-        const r = await act(uid, "propose_acting_quests", { count: settings.acting_per_day, dry_run: dry });
+        const r = await act(uid, "propose_acting_quests", { topup: true, dry_run: dry });
         if (dry) out.would_issue_acting = r?.would_create ?? [];
         else {
           const made = (r?.created ?? []) as Array<{ title: string }>;
