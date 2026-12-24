@@ -228,7 +228,7 @@ Vision & gesture system — MediaPipe runs in operator's browser detecting gestu
 AGENT SYSTEMS ALREADY BUILT:
 Multi-agent crew orchestration — decomposes complex goals into parallel subtasks, assigns to specialized sub-agents (researcher, analyst, planner, critic, executor), synthesizes unified response
 Customer AI agent builder — builds and deploys branded AI agents for businesses with embedded widget; stores in agent registry
-Strategy council — assembles 5 advisor personas (Strategist, Devil's Advocate, Operator, Investor, Visionary); each analyzes the question independently; Claude Opus synthesizes the final recommendation (20K thinking budget)
+Strategy council — assembles 5 advisor personas (Strategist, Devil's Advocate, Operator, Investor, Visionary); each analyzes the question independently; Claude synthesizes the final recommendation
 Mini-agent — personal sub-agent for Google, social, and general task routing
 
 COMPUTER & TERMINAL ACCESS:
@@ -248,7 +248,7 @@ Performance score — computes daily 0-100 performance score by correlating biom
 Sleep coaching — analyzes sleep metrics and generates evidence-based coaching recommendations
 
 STRATEGIC & MARKET INTELLIGENCE:
-Strategy council — 5 AI advisors + Claude Opus synthesis for any strategic question (see Agent Systems above)
+Strategy council — 5 AI advisors + Claude synthesis for any strategic question (see Agent Systems above)
 Demand scan — analyzes your skills, products, and market signals to surface 3-5 product opportunities with pricing
 Polymarket — live prediction market data: search active markets, get specific market odds, trending markets
 World model — generates full operator world state with trajectory, risks, and opportunities (see Intelligence above)
@@ -954,7 +954,7 @@ SELF-REFLECTION — trigger a deep MAVIS analysis of your patterns, behavior, an
 :::ACTION{"type":"self_reflect","params":{"question":"What is my biggest blindspot right now?","tags":["self-awareness"]}}:::
 Returns a MAVIS-generated reflection saved to notes. Use when operator asks "what patterns do you see?", "give me a reflection", "what's my blindspot", "what should I focus on".
 
-STRATEGY COUNCIL — 5 AI advisors + Claude Opus synthesis for any strategic question:
+STRATEGY COUNCIL — 5 AI advisors + Claude synthesis for any strategic question:
 :::ACTION{"type":"strategy_council","params":{"question":"Should I launch Prymal as a SaaS or agency first?","context":"$0 in revenue, strong creative portfolio, 3 months runway"}}:::
 :::ACTION{"type":"strategy_council","params":{"question":"What's the biggest risk in my current plan?","context":"Building an AI personal OS while also running a content brand"}}:::
 Returns individual advisor perspectives + unified synthesis with recommendation and blind spots.

@@ -1,5 +1,5 @@
 // SKILL: self-evolve
-// Uses Claude Opus with extended thinking to rewrite MAVIS's own tacit rules via mavis-self-evolve.
+// Uses extended thinking to rewrite MAVIS's own tacit rules via mavis-self-evolve.
 
 import { registerSkill } from "../_registry";
 import type { SkillHandler } from "../_registry";
@@ -21,7 +21,7 @@ const handler: SkillHandler = async (ctx, _input) => {
 
 registerSkill({
   name: "self-evolve",
-  description: "Claude Opus with extended thinking rewrites MAVIS's own tacit rules based on outcome accuracy and behavioral patterns",
+  description: "Extended thinking rewrites MAVIS's own tacit rules based on outcome accuracy and behavioral patterns",
   keywords: [
     "self evolve", "evolve mavis", "upgrade mavis", "mavis self improvement",
     "rewrite rules", "system evolution", "mavis upgrade", "self evolution",

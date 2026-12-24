@@ -1,6 +1,6 @@
 // mavis-strategy-council
 // Assembles a board of 5 advisor personas to analyze strategic decisions.
-// Uses Claude Opus 4 with extended thinking (20K budget) for synthesis.
+// Uses Claude Sonnet with extended thinking for synthesis (via the shared provider cascade). No Opus.
 // This is MAVIS's highest-reasoning capability — reserve for major decisions.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -117,14 +117,14 @@ Format as JSON: {"synthesis": "...", "recommendation": "...", "confidence": 0.0-
         "anthropic-beta": "interleaved-thinking-2025-05-14",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-8",
+        model: "claude-sonnet-4-6",
         max_tokens: 20000,
         thinking: { type: "enabled", budget_tokens: 16000 },
         system,
         messages: [{ role: "user", content: prompt }],
       }),
     });
-    if (!res.ok) throw new Error(`Claude Opus error: ${res.status}`);
+    if (!res.ok) throw new Error(`Claude synthesis error: ${res.status}`);
     const d = await res.json();
     const text = d.content?.find((b: any) => b.type === "text")?.text ?? "{}";
     const jsonMatch = text.match(/\{[\s\S]*\}/);
@@ -193,7 +193,7 @@ serve(async (req) => {
       ADVISORS.map(advisor => runAdvisor(advisor, question, context, operatorContext))
     );
 
-    // Synthesize with Opus + extended thinking
+    // Synthesize with extended thinking
     const { synthesis, recommendation, confidence } = await synthesize(question, advisorOutputs, operatorContext);
 
     // Save memo

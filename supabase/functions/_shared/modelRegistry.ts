@@ -6,13 +6,13 @@
 //
 // Order matters: the first entry is the preferred (newest) model, the rest are backups. Embeddings are NOT here:
 // changing an embedding model makes every stored vector unusable, so those stay pinned on purpose.
-export type ModelRole = "fast" | "smart" | "deep";
+// No "deep" (Opus) role: the operator wants Sonnet or Haiku, and to be asked before anything uses Opus.
+export type ModelRole = "fast" | "smart";
 
 export const MODELS = {
   claude: {
     fast:  ["claude-haiku-5-5", "claude-haiku-4-5-20251001"],
     smart: ["claude-sonnet-5-6", "claude-sonnet-5-5", "claude-sonnet-4-6"],
-    deep:  ["claude-opus-5-6", "claude-opus-5-5", "claude-opus-4-8"],
   },
   // Single entries for now: they use rolling aliases or have no newer id confirmed. The weekly model check (next step)
   // fills these in from each provider's own model list instead of guessing.
