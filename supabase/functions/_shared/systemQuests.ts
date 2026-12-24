@@ -2,8 +2,8 @@
 // they are tested; mavis-system-quests does the reading and writing.
 import type { ProposedQuest } from "./neglectQuests.ts";
 
-export interface SystemSettings { daily: boolean; penalties: boolean; acting_per_day: number }
-export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = { daily: true, penalties: true, acting_per_day: 5 };
+export interface SystemSettings { daily: boolean; penalties: boolean; acting_pool: number }
+export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = { daily: true, penalties: true, acting_pool: 10 };
 
 /** Reads the opt-outs from profiles.notification_settings.system, defaulting to on. */
 export function readSystemSettings(notificationSettings: unknown): SystemSettings {
@@ -11,9 +11,10 @@ export function readSystemSettings(notificationSettings: unknown): SystemSetting
   return {
     daily: typeof s?.daily === "boolean" ? s.daily : DEFAULT_SYSTEM_SETTINGS.daily,
     penalties: typeof s?.penalties === "boolean" ? s.penalties : DEFAULT_SYSTEM_SETTINGS.penalties,
-    // How many acting quests the System issues each day (0 turns them off). Clamped to the number of pathways.
-    acting_per_day: typeof s?.acting_per_day === "number" && Number.isFinite(s.acting_per_day)
-      ? Math.max(0, Math.min(33, Math.floor(s.acting_per_day))) : DEFAULT_SYSTEM_SETTINGS.acting_per_day,
+    // How many acting quests the System keeps open at once (0 turns them off). It tops the pool up every 12 hours, so the
+    // board never holds more than this and finishing one is what brings the next. 32 = one per limb pathway.
+    acting_pool: typeof s?.acting_pool === "number" && Number.isFinite(s.acting_pool)
+      ? Math.max(0, Math.min(32, Math.floor(s.acting_pool))) : DEFAULT_SYSTEM_SETTINGS.acting_pool,
   };
 }
 
