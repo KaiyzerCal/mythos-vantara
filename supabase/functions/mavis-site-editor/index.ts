@@ -2,6 +2,7 @@
 // Supports: targeted edits, tier upgrades (Tier 1→2→3), widget injection, content changes.
 // For Tier 3 upgrades, pre-built vanilla JS effect blocks are injected (not LLM-generated).
 
+import { MODELS } from "../_shared/modelRegistry.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
@@ -266,7 +267,7 @@ serve(async (req: Request) => {
     const isUpgrade  = targetTier != null;
 
     // Use Opus for tier upgrades (heavy rewrites), Sonnet for targeted edits
-    const model     = isUpgrade && targetTier >= 2 ? "claude-opus-4-8" : "claude-sonnet-4-6";
+    const model     = MODELS.claude.smart[0]; // Sonnet for every edit; the heavy tier-2/3 upgrades used to ask for Opus
     const maxTokens = targetTier === 3 ? 32000 : targetTier === 2 ? 24000 : 16000;
 
     const claudeRes = await claudeFetch("https://api.anthropic.com/v1/messages", {

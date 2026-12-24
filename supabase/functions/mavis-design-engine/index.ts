@@ -3,6 +3,7 @@
 // HUD overlay, scrolling ticker, mouse-tracking cards, terminal, animated counters.
 // Effect components are injected verbatim (not LLM-generated) so they always work.
 
+import { MODELS } from "../_shared/modelRegistry.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
@@ -867,7 +868,7 @@ serve(async (req) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model:      "claude-opus-4-8",
+        model:      MODELS.claude.smart[0],
         max_tokens: maxTokens,
         system:     buildSystemPrompt(brief),
         messages:   [{ role: "user", content: buildUserPrompt(brief) }],

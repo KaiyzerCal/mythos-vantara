@@ -3,6 +3,7 @@
 // Uses Claude Opus 4 with extended thinking (20K budget) for synthesis.
 // This is MAVIS's highest-reasoning capability — reserve for major decisions.
 
+import { MODELS } from "../_shared/modelRegistry.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -117,7 +118,7 @@ Format as JSON: {"synthesis": "...", "recommendation": "...", "confidence": 0.0-
         "anthropic-beta": "interleaved-thinking-2025-05-14",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-8",
+        model: MODELS.claude.smart[0],
         max_tokens: 20000,
         thinking: { type: "enabled", budget_tokens: 16000 },
         system,
