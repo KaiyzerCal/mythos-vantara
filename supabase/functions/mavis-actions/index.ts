@@ -860,7 +860,10 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
             const splitA = splitLimbLinks(swapRootsForFrontier(r.ids, planA).ids, planA, (p.limb_confirmed === true || !LIMB_CONFIRMATION_REQUIRED));
             if (splitA.proposed.length > 0) limbProposals.push({ quest_id: q.id, title: q.title, proposed: splitA.proposed });
             if (splitA.keep.length === 0) return;
-            const anchoredA = await withPrimaryAxis(sb, userId, splitA.keep, rebuildPlan(planA, splitA.keep));
+            // An acting quest never gets the Black Sun attached (see create_quest).
+            const anchoredA = String(q.category ?? "") === ACTING_CATEGORY
+              ? { ids: splitA.keep, added: null as string | null, swapped: [] as Array<{ from: string; to: string }> }
+              : await withPrimaryAxis(sb, userId, splitA.keep, rebuildPlan(planA, splitA.keep));
             await sb.from("quests").update({ linked_skill_ids: anchoredA.ids, updated_at: new Date().toISOString() }).eq("id", q.id).eq("user_id", userId);
             await logActivity(sb, userId, "skill_link_auto", `"${q.title}" auto-linked to ${Object.values(r.labels).join(", ")}`, 0);
             linked.push({ quest_id: q.id, title: q.title, skills: Object.values(r.labels) });
@@ -923,7 +926,11 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         const existingIds = new Set(linkIds.filter((id) => !resolved.valid.includes(id)));
         const proposedU: LimbProposal[] = splitU.proposed.filter((l) => !existingIds.has(l.skill_id));
         const keptU = [...splitU.keep, ...splitU.proposed.filter((l) => existingIds.has(l.skill_id)).map((l) => l.skill_id)];
-        const anchoredU = await withPrimaryAxis(sb, userId, keptU, rebuildPlan(planU0, keptU));
+        // Editing an acting quest's skills must not attach the Black Sun either.
+        const { data: qcat } = await sb.from("quests").select("category").eq("id", questId).eq("user_id", userId).maybeSingle();
+        const anchoredU = String(updates.category ?? qcat?.category ?? "") === ACTING_CATEGORY
+          ? { ids: keptU, added: null as string | null, swapped: [] as Array<{ from: string; to: string }> }
+          : await withPrimaryAxis(sb, userId, keptU, rebuildPlan(planU0, keptU));
         updates.linked_skill_ids = anchoredU.ids;
         limbProposalU = limbProposalNote(proposedU, planU0 && planU0.trunk ? (activeTrunkSequence(planU0.trunk.id, planU0.all)?.name ?? null) : null) ?? "";
         questLinkNotes = [
