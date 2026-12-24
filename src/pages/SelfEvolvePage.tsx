@@ -174,7 +174,7 @@ export default function SelfEvolvePage() {
             MAVIS SELF-EVOLUTION
           </h1>
           <p className="text-xs font-mono text-muted-foreground">
-            Claude Opus · Extended Thinking · Confidence-Weighted Rule Updates
+            Extended Thinking · Confidence-Weighted Rule Updates
           </p>
           <p className="text-xs text-muted-foreground/70">
             Tunes MAVIS's personalization rules and confidence weights from your memory and outcome history — it does not modify VANTARA's application code.
@@ -218,7 +218,7 @@ export default function SelfEvolvePage() {
             {[
               { icon: "📚", title: "Reads Memory", desc: "mavis_tacit knowledge base" },
               { icon: "📊", title: "Reviews Outcomes", desc: "mavis_outcome_events log" },
-              { icon: "🧠", title: "Extended Thinking", desc: "Claude Opus deep reasoning" },
+              { icon: "🧠", title: "Extended Thinking", desc: "Deep reasoning" },
               { icon: "⚡", title: "Updates Rules", desc: "Confidence-weighted changes" },
             ].map((s) => (
               <div key={s.title} className="rounded border border-border/40 bg-background/40 p-3">

@@ -265,8 +265,8 @@ serve(async (req: Request) => {
     const targetTier = quality_tier != null ? Number(quality_tier) : null;
     const isUpgrade  = targetTier != null;
 
-    // Use Opus for tier upgrades (heavy rewrites), Sonnet for targeted edits
-    const model     = isUpgrade && targetTier >= 2 ? "claude-opus-4-8" : "claude-sonnet-4-6";
+    // Sonnet for every edit. Opus is only used when the operator asks for it.
+    const model     = "claude-sonnet-4-6";
     const maxTokens = targetTier === 3 ? 32000 : targetTier === 2 ? 24000 : 16000;
 
     const claudeRes = await claudeFetch("https://api.anthropic.com/v1/messages", {

@@ -64,6 +64,6 @@ describe("model registry", () => {
   it("keeps the preferred model first for every Claude job", () => {
     expect(MODELS.claude.fast[0]).toBe("claude-haiku-5-5");
     expect(MODELS.claude.smart[0]).toBe("claude-sonnet-5-6");
-    expect(MODELS.claude.deep[0]).toBe("claude-opus-5-6");
+    expect(Object.values(MODELS.claude).flat().filter((m) => m.includes("opus"))).toEqual([]);
   });
 });

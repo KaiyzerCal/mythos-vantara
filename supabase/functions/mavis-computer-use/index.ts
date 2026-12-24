@@ -25,7 +25,7 @@ const SB_URL          = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY          = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BROWSER_URL     = Deno.env.get("BROWSER_URL") ?? "";
 
-// Anthropic Computer Use — multi-turn vision loop using claude-opus-4-8.
+// Anthropic Computer Use — multi-turn vision loop using claude-haiku-4-5.
 // When a screenshot is provided, Claude sees the screen and decides what to do.
 // Actions are executed via Playwright, then Claude sees the result and continues.
 async function runAnthropicComputerUse(task: string, screenshotB64?: string, url?: string): Promise<ComputerUseResponse> {
@@ -73,7 +73,7 @@ async function runAnthropicComputerUse(task: string, screenshotB64?: string, url
         "anthropic-beta": "computer-use-2025-01-24",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-8",
+        model: "claude-haiku-4-5-20251001",
         max_tokens: 4096,
         tools: [{
           type: "computer_20250124",
@@ -361,7 +361,7 @@ serve(async (req) => {
         try {
           await createClient(SB_URL, SB_KEY)
             .from("computer_use_tasks")
-            .insert({ user_id: user_id ?? user.id, task_description: task, model: "claude-opus-4-8-computer-use", actions_taken: result.actions, status: result.completed ? "completed" : "partial", result: result.thinking });
+            .insert({ user_id: user_id ?? user.id, task_description: task, model: "claude-haiku-4-5-computer-use", actions_taken: result.actions, status: result.completed ? "completed" : "partial", result: result.thinking });
         } catch { /* non-fatal */ }
         return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       } catch (e) {

@@ -856,7 +856,7 @@ serve(async (req) => {
       .update({ status: "designing", updated_at: new Date().toISOString() })
       .eq("id", projectId);
 
-    // 2. Call Claude Opus — token budget scales with quality tier
+    // 2. Call Claude Sonnet — token budget scales with quality tier
     const tier      = getTier(brief);
     const maxTokens = tier === 1 ? 8000 : tier === 2 ? 16000 : 32000;
     const claudeRes = await claudeFetch("https://api.anthropic.com/v1/messages", {
@@ -867,7 +867,7 @@ serve(async (req) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model:      "claude-opus-4-8",
+        model:      "claude-sonnet-4-6",
         max_tokens: maxTokens,
         system:     buildSystemPrompt(brief),
         messages:   [{ role: "user", content: buildUserPrompt(brief) }],
