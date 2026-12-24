@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { actingDraft, actingTitle, firstSentence, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
+import { actingDraft, actingTitle, firstSentence, isActingQuest, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
 
 const sk = (o: any) => ({ category: "Beyonder", tier: 1, proficiency: 0, unlocked: true, parent_skill_id: null, is_sovereign_trunk: false, description: "", ...o });
 const rows = [
@@ -83,5 +83,19 @@ describe("acting quests", () => {
   it("trims long lore", () => {
     expect(firstSentence("A short one. And more.")).toBe("A short one.");
     expect(firstSentence("x".repeat(300), 50).length).toBeLessThanOrEqual(50);
+  });
+
+  it("recognises an acting quest by category, by its 'Act the role' title, or by calling itself one", () => {
+    expect(isActingQuest({ category: "Acting" })).toBe(true);
+    expect(isActingQuest({ title: "Act the role: Closer" })).toBe(true);
+    expect(isActingQuest({ category: null, title: "Lobby Espionage: Social Charm Acting", description: "Retroactive Acting Quest (Dec 24, 2026): Live digestion of Seq.9 Seer" })).toBe(true);
+    expect(isActingQuest({ title: "Acting quest: play the Closer on the call" })).toBe(true);
+  });
+
+  it("does not mistake ordinary quests for acting quests", () => {
+    expect(isActingQuest({ category: "Side", title: "Practise negotiation", description: "Sit in on two sales calls" })).toBe(false);
+    expect(isActingQuest({ title: "Sign up for an acting class" })).toBe(false);
+    expect(isActingQuest({ title: "Act now on the lease", description: "reactive work" })).toBe(false);
+    expect(isActingQuest({})).toBe(false);
   });
 });

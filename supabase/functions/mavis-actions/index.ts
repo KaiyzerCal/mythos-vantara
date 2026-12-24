@@ -4,7 +4,7 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
-import { ACTING_CATEGORY, planActing, topUpCount } from "../_shared/actingQuests.ts";
+import { ACTING_CATEGORY, isActingQuest, planActing, topUpCount } from "../_shared/actingQuests.ts";
 import { loadDigestingStatus } from "../_shared/digestingStatus.ts";
 import { loadActingPlanInput } from "../_shared/actingQuestsLoad.ts";
 import { MIN_DWELL_DAYS, deepenAbilities, holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt } from "../_shared/dwell.ts";
@@ -130,7 +130,7 @@ function computeProficiencyGain(xpReward: number, difficulty: string): number {
 // Beyonder pathway/sequence skills) advance from repeated quest completion.
 async function bumpLinkedSkillProficiency(
   sb: any, userId: string, skillIds: string[], xpReward: number, difficulty: string,
-  quest: { category?: unknown; title?: unknown } = {},
+  quest: { category?: unknown; title?: unknown; description?: unknown } = {},
 ): Promise<Record<string, unknown> | null> {
   if (skillIds.length === 0) return null;
   // Sefirot Anchor Protocol: auxiliary pathways feed the Black Sun trunk, a quest spread over too many unrelated
@@ -258,7 +258,7 @@ async function bumpLinkedSkillProficiency(
   }));
   // Sovereign convergence: 20% of each auxiliary gain also flows into the Black Sun's active sequence.
   // An acting quest does not feed the trunk (see above), so it pays no convergence bonus either.
-  const feedsTrunk = String(quest.category ?? "") !== ACTING_CATEGORY;
+  const feedsTrunk = !isActingQuest(quest);
   const conv = feedsTrunk
     ? await payConvergence(sb, userId, plan, auxGains, log, dwell)
     : { dividend: 0, into: null as string | null, reachedHundred: null as SefSkill | null };
@@ -671,7 +671,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       linkedSkillIds = limbSplit.keep;
       const sefPlan = rebuildPlan(sefPlan0, linkedSkillIds);
       // An acting quest trains the limb it names and nothing else: no Black Sun anchor (the trunk already moves fastest).
-      const anchored = String(p.category ?? "") === ACTING_CATEGORY
+      const actingQuest = isActingQuest({ category: p.category, title: p.title, description: p.description });
+      const anchored = actingQuest
         ? { ids: linkedSkillIds, added: null as string | null, swapped: [] as Array<{ from: string; to: string }> }
         : await withPrimaryAxis(sb, userId, linkedSkillIds, sefPlan);
       linkedSkillIds = anchored.ids;
@@ -698,7 +699,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         progress_current: Number(p.progress_current || 0),
         progress_target: Number(p.progress_target || 1),
         real_world_mapping: p.real_world_mapping ? String(p.real_world_mapping) : null,
-        category: p.category ? String(p.category) : null,
+        category: p.category ? String(p.category) : (actingQuest ? ACTING_CATEGORY : null),
         loot_rewards: p.loot_rewards || [],
         // Were accepted by neither create_quest nor update_quest -- the
         // model could emit them and they'd be silently dropped, even though
@@ -861,7 +862,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
             if (splitA.proposed.length > 0) limbProposals.push({ quest_id: q.id, title: q.title, proposed: splitA.proposed });
             if (splitA.keep.length === 0) return;
             // An acting quest never gets the Black Sun attached (see create_quest).
-            const anchoredA = String(q.category ?? "") === ACTING_CATEGORY
+            const anchoredA = isActingQuest(q)
               ? { ids: splitA.keep, added: null as string | null, swapped: [] as Array<{ from: string; to: string }> }
               : await withPrimaryAxis(sb, userId, splitA.keep, rebuildPlan(planA, splitA.keep));
             await sb.from("quests").update({ linked_skill_ids: anchoredA.ids, updated_at: new Date().toISOString() }).eq("id", q.id).eq("user_id", userId);
@@ -927,8 +928,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         const proposedU: LimbProposal[] = splitU.proposed.filter((l) => !existingIds.has(l.skill_id));
         const keptU = [...splitU.keep, ...splitU.proposed.filter((l) => existingIds.has(l.skill_id)).map((l) => l.skill_id)];
         // Editing an acting quest's skills must not attach the Black Sun either.
-        const { data: qcat } = await sb.from("quests").select("category").eq("id", questId).eq("user_id", userId).maybeSingle();
-        const anchoredU = String(updates.category ?? qcat?.category ?? "") === ACTING_CATEGORY
+        const { data: qcat } = await sb.from("quests").select("category, title, description").eq("id", questId).eq("user_id", userId).maybeSingle();
+        const anchoredU = isActingQuest({ category: updates.category ?? qcat?.category, title: updates.title ?? qcat?.title, description: updates.description ?? qcat?.description })
           ? { ids: keptU, added: null as string | null, swapped: [] as Array<{ from: string; to: string }> }
           : await withPrimaryAxis(sb, userId, keptU, rebuildPlan(planU0, keptU));
         updates.linked_skill_ids = anchoredU.ids;
@@ -956,7 +957,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
 
     case "complete_quest": {
       const questId = await resolveId(sb, userId, "quests", (p.quest_id || p.id) as string, (p.quest_name || p.title) as string, "title");
-      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done, created_at, description, decisions_log").eq("id", questId).eq("user_id", userId).maybeSingle();
+      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, description, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done, created_at, description, decisions_log").eq("id", questId).eq("user_id", userId).maybeSingle();
       if (findErr) throw findErr;
       if (!quest) throw new Error(`quests: no quest found for id "${questId}"`);
       const { data: updated, error: updErr } = await sb.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", questId).eq("user_id", userId).select("id");
@@ -984,7 +985,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const [, , sefirot] = await Promise.all([
         awardXP(sb, userId, effXp),
         logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${afterEvidence - baseXp} XP evidence bonus` : ""}${st.states.length ? ` [${st.states.map((x) => x.name).join(", ")} x${st.xp_multiplier}]` : ""}`, effXp),
-        bumpLinkedSkillProficiency(sb, userId, asStringArray(quest.linked_skill_ids), effXp, String(quest.difficulty || "Normal"), { category: (quest as any).category, title: quest.title }),
+        bumpLinkedSkillProficiency(sb, userId, asStringArray(quest.linked_skill_ids), effXp, String(quest.difficulty || "Normal"), { category: (quest as any).category, title: quest.title, description: (quest as any).description }),
         applyQuestCompletionRewards(sb, userId, quest),
       ]);
       const evOut = proofCount + ev.attached.length > 0 ? { evidence: { verified: ev.verified, matched: ev.matched, attached: ev.attached, bonus_xp: afterEvidence - baseXp }, ...(st.states.length ? { states: st.states.map((x) => x.name), xp_multiplier: st.xp_multiplier } : {}) } : (st.states.length ? { states: st.states.map((x) => x.name), xp_multiplier: st.xp_multiplier } : {});

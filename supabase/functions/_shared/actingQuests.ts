@@ -30,6 +30,18 @@ export interface ActingDraft {
   sequence: string;
 }
 
+/**
+ * Is this an acting quest? Its category says so, or its title or description plainly calls it one. MAVIS writes quests in chat
+ * too, and one described as a "retroactive acting quest" carried no category, so it was treated as an ordinary quest and the
+ * Black Sun got attached. Anything caught here is filed under "Acting" and never feeds the trunk.
+ */
+export function isActingQuest(q: { category?: unknown; title?: unknown; description?: unknown }): boolean {
+  if (String(q.category ?? "") === ACTING_CATEGORY) return true;
+  const title = String(q.title ?? "");
+  const desc = String(q.description ?? "").slice(0, 400);
+  return /^act the role\b/i.test(title) || /\bacting quest\b/i.test(`${title} ${desc}`);
+}
+
 /** How many to issue to bring a standing pool of `pool` up to size when `open` are already out. */
 export const topUpCount = (pool: number, open: number): number => Math.max(0, Math.floor(pool) - Math.max(0, Math.floor(open)));
 
