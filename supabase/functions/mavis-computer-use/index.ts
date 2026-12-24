@@ -11,7 +11,6 @@
  *   { task: string, screenshot_base64?: string, url?: string, model?: string, user_id: string }
  */
 
-import { MODELS } from "../_shared/modelRegistry.ts";
 import { logClaudeCall, postWithModelFallback } from "../_shared/claudeLog.ts";
 import { logAiUsage } from "../_shared/providers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -28,8 +27,8 @@ const SB_URL          = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY          = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BROWSER_URL     = Deno.env.get("BROWSER_URL") ?? "";
 
-// Anthropic Computer Use — multi-turn vision loop. Sonnet first (much cheaper); claude-opus-4-8 only if Sonnet will not accept
-// the request. Every turn is written to the usage log (model, real tokens, duration).
+// Anthropic Computer Use — multi-turn vision loop using claude-haiku-4-5. Every turn is written to the usage log (model, real
+// tokens, duration), so its spend can be traced.
 // When a screenshot is provided, Claude sees the screen and decides what to do.
 // Actions are executed via Playwright, then Claude sees the result and continues.
 async function runAnthropicComputerUse(task: string, screenshotB64?: string, url?: string): Promise<ComputerUseResponse> {
@@ -69,7 +68,7 @@ async function runAnthropicComputerUse(task: string, screenshotB64?: string, url
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const t0 = Date.now();
-    const { res: claudeRes, model: usedModel } = await postWithModelFallback([MODELS.claude.smart[0], "claude-opus-4-8"], (model) => {
+    const { res: claudeRes, model: usedModel } = await postWithModelFallback(["claude-haiku-4-5-20251001"], (model) => {
       const requestBody = JSON.stringify({
         model,
         max_tokens: 4096,
@@ -370,7 +369,7 @@ serve(async (req) => {
         try {
           await createClient(SB_URL, SB_KEY)
             .from("computer_use_tasks")
-            .insert({ user_id: user_id ?? user.id, task_description: task, model: "computer-use", actions_taken: result.actions, status: result.completed ? "completed" : "partial", result: result.thinking });
+            .insert({ user_id: user_id ?? user.id, task_description: task, model: "claude-haiku-4-5-computer-use", actions_taken: result.actions, status: result.completed ? "completed" : "partial", result: result.thinking });
         } catch { /* non-fatal */ }
         return new Response(JSON.stringify(result), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
       } catch (e) {

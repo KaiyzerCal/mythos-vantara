@@ -374,7 +374,6 @@ async function callClaudeOnce(messages: any[], system: string, key: string, mode
 // the wrappers below move to the next model for the same job instead of failing.
 export const CLAUDE_FAST = MODELS.claude.fast[0];
 export const CLAUDE_SMART = MODELS.claude.smart[0];
-export const CLAUDE_DEEP = MODELS.claude.deep[0];
 
 export function callClaude(messages: any[], system: string, key: string, model = "claude-haiku-4-5-20251001", useThinking = false): Promise<string> {
   return withModelFallback("claude", model, (m) => callClaudeOnce(messages, system, key, m, useThinking));

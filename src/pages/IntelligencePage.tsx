@@ -687,7 +687,7 @@ function StrategyCouncilPanel({ token }: { token: string }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">Claude Opus 4 + 16K extended thinking · 5-advisor board simulation</p>
+        <p className="text-xs text-muted-foreground">Extended thinking · 5-advisor board simulation</p>
         <button onClick={() => setShowForm(s => !s)} className="flex items-center gap-2 bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/30 rounded-xl px-4 py-2 text-sm">
           <Brain size={14} /> Ask Council
         </button>
@@ -713,7 +713,7 @@ function StrategyCouncilPanel({ token }: { token: string }) {
               </div>
               {running && (
                 <div className="text-xs text-muted-foreground text-center animate-pulse">
-                  5 advisors deliberating · Opus synthesis in progress · ~60-90 seconds
+                  5 advisors deliberating · synthesis in progress · ~60-90 seconds
                 </div>
               )}
             </div>

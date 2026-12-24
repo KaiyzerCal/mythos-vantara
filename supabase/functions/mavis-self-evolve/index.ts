@@ -1,6 +1,6 @@
 // mavis-self-evolve
 // Weekly self-improvement engine: reads Mavis's own outcome accuracy, behavioral patterns,
-// causal chains, and current tacit rules — then uses Claude Opus with extended thinking
+// causal chains, and current tacit rules — then uses the shared provider cascade with extended thinking
 // to rewrite its own rules. Underperforming rules get pruned. Successful patterns get
 // crystallized into new rules. Confidence levels are adjusted based on evidence.
 // Runs weekly Sunday 3am. verify_jwt = false (cron + service-role).

@@ -3,7 +3,6 @@
 // HUD overlay, scrolling ticker, mouse-tracking cards, terminal, animated counters.
 // Effect components are injected verbatim (not LLM-generated) so they always work.
 
-import { MODELS } from "../_shared/modelRegistry.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
@@ -857,7 +856,7 @@ serve(async (req) => {
       .update({ status: "designing", updated_at: new Date().toISOString() })
       .eq("id", projectId);
 
-    // 2. Call Claude Opus — token budget scales with quality tier
+    // 2. Call Claude Sonnet — token budget scales with quality tier
     const tier      = getTier(brief);
     const maxTokens = tier === 1 ? 8000 : tier === 2 ? 16000 : 32000;
     const claudeRes = await claudeFetch("https://api.anthropic.com/v1/messages", {
@@ -868,7 +867,7 @@ serve(async (req) => {
         "anthropic-version": "2023-06-01",
       },
       body: JSON.stringify({
-        model:      MODELS.claude.smart[0],
+        model:      "claude-sonnet-4-6",
         max_tokens: maxTokens,
         system:     buildSystemPrompt(brief),
         messages:   [{ role: "user", content: buildUserPrompt(brief) }],
