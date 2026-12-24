@@ -11,6 +11,8 @@
  *   { task: string, screenshot_base64?: string, url?: string, model?: string, user_id: string }
  */
 
+import { logClaudeCall, postWithModelFallback } from "../_shared/claudeLog.ts";
+import { logAiUsage } from "../_shared/providers.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
@@ -25,7 +27,8 @@ const SB_URL          = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY          = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const BROWSER_URL     = Deno.env.get("BROWSER_URL") ?? "";
 
-// Anthropic Computer Use — multi-turn vision loop using claude-haiku-4-5.
+// Anthropic Computer Use — multi-turn vision loop using claude-haiku-4-5. Every turn is written to the usage log (model, real
+// tokens, duration), so its spend can be traced.
 // When a screenshot is provided, Claude sees the screen and decides what to do.
 // Actions are executed via Playwright, then Claude sees the result and continues.
 async function runAnthropicComputerUse(task: string, screenshotB64?: string, url?: string): Promise<ComputerUseResponse> {
@@ -64,16 +67,10 @@ async function runAnthropicComputerUse(task: string, screenshotB64?: string, url
   const MAX_TURNS = 5;
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": ANTHROPIC_KEY,
-        "anthropic-version": "2023-06-01",
-        "anthropic-beta": "computer-use-2025-01-24",
-      },
-      body: JSON.stringify({
-        model: "claude-haiku-4-5-20251001",
+    const t0 = Date.now();
+    const { res: claudeRes, model: usedModel } = await postWithModelFallback(["claude-haiku-4-5-20251001"], (model) => {
+      const requestBody = JSON.stringify({
+        model,
         max_tokens: 4096,
         tools: [{
           type: "computer_20250124",
@@ -82,8 +79,19 @@ async function runAnthropicComputerUse(task: string, screenshotB64?: string, url
           display_height_px: DISPLAY_H,
         }],
         messages,
-      }),
+      });
+      return fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": ANTHROPIC_KEY,
+          "anthropic-version": "2023-06-01",
+          "anthropic-beta": "computer-use-2025-01-24",
+        },
+        body: requestBody,
+      });
     });
+    logClaudeCall({ system: "computer use", model: usedModel, requestChars: 0, res: claudeRes, ms: Date.now() - t0 }, logAiUsage);
 
     if (!claudeRes.ok) {
       const err = await claudeRes.text();

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import ts from "typescript";
 import * as sefirot from "../../../supabase/functions/_shared/sefirot";
 import * as dwell from "../../../supabase/functions/_shared/dwell";
+import { isActingQuest } from "../../../supabase/functions/_shared/actingQuests";
 import { SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../../../supabase/functions/_shared/progression";
 
 // Execute the real helper bodies, without evaluating Deno entrypoint setup.
@@ -61,7 +62,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: helper("supabase/functions/mavis-actions/index.ts", "computeProficiencyGain", {
         DIFFICULTY_MULTIPLIER: { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Impossible: 8 },
       }),
@@ -83,7 +84,7 @@ describe("monitoring regressions", () => {
     const run = async (skills: any[]) => {
       const db = database({ skills });
       const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-        ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
         computeProficiencyGain: () => 5,
         logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
       });
@@ -113,7 +114,7 @@ describe("monitoring regressions", () => {
       const quests = [{ id: "r", user_id: "operator", category: "Ascension Ritual", status: "completed", linked_skill_ids: ["t3"], updated_at: new Date(Date.now() - ritualDoneDaysAgo * DAY).toISOString() }];
       const db = database({ skills, quests });
       const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-        ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+        ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
         computeProficiencyGain: () => 15,
         logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
       });
@@ -143,7 +144,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 10,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
@@ -151,6 +152,10 @@ describe("monitoring regressions", () => {
     expect(skills.find(s => s.id === "aseq")?.proficiency).toBe(50);
     expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(40);   // unchanged
     expect(acting?.convergence_points ?? 0).toBe(0);
+    // A quest MAVIS wrote in chat, with no category but described as an acting quest, is recognised the same way.
+    const fromChat = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: null, title: "Lobby Espionage: Social Charm Acting", description: "Retroactive Acting Quest (Dec 24): live digestion of Seer and Assassin" });
+    expect(fromChat?.convergence_points ?? 0).toBe(0);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(40);
     // the same quest as an ordinary limb quest DOES feed the trunk through the convergence bonus
     const ordinary = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: "Side", title: "Practise Closer" });
     expect(ordinary?.convergence_points).toBe(1);
@@ -163,7 +168,7 @@ describe("monitoring regressions", () => {
     ];
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 5,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });
@@ -181,7 +186,7 @@ describe("monitoring regressions", () => {
     ].map(row => ({ tier: 1, unlocked: true, category: "Beyonder", user_id: "operator", ...row }));
     const db = database({ skills });
     const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
-      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
       computeProficiencyGain: () => 8,
       logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
     });

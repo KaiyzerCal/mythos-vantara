@@ -11,7 +11,8 @@
 //
 // Not honoured on the cascade path: temperature, and the output cap is the provider's own (Gemini ~4k, others ~8k).
 
-import { aiComplete } from "./providers.ts";
+import { aiComplete, logAiUsage } from "./providers.ts";
+import { logClaudeCall } from "./claudeLog.ts";
 
 type Block = { type?: string; text?: string };
 
@@ -58,7 +59,19 @@ function make(background: boolean) {
     if (/^https:\/\/api\.anthropic\.com\/v1\/messages\/?$/.test(u) && typeof init.body === "string") {
       try { plain = toPlain(JSON.parse(init.body)); } catch { plain = null; }
     }
-    if (!plain) return fetch(url, init);
+    if (!plain) {
+      // A real Claude call (tools, images, streaming): log it, because this is the path that can actually spend.
+      if (/^https:\/\/api\.anthropic\.com\/v1\/messages\/?$/.test(u) && typeof init.body === "string") {
+        const t0 = Date.now();
+        const res = await fetch(url, init);
+        try {
+          const b = JSON.parse(init.body);
+          logClaudeCall({ system: b?.system, model: String(b?.model ?? "claude"), requestChars: init.body.length, res, ms: Date.now() - t0 }, logAiUsage);
+        } catch { /* not JSON: nothing to log */ }
+        return res;
+      }
+      return fetch(url, init);
+    }
     try {
       const r = await run(plain, background);
       return new Response(JSON.stringify(message(r.content, r.provider)), { status: 200, headers: { "content-type": "application/json" } });

@@ -490,6 +490,7 @@ export async function callGemini(messages: any[], system: string, key: string, o
 // touching ~120 call sites. Fire-and-forget; a logging failure never affects a request.
 const PRICE_PER_M: Array<[RegExp, number, number]> = [
   [/gpt-?5|openai/i, 0.25, 2.0], [/openai-mini|gpt-4o-mini/i, 0.15, 0.6],
+  [/opus/i, 15, 75], // estimate from older Opus list prices; check the Anthropic Console for the real rate
   [/haiku/i, 1, 5], [/sonnet|claude/i, 3, 15],
   [/gemini/i, 0.3, 2.5], [/grok/i, 0.3, 0.5],
   [/groq|gpt-oss|llama/i, 0, 0], [/lovable|gateway/i, 0.3, 2.5],
@@ -498,7 +499,7 @@ function estimateCostUsd(provider: string, inTok: number, outTok: number): numbe
   const row = PRICE_PER_M.find(([re]) => re.test(provider));
   return row ? (inTok * row[1] + outTok * row[2]) / 1_000_000 : 0;
 }
-export function logAiUsage(e: { lane: string; system?: string; provider: string; ms: number; inChars: number; outChars: number | null; ok: boolean; error?: string; meta?: Record<string, number> }): void {
+export function logAiUsage(e: { lane: string; system?: string; provider: string; ms: number; inChars: number; outChars: number | null; ok: boolean; error?: string; meta?: Record<string, number | string> }): void {
   try {
     const url = Deno.env.get("SUPABASE_URL");
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
