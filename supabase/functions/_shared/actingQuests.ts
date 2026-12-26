@@ -11,6 +11,14 @@ import { frontierSequence } from "./sefirot.ts";
 export const ACTING_CATEGORY = "Acting";
 export const DEFAULT_ACTING_POOL = 10;
 export const MAX_ACTING_POOL = 32;
+export const ACTING_BASE_XP = 100;
+/** A sequence this many places behind the Black Sun's earns a catch-up bonus; the bonus stops growing at +50%. */
+export const CATCH_UP_FROM_GAP = 2;
+/** A limb whose sequence is at least this far along is preferred, so sequences get finished rather than all left half-done. */
+export const FINISHING_FROM = 60;
+
+/** XP multiplier for being `gap` sequences behind the trunk: 1 below the threshold, then +15% per sequence past the first, capped at +50%. */
+export const catchUpMultiplier = (gap: number): number => (gap >= CATCH_UP_FROM_GAP ? 1 + Math.min(0.5, 0.15 * (gap - 1)) : 1);
 
 // deno-lint-ignore no-explicit-any
 type Row = any;
@@ -71,7 +79,7 @@ export function pickGeneralSkill(lore: string, general: Row[]): Row | null {
   return bestScore >= 2 ? best : null;
 }
 
-export function actingDraft(root: Row, seq: Row, abilities: Row[], general: Row[]): ActingDraft {
+export function actingDraft(root: Row, seq: Row, abilities: Row[], general: Row[], trunkTier = 0): ActingDraft {
   const role = firstSentence(seq.description) || `Play the part of ${seq.name} on purpose.`;
   const ordered = [...abilities].sort((a, b) => Number(a.proficiency ?? 0) - Number(b.proficiency ?? 0) || String(a.name).localeCompare(String(b.name)));
   const focusAbility = ordered[0] ?? null;
@@ -79,17 +87,21 @@ export function actingDraft(root: Row, seq: Row, abilities: Row[], general: Row[
   const lore = `${seq.name} ${seq.description ?? ""} ${abilities.map((a) => `${a.name} ${a.description ?? ""}`).join(" ")}`;
   const gen = pickGeneralSkill(lore, general);
   const ids = [seq.id, focusAbility?.id, gen?.id].filter((x): x is string => !!x);
+  const gap = root.is_sovereign_trunk ? 0 : Math.max(0, trunkTier - Number(seq.tier ?? 0));
+  const mult = catchUpMultiplier(gap);
+  const xp = Math.round(ACTING_BASE_XP * mult);
   return {
     title: actingTitle(seq.name),
     description: [
       `${root.name}, Sequence ${10 - Number(seq.tier ?? 0)}: ${seq.name}. ${role}`,
       "A sequence is digested by living it. Pick one real situation today or this week where you can play this role on purpose, then notice what changes in you and in the room.",
       lines.length ? `Ways to play it:\n${lines.join("\n")}` : "",
+      mult > 1 ? `Catch-up bonus: +${Math.round((mult - 1) * 100)}% XP, because this pathway is ${gap} sequences behind the Black Sun.` : "",
     ].filter(Boolean).join("\n\n"),
     quest_type: "side",
     difficulty: "Normal",
     category: ACTING_CATEGORY,
-    xp_reward: 100,
+    xp_reward: xp,
     completion_criteria: [
       "Name a real situation before you start",
       `Play ${seq.name} on purpose${focusAbility ? ` (${focusAbility.name} is a good one to use)` : ""}`,
@@ -124,13 +136,15 @@ export function planActing(input: ActingPlanInput): { drafts: ActingDraft[]; ski
   const skipped: Skipped[] = [];
   const drafts: ActingDraft[] = [];
   const taken = new Set<string>();
+  const trunkRoot = roots.find((r) => r.is_sovereign_trunk);
+  const trunkTier = Number((trunkRoot ? frontierSequence(seqsOf(trunkRoot)) : null)?.tier ?? 0);
 
   const add = (root: Row, seq: Row, label: string): boolean => {
     if (!seq || !seq.unlocked) { skipped.push({ target: label, reason: "that sequence is not unlocked yet" }); return false; }
     const title = actingTitle(seq.name);
     if (input.openTitles.has(title) || taken.has(title)) { skipped.push({ target: label, reason: "an acting quest for it is already open" }); return false; }
     taken.add(title);
-    drafts.push(actingDraft(root, seq, abilitiesOf(seq), general));
+    drafts.push(actingDraft(root, seq, abilitiesOf(seq), general, trunkTier));
     return true;
   };
 
@@ -151,13 +165,16 @@ export function planActing(input: ActingPlanInput): { drafts: ActingDraft[]; ski
     return { drafts, skipped };
   }
 
-  // Automatic choice: limb pathways only, focus limbs first, then whichever has gone longest without an acting quest. A
-  // sequence at 100% is waiting for its Ascension Ritual, so it is left to that.
+  // Automatic choice: limb pathways only. Focus limbs first, then sequences already well along (so they get finished and the
+  // ritual opens), then whichever has gone longest without an acting quest. A sequence at 100% is waiting for its Ascension
+  // Ritual, so it is left to that.
+  const finishing = (seq: Row) => Number(seq.proficiency ?? 0) >= FINISHING_FROM;
   const focus = new Set((input.focus ?? []).map(norm));
   const candidates = roots.filter((root) => !root.is_sovereign_trunk).map((root) => ({ root, seq: frontierSequence(seqsOf(root)) }))
     .filter((c): c is { root: Row; seq: Row } => !!c.seq && Number(c.seq.proficiency ?? 0) < 100)
     .sort((a, b) =>
       Number(focus.has(norm(b.root.name))) - Number(focus.has(norm(a.root.name))) ||
+      Number(finishing(b.seq)) - Number(finishing(a.seq)) ||
       (input.lastActedAt.get(a.seq.name) ?? 0) - (input.lastActedAt.get(b.seq.name) ?? 0) ||
       String(a.root.name).localeCompare(String(b.root.name)));
   const limit = Math.max(0, Math.min(MAX_ACTING_POOL, input.limit ?? DEFAULT_ACTING_POOL));

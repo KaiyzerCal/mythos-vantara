@@ -101,7 +101,7 @@ describe("monitoring regressions", () => {
     expect(fixed.result.ritual_opened_nothing).toBeUndefined();
   });
 
-  it("holds a young trunk sequence at 99% for seven days, then lets it finish", async () => {
+  it("holds a young trunk sequence at 99% for the minimum stay, then lets it finish", async () => {
     const DAY = 86_400_000;
     const build = (ritualDoneDaysAgo: number) => {
       const skills = [
@@ -129,7 +129,7 @@ describe("monitoring regressions", () => {
     expect(young.skills.find(s => s.id === "ab2")?.proficiency).toBe(20);
     expect(young.db.logs.some(t => t.includes("went into its abilities"))).toBe(true);
 
-    const old = build(9);
+    const old = build(dwell.MIN_DWELL_DAYS + 2);
     const result = await old.bump(old.db.sb, "operator", ["t4"], 500, "Extreme");
     expect(old.skills.find(s => s.id === "t4")?.proficiency).toBe(100);
     expect(result.ready_to_digest).toEqual(["Eclipse Agent"]);

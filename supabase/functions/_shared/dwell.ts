@@ -6,7 +6,7 @@
 //      Points that would push it over are not banked; limbs train at full speed the whole time.
 //
 // If the unlock date cannot be found, nothing is held: a missing date must never trap a sequence at 99%.
-export const MIN_DWELL_DAYS = 7;
+export const MIN_DWELL_DAYS = 10;   // was 7; the operator's own sequences took about 11 days each before pacing
 export const TRUNK_SHARE_ON_LIMB_QUESTS = 0.5;
 
 export function trunkDirectGain(gain: number, touchesLimbs: boolean): number {

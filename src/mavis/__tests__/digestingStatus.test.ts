@@ -1,3 +1,4 @@
+import { MIN_DWELL_DAYS } from "../../../supabase/functions/_shared/dwell";
 import { describe, it, expect } from "vitest";
 import { dayInSequence, loadDigestingStatus } from "../../../supabase/functions/_shared/digestingStatus";
 
@@ -44,12 +45,12 @@ describe("digesting status", () => {
       ],
     });
     const s = await loadDigestingStatus(sb, "u");
-    expect(s).toMatchObject({ sequence: "Eclipse Agent", seq_number: 6, proficiency: 42, digesting: true, day: 3, of: 7, acting_quest_open: true, asks: "You read the room and decide." });
-    expect(s!.opens_on).toBe(new Date(new Date(ritualDone).getTime() + 7 * DAY).toISOString().slice(0, 10));
+    expect(s).toMatchObject({ sequence: "Eclipse Agent", seq_number: 6, proficiency: 42, digesting: true, day: 3, of: MIN_DWELL_DAYS, acting_quest_open: true, asks: "You read the room and decide." });
+    expect(s!.opens_on).toBe(new Date(new Date(ritualDone).getTime() + MIN_DWELL_DAYS * DAY).toISOString().slice(0, 10));
   });
 
   it("says it is no longer digesting after the minimum stay", async () => {
-    const sb = fakeDb({ skills: tree(), quests: [{ user_id: "u", category: "Ascension Ritual", status: "completed", linked_skill_ids: ["t3"], updated_at: new Date(Date.now() - 9 * DAY).toISOString() }] });
+    const sb = fakeDb({ skills: tree(), quests: [{ user_id: "u", category: "Ascension Ritual", status: "completed", linked_skill_ids: ["t3"], updated_at: new Date(Date.now() - (MIN_DWELL_DAYS + 2) * DAY).toISOString() }] });
     const s = await loadDigestingStatus(sb, "u");
     expect(s?.digesting).toBe(false);
     expect(s?.opens_on).toBeNull();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { actingDraft, actingTitle, firstSentence, isActingQuest, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
+import { catchUpMultiplier, actingDraft, actingTitle, firstSentence, isActingQuest, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
 
 const sk = (o: any) => ({ category: "Beyonder", tier: 1, proficiency: 0, unlocked: true, parent_skill_id: null, is_sovereign_trunk: false, description: "", ...o });
 const rows = [
@@ -97,5 +97,30 @@ describe("acting quests", () => {
     expect(isActingQuest({ title: "Sign up for an acting class" })).toBe(false);
     expect(isActingQuest({ title: "Act now on the lease", description: "reactive work" })).toBe(false);
     expect(isActingQuest({})).toBe(false);
+  });
+
+  it("pays a catch-up bonus that grows with the gap to the trunk and stops at +50%", () => {
+    expect([0, 1, 2, 3, 4, 5, 9].map(catchUpMultiplier)).toEqual([1, 1, 1.15, 1.3, 1.45, 1.5, 1.5]);
+    const general: any[] = [];
+    const seq = (tier: number) => sk({ id: `s${tier}`, name: `S${tier}`, tier, parent_skill_id: "x" });
+    expect(actingDraft(rows[5], seq(1), [], general, 4).xp_reward).toBe(130);   // three behind
+    expect(actingDraft(rows[5], seq(3), [], general, 4).xp_reward).toBe(100);   // one behind: no bonus
+    expect(actingDraft(rows[5], seq(1), [], general, 4).description).toContain("+30% XP");
+    expect(actingDraft(rows[5], seq(3), [], general, 4).description).not.toContain("Catch-up");
+    expect(actingDraft(rows[0], seq(1), [], general, 4).xp_reward).toBe(100);  // the trunk itself never gets one
+  });
+
+  it("measures the gap against the trunk's current sequence when planning", () => {
+    const withTrunk = [...rows, sk({ id: "bs3", name: "Mist Weaver", parent_skill_id: "bs", tier: 3, proficiency: 5 })];
+    const r = planActing({ ...base, rows: withTrunk, limit: 5 });
+    expect(r.drafts.find((d) => d.pathway === "Error")?.xp_reward).toBe(115);   // trunk is at tier 3, Error at tier 1: two behind, +15%
+  });
+
+  it("prefers a sequence that is already well along, so it gets finished", () => {
+    const acted = new Map([["Closer", Date.now()], ["Spectator", Date.now() - 9 * 86_400_000]]);   // Spectator is the one longest unacted
+    const r = planActing({ ...base, lastActedAt: acted, limit: 5 });
+    expect(r.drafts.map((d) => d.sequence)).toEqual(["Closer", "Spectator"]);                     // ...but Closer is at 64%, so it still goes first
+    const focusFirst = planActing({ ...base, lastActedAt: acted, focus: ["Visionary"], limit: 5 });
+    expect(focusFirst.drafts.map((d) => d.sequence)).toEqual(["Spectator", "Closer"]);             // focus limbs still outrank finishing
   });
 });
