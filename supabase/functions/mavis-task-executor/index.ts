@@ -2179,6 +2179,9 @@ serve(async (req) => {
   }
 
   const now = new Date().toISOString();
+  // A caller can name one task. Otherwise only approved tasks and ones given a due time run: queued suggestions
+  // (no time, not approved) wait for the operator instead of running as a batch.
+  const taskId = req.method === "POST" ? String((await req.json().catch(() => null))?.task_id ?? "") : "";
   const executed: unknown[] = [];
   const errors: unknown[] = [];
 
@@ -2225,11 +2228,10 @@ serve(async (req) => {
     }
 
     // Fetch pending AND approved tasks (approved = operator confirmed a requires_confirmation item)
-    const { data: pendingTasks, error: fetchErr } = await supabase
-      .from("mavis_tasks")
-      .select("*")
-      .in("status", ["pending", "approved"])
-      .or(`scheduled_at.is.null,scheduled_at.lte.${now}`)
+    const queue = supabase.from("mavis_tasks").select("*");
+    const { data: pendingTasks, error: fetchErr } = await (taskId
+      ? queue.eq("id", taskId).in("status", ["pending", "approved"])
+      : queue.or(`and(status.eq.approved,or(scheduled_at.is.null,scheduled_at.lte.${now})),and(status.eq.pending,scheduled_at.lte.${now})`))
       .order("created_at", { ascending: true })
       .limit(50);
 
