@@ -14,7 +14,7 @@ import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceIte
 import { parseDeadline } from "../_shared/questDeadline.ts";
 import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
-import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../_shared/progression.ts";
+import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, healthXp } from "../_shared/progression.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { deployMicrosite } from "../_shared/cloudflarePages.ts";
 import { manifestStore, micrositeProject, pagesDeps } from "../_shared/hosting.ts";
@@ -1453,6 +1453,36 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       if (error) throw error;
       await logActivity(sb, userId, "profile_updated", `Profile updated: ${Object.keys(updates).join(", ")}`, 0);
       return;
+    }
+
+    // Saves a health entry when values are given, then pays that date's health XP once.
+    case "log_health_metric":
+    case "claim_health_xp": {
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date)) ? String(p.date) : today;
+      if (actionType === "log_health_metric") {
+        const metric = String(p.metric_type ?? "").toLowerCase();
+        const value = Number(p.value);
+        const { data: row } = await sb.from("health_metrics").select("raw_data").eq("user_id", userId).eq("date", date).eq("source", "chat").maybeSingle();
+        const entry: Record<string, unknown> = { user_id: userId, date, source: "chat", raw_data: { ...(row?.raw_data ?? {}), [metric || "note"]: p.value ?? p.notes ?? true } };
+        if (metric === "sleep" && value > 0) entry.sleep_duration_minutes = Math.round(value * 60);
+        if (metric === "hrv" && value > 0) entry.hrv_avg = value;
+        const { error } = await sb.from("health_metrics").upsert(entry, { onConflict: "user_id,date,source" });
+        if (error) throw error;
+      }
+      const { data: rows, error: readErr } = await sb.from("health_metrics").select("sleep_duration_minutes").eq("user_id", userId).eq("date", date);
+      if (readErr) throw readErr;
+      if (!rows?.length) throw new Error(`No health entry for ${date}.`);
+      const marker = `Health log ${date}`;
+      const { data: paid } = await sb.from("activity_log").select("xp_amount").eq("user_id", userId).eq("event_type", "health_xp").like("description", `${marker}%`);
+      const already = (paid ?? []).reduce((sum: number, r: any) => sum + Number(r.xp_amount || 0), 0);
+      // A later entry with more sleep tops the day up to the higher amount.
+      const due = Math.max(0, healthXp(Math.max(...rows.map((r: any) => Number(r.sleep_duration_minutes) || 0))) - already);
+      if (due > 0) {
+        await awardXP(sb, userId, due);
+        await logActivity(sb, userId, "health_xp", `${marker}: +${due} XP`, due);
+      }
+      return { date, xp_paid: due, note: due > 0 ? `+${due} XP for your ${date} health entry.` : undefined };
     }
 
     // ── XP ───────────────────────────────────────────────

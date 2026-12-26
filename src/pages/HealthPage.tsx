@@ -210,7 +210,11 @@ export function HealthPage() {
     if (error) {
       toast.error("Failed to log health data");
     } else {
-      toast.success("Health data logged");
+      const { data: claim } = await supabase.functions.invoke("mavis-actions", {
+        body: { actions: [{ type: "claim_health_xp", params: { date: manualForm.date } }] },
+      });
+      const paid = claim?.results?.[0]?.data?.xp_paid;
+      toast.success(paid ? `Health data logged, +${paid} XP` : "Health data logged");
       setManualForm({ date: new Date().toISOString().slice(0, 10), sleep_hours: "", hrv: "", resting_hr: "", readiness: "", notes: "" });
       loadMetrics();
     }
