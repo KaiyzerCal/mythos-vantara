@@ -110,25 +110,36 @@ async function checkOverdueQuests(
     .lt("deadline", nowIso())
     .not("deadline", "is", null);
 
-  if (error || !quests || quests.length === 0) return result;
+  if (error) return result;
+
+  // One open rescue task at most: this check runs twice an hour.
+  const pendingRescue = () => sb.from("mavis_tasks")
+    .select("id").eq("user_id", userId).eq("type", "goal").eq("status", "pending")
+    .like("description", "Review and rescue % overdue quest%");
+  const { data: open, error: openError } = await pendingRescue();
+  if (openError) return result;
+
+  if (!quests || quests.length === 0) {
+    if (open?.length) await sb.from("mavis_tasks").update({ status: "cancelled" }).in("id", open.map((t: any) => t.id));
+    return result;
+  }
 
   const count = quests.length;
   const titles = quests.map((q: any) => q.title).join(", ");
   const ids = quests.map((q: any) => q.id);
 
-  await sb.from("mavis_tasks").insert({
-    user_id: userId,
-    type: "goal",
+  const rescue = {
     description: `Review and rescue ${count} overdue quest(s): ${titles}`,
     payload: {
       objective: `Rescue ${count} overdue quest(s)`,
       quests: ids,
     },
-    status: "pending",
-  });
+  };
+  if (open?.length) await sb.from("mavis_tasks").update(rescue).eq("id", open[0].id);
+  else await sb.from("mavis_tasks").insert({ user_id: userId, type: "goal", status: "pending", ...rescue });
 
   result.issues = count;
-  result.actions = 1;
+  result.actions = open?.length ? 0 : 1;
   result.details = { overdue_quests: count, titles };
   return result;
 }

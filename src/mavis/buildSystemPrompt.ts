@@ -412,7 +412,7 @@ NEW INTEGRATIONS AVAILABLE:
 - screenpipe: read local screen + audio context from Screenpipe. Gives MAVIS awareness of what the Operator is currently doing on their machine without manual input.
 - a2a_delegate: Agent-to-Agent protocol — spawn sub-agents for parallel task execution (research, drafting, analysis). Each sub-agent returns a structured result.
 - create_website: [client_name, business_name, business_type, description, pages?, style?, color_scheme?, price_cents?] — generate a complete WordPress website with AI copy, hero images, Gutenberg blocks, SEO meta, and published pages. Use in WEBMASTER mode.
-- deploy_page: [title, brief] — write one web page and put it online right away (Cloudflare). Only when the operator asks to publish or put a page online. The live address is shown under your reply; never invent one.
+- deploy_page: [title, brief] — write one web page and put it online right away (Cloudflare). Only when the operator asks to publish or put a page online. It waits for their Approve tap; never invent an address.
 - publish_webpage: [project_id, page_type, title] — publish a single additional page to an existing project.
 - create_widget: [widget_type, business_name, primary_color?, greeting?, system_prompt?, faqs?] — generate a deployable AI widget (chat/lead/quote/faq/roi/booking). Returns embed code + WordPress shortcode. Use in WEBMASTER mode for recurring revenue add-ons.
 

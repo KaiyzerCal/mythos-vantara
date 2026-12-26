@@ -846,7 +846,7 @@ const ALWAYS_CONFIRM = new Set([
   "delete_quest", "delete_task", "delete_skill", "delete_journal",
   "delete_vault", "delete_council_member", "delete_inventory",
   "delete_ally", "delete_ritual", "delete_transformation",
-  "delete_ranking", "delete_store_item", "update_vault", "delete_vault",
+  "delete_ranking", "delete_store_item", "update_vault", "delete_vault", "deploy_page",
 ]);
 
 function isLargeXp(payload: Record<string, unknown>): boolean {

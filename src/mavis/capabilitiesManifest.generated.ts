@@ -115,7 +115,6 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/components/NeglectedSkillsPanel.tsx",
       "src/hooks/useDigestingStatus.ts",
       "src/hooks/useQuests.ts",
-      "src/mavis/skills/code-deploy/index.ts",
       "src/mavis/useMavisActionHandlers.ts",
       "src/mavis/voiceReadTools.ts",
       "src/pages/FeaturePages.tsx",

@@ -190,7 +190,6 @@ import "./auto-journal/index";
 import "./vercel-deploy/index";
 import "./terminal/index";
 import "./python-run/index";
-import "./code-deploy/index";
 import "./salesforce/index";
 import "./bank-connect/index";
 import "./strategy-council/index";

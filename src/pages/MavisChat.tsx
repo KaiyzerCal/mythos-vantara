@@ -1624,7 +1624,7 @@ export default function MavisChat() {
 
   // ── Pending action helpers ──────────────────────────────────
   function getActionLabel(action: ParsedAction): string {
-    const p = action.payload as any;
+    const p = ((action.payload as any)?.params ?? action.payload) as any;
     const name = p?.title || p?.name || p?.display_name || p?.quest_id || p?.skill_id || p?.entry_id || p?.id || "";
     const typeLabel = action.type.replace(/_/g, " ");
     return name ? `${typeLabel}: "${String(name).slice(0, 50)}"` : typeLabel;
@@ -1636,10 +1636,18 @@ export default function MavisChat() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token) return;
-      await supabase.functions.invoke("mavis-actions", {
-        body: { actions: [{ type: result.action.type, params: result.action.payload }] },
+      // The payload is either flat or already {type, params}; send one layer of params either way.
+      const payload = result.action.payload as Record<string, unknown>;
+      const { data } = await supabase.functions.invoke("mavis-actions", {
+        body: { actions: [{ type: result.action.type, params: payload.params ?? payload }] },
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
+      if (result.action.type === "deploy_page") {
+        const done = data?.results?.[0];
+        const content = done?.success ? String(done.data?.note) : `The page was not published. ${done?.error ?? "The request failed."}`;
+        setChatMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: "assistant" as const, content, mode: chatMode, timestamp: new Date() }]);
+        if (conversationId) persistMessage({ role: "assistant", content, mode: chatMode }, conversationId).catch(() => {});
+      }
       setPendingActions(prev => prev.filter((_, i) => i !== index));
       // One known action — no reason to refetch the other sixteen sections.
       refreshSections(sectionsForActions([result.action.type])).catch(() => {});

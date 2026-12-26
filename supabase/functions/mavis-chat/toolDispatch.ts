@@ -48,6 +48,7 @@ export function parseActionBlocks(text: string): Array<{ type: string; params: R
 // otherwise "delete_task" would sail through unconfirmed while
 // "delete_quest" is blocked.
 const ALWAYS_CONFIRM_SERVER = new Set([
+  "deploy_page", // public web page: the app shows an Approve button instead
   "delete_email", "delete_calendar_event", "delete_contact",
   "send_email", "avatar_social_post", "respond_to_review", "create_gbp_post",
   "delete_quest", "delete_task", "remove_quest", "remove_task",
