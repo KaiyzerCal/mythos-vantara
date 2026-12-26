@@ -2,7 +2,7 @@
 // BOUND_OPERATORS gate: only Calvin & Caliyah can use this
 // Routes to Google, Social, or General agent logic
 
-import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.0";
 import { claudeCreate } from "../_shared/claudeCompat.ts";
@@ -40,6 +40,7 @@ Format replies as JSON: { "reply": string, "steps": [{ "label": string, "detail"
 Be thorough yet concise.`,
 };
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 

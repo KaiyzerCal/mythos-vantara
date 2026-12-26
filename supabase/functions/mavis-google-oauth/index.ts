@@ -5,7 +5,7 @@
 // Once connected, tokens are stored in mavis_user_integrations for every
 // Google provider so all sync functions and the google_api tool can use them.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { composioToolkits } from "../_shared/composio.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { resolveAuthedUid } from "../_shared/auth.ts";
@@ -143,6 +143,7 @@ async function getCredentials(userId: string, adminSb: any) {
   return { clientId, clientSecret };
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

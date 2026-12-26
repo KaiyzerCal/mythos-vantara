@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 // MAVIS Internet Agent — Deno implementation of Agent-Reach channel architecture
 // https://github.com/KaiyzerCal/Agent-Reach
@@ -407,6 +407,7 @@ async function channelHealth() {
 
 // ── Main handler ─────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

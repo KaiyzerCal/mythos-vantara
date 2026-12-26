@@ -3,7 +3,7 @@
 // HUD overlay, scrolling ticker, mouse-tracking cards, terminal, animated counters.
 // Effect components are injected verbatim (not LLM-generated) so they always work.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
 
@@ -805,6 +805,7 @@ function runQualityGate(gate: Record<string, Record<string, boolean>>) {
 
 // ─── MAIN HANDLER ────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

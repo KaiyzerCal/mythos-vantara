@@ -4,7 +4,7 @@
 //
 // Actions: create_page | update_page | get_page | query_database | append_blocks | search
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,6 +52,7 @@ function titleProp(text: string) {
   return { title: [{ type: "text", text: { content: String(text).slice(0, 2000) } }] };
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

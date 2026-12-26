@@ -11,7 +11,7 @@
 // Body: { brief?, brand_name?, headline?, body_copy?, cta?, colors?, style?,
 //         platform?, format_type?, user_id? }
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback, generateImageCascade } from "../_shared/providers.ts";
 
@@ -242,6 +242,7 @@ async function storeHTML(html: string, userId: string, platform: string): Promis
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

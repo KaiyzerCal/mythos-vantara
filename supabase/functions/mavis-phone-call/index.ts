@@ -8,7 +8,7 @@
 // Requires: VAPI_API_KEY, VAPI_PHONE_NUMBER_ID in Supabase secrets.
 // Returns: { call_id, vapi_call_id, status }
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { reembedRow } from "../_shared/reembedRow.ts";
 
@@ -25,6 +25,7 @@ const VAPI_API = "https://api.vapi.ai";
 
 const MAVIS_SYSTEM = `You are MAVIS — an advanced AI calling on behalf of your operator to accomplish a specific goal. You are professional, concise, and human-sounding. Never reveal you are an AI unless directly asked. If asked, acknowledge you are an AI assistant calling on behalf of your operator. Complete the stated purpose efficiently, confirm all details clearly, and close the call politely. Do not go off-topic.`;
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

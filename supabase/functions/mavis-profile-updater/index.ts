@@ -5,6 +5,7 @@
 // preferences, and topics of interest. Profile is then injected into MAVIS at
 // every thread start via mavis-context-scout.
 
+import { operatorServe } from "../_shared/guard.ts";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.3";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -21,7 +22,8 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, content-type",
 };
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   try {

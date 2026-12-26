@@ -18,6 +18,7 @@
 // Callers: pg_cron (service role), or the app (user JWT) for manual runs.
 // Everything goes through the shared provider cascade, so no single provider's credits can stop it.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { aiComplete } from "../_shared/providers.ts";
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
@@ -305,7 +306,8 @@ async function beat(uid: string) {
 
 // ── router ───────────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   let body: any = {};
   try { body = await req.json(); } catch { /* empty body = default mode */ }

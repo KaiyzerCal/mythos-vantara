@@ -3,6 +3,7 @@
 // Tests DB tables, AI providers, secrets, and storage.
 // All tests are read-only; no data is mutated.
 // ============================================================
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
 
@@ -36,7 +37,8 @@ async function runTest(
   }
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   const authHeader = req.headers.get("Authorization");

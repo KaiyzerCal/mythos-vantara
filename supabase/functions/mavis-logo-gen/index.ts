@@ -12,7 +12,7 @@
 //   logo_type     string   — "lettermark" | "wordmark" | "icon" | "combination" | "emblem" (default: icon)
 //   format        string   — "square" | "wide" | "tall" (default: square)
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { generateImageCascade } from "../_shared/providers.ts";
 
 
@@ -126,6 +126,7 @@ function recraftSizeToDimensions(size: string): { width: number; height: number 
 
 // ── Handler ──────────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

@@ -31,6 +31,7 @@
 //   wan_i2v      — Wan2.2 image-to-video; requires reference_image_url (requires ComfyUI-WanVideoWrapper)
 //   talking_head — Wan2.2 S2V lip-sync from reference image + audio; requires reference_image_url + audio_url
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { resolveAuthedUid } from "../_shared/auth.ts";
 
@@ -406,7 +407,8 @@ async function uploadToStorage(
 
 // ── Main handler ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

@@ -11,7 +11,7 @@
 //   3. Create a push subscription → endpoint: [supabase-url]/functions/v1/mavis-gmail-webhook
 //   4. Call this function with action:"setup" and the topic_name
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -102,6 +102,7 @@ async function setupWatch(
   return { historyId, expiration };
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

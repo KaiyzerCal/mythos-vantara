@@ -3,7 +3,7 @@
 // Runs daily at 7am. Returns opportunities the operator hasn't noticed.
 // verify_jwt = false
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -251,6 +251,7 @@ Return ONLY valid JSON array, no commentary.`;
   }
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

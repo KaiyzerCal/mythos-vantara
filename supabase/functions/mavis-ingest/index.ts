@@ -3,6 +3,7 @@
 // For URLs: fetches + strips HTML → AI summary → saves note + embedding
 // For text/clip: uses content directly → AI summary → saves note + embedding
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { aiComplete } from "../_shared/providers.ts";
@@ -63,7 +64,8 @@ async function fetchUrl(url: string): Promise<{ title: string; body: string }> {
   return { title, body };
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "POST only" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });

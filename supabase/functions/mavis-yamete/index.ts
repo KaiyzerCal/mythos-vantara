@@ -20,6 +20,7 @@
 // 3. Adjust YAMETE_BASE_URL and endpoint paths below if their actual API differs.
 // Once configured, MAVIS will route NSFW generation requests here instead of ComfyUI.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 // ── Env vars ──────────────────────────────────────────────────────────────────
@@ -164,7 +165,8 @@ async function resolveBytesFromResponse(data: Record<string, unknown>): Promise<
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

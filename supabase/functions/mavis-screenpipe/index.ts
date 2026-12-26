@@ -4,7 +4,7 @@
  * Supports OCR + Audio capture, MAVIS memory sync via Gemini summarization.
  */
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const SCREENPIPE_URL  = Deno.env.get("SCREENPIPE_URL") ?? "http://localhost:3030";
 const GEMINI_KEY      = Deno.env.get("GEMINI_API_KEY") ?? "";
@@ -225,6 +225,7 @@ interface ScreenpipeRequest {
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 

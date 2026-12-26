@@ -4,7 +4,7 @@
 // Max 20 turns (DEFAULT_MAX_TURNS). Fail-open (broken judge = CONTINUE).
 // Cron mode reviews all active goals and runs next step if needed.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -56,6 +56,7 @@ function judgeIsDone(judgeResponse: string): { done: boolean; reason: string } {
   return { done: false, reason: "Judge parse error — continuing (fail-open)" };
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

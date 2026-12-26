@@ -1,6 +1,8 @@
 // MAVIS PersonaPlex — NVIDIA PersonaPlex-7B persona voice synthesis
 // Full-duplex persona TTS via NVIDIA NIM (170ms TTFA, any character).
 
+import { operatorServe } from "../_shared/guard.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -18,7 +20,8 @@ const PERSONA_VOICES: Record<string, string> = {
   "custom":          "User-defined voice characteristics",
 };
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   if (!NVIDIA_KEY) {

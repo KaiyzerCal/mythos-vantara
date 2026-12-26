@@ -4,6 +4,7 @@
 // create_task/create_memory/fetch_url), then loops with the updated context.
 // Returns a full trace + final result so the UI can show progress.
 
+import { operatorServe } from "../_shared/guard.ts";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.3";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeCreateBg as claudeCreate } from "../_shared/claudeCompat.ts";
@@ -184,7 +185,8 @@ async function runGoalLoop(goal: string, context: string | undefined, maxIterati
   return { goal, steps, final_result: finalResult, iterations: steps.length };
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   try {

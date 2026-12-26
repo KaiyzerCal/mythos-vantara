@@ -1,7 +1,7 @@
 // mavis-agent-builder — MAVIS generates Claude-powered customer agent configs
 // Takes a business brief → generates agent persona → saves to customer_agents
 
-import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.0";
 import { claudeCreate } from "../_shared/claudeCompat.ts";
@@ -60,6 +60,7 @@ Write ONLY the system prompt itself — no explanation, no preamble. Start direc
     : `You are ${brief.agent_name}, an AI assistant for ${brief.business_name}. You are helpful, ${brief.tone}, and focused on helping customers.`;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 

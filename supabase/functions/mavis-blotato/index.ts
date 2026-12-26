@@ -7,6 +7,8 @@
 //
 // Env vars: BLOTATO_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
+import { operatorServe } from "../_shared/guard.ts";
+
 const BLOTATO_API_KEY = Deno.env.get("BLOTATO_API_KEY") ?? "";
 const BLOTATO_BASE    = "https://backend.blotato.com/v2";
 
@@ -98,7 +100,8 @@ async function publishToBlotato(req: PublishRequest): Promise<PlatformResult[]> 
 
 // ── Handler ───────────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 

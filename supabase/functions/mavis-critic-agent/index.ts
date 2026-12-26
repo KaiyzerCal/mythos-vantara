@@ -5,7 +5,7 @@
 //
 // Actions: review | batch_review
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { callWithFallback } from "../_shared/providers.ts";
 
 const corsHeaders = {
@@ -68,6 +68,7 @@ ${content}`
   return { approved: false, score: 5, feedback: "Review parse error", issues: ["Parse error"], improved: content };
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

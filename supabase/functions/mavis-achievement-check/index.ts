@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveAuthedUid } from "../_shared/auth.ts";
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -85,6 +85,7 @@ const ACHIEVEMENTS = [
     check: async (uid: string, sb: any) => { const { count } = await sb.from("personas").select("id", { count: "exact", head: true }).eq("user_id", uid); return (count ?? 0) >= 1; } },
 ];
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

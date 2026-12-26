@@ -8,7 +8,7 @@
 // POST { action: "search", notebook_id: string, query: string, threshold?: number, count?: number }
 //   → embeds query, returns matching sources via match_notebook_sources RPC
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -47,6 +47,7 @@ async function getEmbedding(text: string): Promise<number[]> {
   return Array.from(output.data as Float32Array);
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (!(await verifyAuth(req))) return err("Unauthorized", 401);

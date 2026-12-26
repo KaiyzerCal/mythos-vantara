@@ -1,6 +1,7 @@
 // MAVIS Booking — Venue search + reservation management
 // Actions: find_venue | create_booking | list_bookings | cancel_booking | update_booking
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -57,7 +58,8 @@ async function hasGoogleConnected(sb: ReturnType<typeof adminClient>, userId: st
   return !!(data?.config?.access_token || data?.config?.refresh_token);
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -2,7 +2,7 @@
 // Executes a saved workflow by running its steps sequentially.
 // The workflow engine for MAVIS.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -230,6 +230,7 @@ async function executeStep(
 
 // ─── Main handler ─────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

@@ -20,6 +20,7 @@
 //   txt2vid  — text-to-video via /video/text2video
 //   img2vid  — image-to-video via /video/img2video
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const API_KEY       = Deno.env.get("MODELSLAB_API_KEY") ?? "";
@@ -152,7 +153,8 @@ async function uploadUrlToStorage(
 
 // ── Main handler ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

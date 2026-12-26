@@ -20,7 +20,7 @@
 //      complex/reasoning→ gemini-flash-latest → claude-sonnet → gpt-4o
 //      default/chat     → claude-haiku → gpt-4o-mini → grok-3-mini
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const GEMINI_KEY    = Deno.env.get("GEMINI_API_KEY")    ?? Deno.env.get("GOOGLE_API_KEY") ?? "";
 const ANTHROPIC_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
@@ -345,6 +345,7 @@ function fitMessagesToContext(
 }
 
 // ── HTTP handler ─────────────────────────────────────────────────────────────
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
   try {

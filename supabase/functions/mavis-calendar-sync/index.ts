@@ -2,7 +2,7 @@
 // Fetches an iCal URL, parses VEVENT blocks, filters to events in the next N days,
 // and upserts them into the calendar_events table for the authenticated user.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { composioReady, composioRun } from "../_shared/composio.ts";
 import { resolveAuthedUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -110,6 +110,7 @@ function parseIcalDate(raw: string): Date | null {
 // Main handler
 // ─────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

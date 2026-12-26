@@ -10,6 +10,8 @@
 // Request body:
 //   { userId, title, description, paymentLink, recipientEmail? }
 
+import { operatorServe } from "../_shared/guard.ts";
+
 const RESEND_KEY = Deno.env.get("RESEND_API_KEY");
 const FROM_EMAIL = Deno.env.get("ANNOUNCE_FROM_EMAIL") ?? "mavis@codexos.app";
 const TO_EMAIL   = Deno.env.get("ANNOUNCE_TO_EMAIL");
@@ -47,7 +49,8 @@ function buildEmailHtml(title: string, description: string, paymentLink: string,
 </html>`;
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   let body: {

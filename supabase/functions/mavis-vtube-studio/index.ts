@@ -17,6 +17,7 @@
 //   VTUBE_STUDIO_URL        — wss://your-ngrok-url  (required)
 //   VTUBE_AUTH_TOKEN        — stored auth token from prior get_token approval
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { resolveAuthedUid } from "../_shared/auth.ts";
 
@@ -230,7 +231,8 @@ function authenticatedVtsRequest(
 // Main handler
 // ---------------------------------------------------------------------------
 
-Deno.serve(async (req: Request): Promise<Response> => {
+const serve = operatorServe();
+serve(async (req: Request): Promise<Response> => {
   // CORS preflight
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

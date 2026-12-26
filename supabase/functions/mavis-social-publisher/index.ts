@@ -16,6 +16,7 @@
 //   ANTHROPIC_API_KEY, GEMINI_API_KEY
 //   (BLOTATO_API_KEY and HEYGEN_API_KEY used inside their respective functions)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
 
@@ -358,7 +359,8 @@ async function runPipeline(
 
 // ── Handler ───────────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
 

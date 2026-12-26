@@ -4,7 +4,7 @@
 //
 // Actions: send_message | send_dm | list_channels | read_channel | upload_text | add_reaction
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +47,7 @@ async function slackGet(method: string, params: Record<string, string | number>)
   return data;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

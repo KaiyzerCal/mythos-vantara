@@ -5,7 +5,7 @@
 // Actions: create_issue | update_issue | get_issue | list_issues
 //          add_comment | list_projects | get_teams | list_cycles
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +38,7 @@ function priorityNum(p?: string): number {
   return map[String(p ?? "medium").toLowerCase()] ?? 3;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

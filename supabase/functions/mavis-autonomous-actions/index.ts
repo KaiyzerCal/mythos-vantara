@@ -3,7 +3,7 @@
 // Modes: cron (process all), enqueue, approve, reject, process (single user), GET (fetch queue).
 // verify_jwt = false (cron + service-role)
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveAuthedUid } from "../_shared/auth.ts";
 
@@ -388,6 +388,7 @@ function requireOwnUserId(req: Request, authedUid: string, requestedUserId: stri
   return requestedUserId === authedUid ? requestedUserId : null;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

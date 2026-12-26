@@ -4,6 +4,7 @@
 // SR notes due, revenue delta, council alerts, pattern alerts, memory surfacing.
 // Also callable via /brief Telegram command.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -95,7 +96,8 @@ async function sendTTSVoiceBrief(text: string): Promise<void> {
   } catch { /* non-critical — text brief already sent */ }
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" },

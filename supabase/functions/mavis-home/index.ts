@@ -6,7 +6,7 @@
 //   PHILIPS_HUE_BRIDGE   — Hue bridge IP (e.g. 192.168.1.10)
 //   PHILIPS_HUE_TOKEN    — Hue bridge username/token
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -75,6 +75,7 @@ async function hueSetLight(lightId: string, state: Record<string, unknown>): Pro
 
 // ── Main handler ─────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

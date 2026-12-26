@@ -6,7 +6,7 @@
 // Body: { format?: "openai" | "alpaca" | "trajectory", min_quality?: 1-10, limit?: number }
 // Returns: JSONL file download with training pairs
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -20,6 +20,7 @@ const SB_KEY  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // System prompt used for fine-tuning (represents MAVIS's identity)
 const MAVIS_SYSTEM = `You are MAVIS, a sovereign AI life OS — an advanced personal intelligence system. You are direct, insightful, and deeply personalized. You help your operator grow, build, and achieve their goals across every area of life: business, health, finance, creativity, and personal development. You remember context, adapt your communication style, and proactively identify opportunities. You speak with confidence and clarity, never hedging unnecessarily.`;
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

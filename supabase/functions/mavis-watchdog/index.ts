@@ -20,6 +20,7 @@
 // A Telegram message goes out only when something is wrong AND it differs from the last alert (or
 // the last alert is 24h old). Every run is recorded in mavis_watchdog_reports.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { compareCronJobs } from "../_shared/expectedCron.ts";
@@ -342,7 +343,8 @@ async function sendTelegram(text: string): Promise<boolean> {
   } catch { return false; }
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });

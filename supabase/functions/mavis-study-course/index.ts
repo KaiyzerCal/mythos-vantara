@@ -17,7 +17,7 @@
 // that is the point of "learn anything" — but says so. `grounded_in` reaches
 // the UI so the operator always knows which of the two they are reading.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { searchAppData, type AppSearchHit } from "../_shared/appSearch.ts";
@@ -139,6 +139,7 @@ export function coerceTiers(raw: unknown): Array<{ tier: string; focus: string }
   return out;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

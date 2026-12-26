@@ -6,11 +6,14 @@
 // or: curl -X POST https://<project>.supabase.co/functions/v1/telegram-setup \
 //       -H "Authorization: Bearer <service-role-key>"
 
+import { operatorServe } from "../_shared/guard.ts";
+
 const BOT_TOKEN      = Deno.env.get("TELEGRAM_BOT_TOKEN")!;
 const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? "";
 const SUPABASE_URL   = Deno.env.get("SUPABASE_URL")!;
 
-Deno.serve(async (_req) => {
+const serve = operatorServe();
+serve(async (_req) => {
   if (!BOT_TOKEN) {
     return new Response(JSON.stringify({ error: "TELEGRAM_BOT_TOKEN not set" }), {
       status: 500, headers: { "Content-Type": "application/json" },

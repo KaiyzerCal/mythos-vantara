@@ -2,6 +2,7 @@
 // Runs every 15 minutes. Finds active standing order templates that are due
 // and inserts mavis_tasks rows for the task executor to pick up.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { resolveAuthedUid } from "../_shared/auth.ts";
 
@@ -37,7 +38,8 @@ function cronToNextMs(expr: string): number {
   return 60 * 60 * 1000;                             // hourly fallback
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -4,7 +4,7 @@
  * Gracefully degrades when hardware/SDK is not available.
  */
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const META_GLASSES_KEY  = Deno.env.get("META_GLASSES_API_KEY") ?? "";
 const META_GLASSES_BASE = "https://developers.facebook.com/docs/ray-ban-meta-smart-glasses/reference";
@@ -228,6 +228,7 @@ interface WearableRequest {
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 

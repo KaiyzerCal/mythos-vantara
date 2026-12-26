@@ -4,7 +4,7 @@
  * Falls back to Gemini direct when Outstand MCP is not configured.
  */
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const OUTSTAND_KEY  = Deno.env.get("OUTSTAND_API_KEY") ?? "";
 const OUTSTAND_BASE = Deno.env.get("OUTSTAND_API_URL") ?? "https://api.outstand.com/v1";
@@ -240,6 +240,7 @@ interface ContentRequest {
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 

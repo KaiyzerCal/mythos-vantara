@@ -11,6 +11,7 @@
 //
 // All phases are idempotent and non-destructive (no hard deletes).
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -228,7 +229,8 @@ async function runDeepPhase(userId: string): Promise<{ decayed: number; archived
 // MAIN
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};

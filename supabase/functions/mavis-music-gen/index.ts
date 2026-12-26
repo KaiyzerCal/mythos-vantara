@@ -10,7 +10,7 @@
 //   model        string   — "stable-audio" | "musicgen" | "auto" (default)
 //   style        string   — optional style hint appended to prompt
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -84,6 +84,7 @@ async function pollMusicGen(request_id: string): Promise<{ status: string; url?:
 
 // ── Handler ──────────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

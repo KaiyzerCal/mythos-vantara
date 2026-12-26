@@ -1,3 +1,4 @@
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { viaComposio } from "../_shared/googleViaComposio.ts";
 import { buildSharedTruth } from "../_shared/context.ts";
@@ -3042,7 +3043,8 @@ The operator can activate specialists by clicking the Agent Mode panel or saying
 
 
 // ── Main handler ──────────────────────────────────────────────────────────────
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

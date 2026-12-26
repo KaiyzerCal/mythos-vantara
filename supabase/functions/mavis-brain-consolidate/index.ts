@@ -6,7 +6,7 @@
 // Called by: GitHub Actions cron (3 AM UTC daily) or manually via mavis-actions
 // POST body: { user_id?: string } — omit to process all users
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.1";
 import { claudeCreateBg as claudeCreate } from "../_shared/claudeCompat.ts";
@@ -277,6 +277,7 @@ async function processUser(sb: ReturnType<typeof createClient>, userId: string):
 
 // ── Main ─────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 

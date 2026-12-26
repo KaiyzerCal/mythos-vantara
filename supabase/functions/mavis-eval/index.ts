@@ -9,7 +9,7 @@
 //
 // Cron: every Saturday 2 AM UTC (via pg_cron — see migration 20260618000010)
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -295,6 +295,7 @@ async function getEvalHistory(
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

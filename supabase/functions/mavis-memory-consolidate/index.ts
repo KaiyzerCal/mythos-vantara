@@ -4,6 +4,7 @@
 // condensed memory and marks the originals as consolidated so they're skipped
 // in future context assembly but preserved for audit.
 
+import { operatorServe } from "../_shared/guard.ts";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.3";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
@@ -20,7 +21,8 @@ const CORS = {
   "Access-Control-Allow-Headers": "authorization, content-type",
 };
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   if (!isServiceRoleCaller(req)) {

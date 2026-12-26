@@ -1,3 +1,4 @@
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { PDFDocument, rgb, StandardFonts } from "https://esm.sh/pdf-lib@1.17.1";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -463,7 +464,8 @@ async function publishToStripe(title: string, description: string, priceCents: n
 // MAIN
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   let body: Record<string, unknown>;

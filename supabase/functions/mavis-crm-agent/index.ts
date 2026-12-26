@@ -6,7 +6,7 @@
 //          create_company | create_deal | update_deal | list_deals
 //          add_note | log_activity | list_recent
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -34,6 +34,7 @@ async function hsReq(path: string, method = "GET", body?: unknown): Promise<any>
   return data;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

@@ -3,6 +3,7 @@
 // journal and vault lives in one place. This writes each core table (no embeddings) to Google Drive as dated JSON files.
 // Service-role only. Modes: { discover: true } lists Composio's Drive tools; { dry_run: true } reports sizes, writes nothing.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { composioReady, composioRun, composioToolInfo } from "../_shared/composio.ts";
@@ -46,7 +47,8 @@ async function telegram(text: string) {
   }).catch(() => {});
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   try {
     const body = await req.json().catch(() => ({})) as { discover?: boolean; dry_run?: boolean; slug?: string };

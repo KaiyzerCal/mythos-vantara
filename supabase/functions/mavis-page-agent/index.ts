@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
@@ -40,6 +40,7 @@ Examples:
 {"action":"scroll","direction":"top","description":"Scrolling to top of page"}
 {"action":"respond","message":"You're currently on the MAVIS chat page. You can ask me anything here.","description":"Answering question about current location"}`;
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 

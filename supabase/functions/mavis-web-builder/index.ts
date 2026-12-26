@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeFetch } from "../_shared/claudeCompat.ts";
 
@@ -2974,6 +2974,7 @@ ${sections.map((sec: any) => `<div style="margin-top:48px"><h2 style="margin-bot
 // Main serve handler
 // ---------------------------------------------------------------------------
 
+const serve = operatorServe();
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

@@ -2,6 +2,7 @@
 // Actions: list | search | install | uninstall | invoke
 // Skills ported from hermes-agent/skills/* (74 real SKILL.md entries) + openhuman (1 skill)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -1325,7 +1326,8 @@ async function getUser(authHeader: string) {
 
 // ─── Handler ───────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

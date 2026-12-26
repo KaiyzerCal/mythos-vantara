@@ -4,6 +4,7 @@
 // Returns structured JSON: pattern, style, colors, typography, effects, anti-patterns, checklist.
 // Called from the MAVIS Design Studio page.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { reembedRow } from "../_shared/reembedRow.ts";
 import {
@@ -162,7 +163,8 @@ function generateDesignSystem(query: string, stack = "shadcn"): DesignSystemResu
 }
 
 // ── Main handler ──────────────────────────────────────────────
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

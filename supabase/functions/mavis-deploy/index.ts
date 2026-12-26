@@ -1,6 +1,7 @@
 // mavis-deploy — multi-provider static site deployment
 // Supports: Netlify, Vercel, Cloudflare Pages, Railway (zip), Hostinger (zip)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { zipSync, strToU8 } from "https://esm.sh/fflate@0.8.2";
 
 const corsHeaders = {
@@ -199,7 +200,8 @@ function buildZip(files: Record<string, string>): string {
 // ─────────────────────────────────────────────────────────────
 // MAIN
 // ─────────────────────────────────────────────────────────────
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 

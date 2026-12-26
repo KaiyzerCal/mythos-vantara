@@ -4,6 +4,7 @@
 // Saves a structured capability snapshot to mavis_notes so MAVIS always
 // knows exactly what it can do. Sends a Telegram diff if anything changed.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 
@@ -187,7 +188,8 @@ Tavily: real-time web search — proactive (auto-triggered on relevant queries) 
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*" } });
   }

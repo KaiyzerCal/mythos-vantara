@@ -2,7 +2,7 @@
 // Accepts a code snippet and language, spins up an ephemeral sandbox,
 // executes the code, streams back stdout/stderr, then tears down the sandbox.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -224,6 +224,7 @@ async function getUserId(req: Request): Promise<string | null> {
 }
 
 // ── Main handler ──────────────────────────────────────────────────────────────
+const serve = operatorServe();
 serve(async (req: Request): Promise<Response> => {
   // CORS preflight
   if (req.method === "OPTIONS") {
