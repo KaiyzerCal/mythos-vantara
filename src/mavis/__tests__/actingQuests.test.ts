@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { catchUpMultiplier, actingDraft, actingTitle, firstSentence, isActingQuest, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
+import { taperMultiplier, taperNote, catchUpMultiplier, actingDraft, actingTitle, firstSentence, isActingQuest, pickGeneralSkill, planActing, topUpCount, ACTING_CATEGORY } from "../../../supabase/functions/_shared/actingQuests";
 
 const sk = (o: any) => ({ category: "Beyonder", tier: 1, proficiency: 0, unlocked: true, parent_skill_id: null, is_sovereign_trunk: false, description: "", ...o });
 const rows = [
@@ -122,5 +122,22 @@ describe("acting quests", () => {
     expect(r.drafts.map((d) => d.sequence)).toEqual(["Closer", "Spectator"]);                     // ...but Closer is at 64%, so it still goes first
     const focusFirst = planActing({ ...base, lastActedAt: acted, focus: ["Visionary"], limit: 5 });
     expect(focusFirst.drafts.map((d) => d.sequence)).toEqual(["Spectator", "Closer"]);             // focus limbs still outrank finishing
+  });
+
+  it("tapers acting-quest XP over a rolling 24 hours: 8 full, 8 at half, then a quarter, and never blocks", () => {
+    expect([0, 7].map(taperMultiplier)).toEqual([1, 1]);
+    expect([8, 15].map(taperMultiplier)).toEqual([0.5, 0.5]);
+    expect([16, 40].map(taperMultiplier)).toEqual([0.25, 0.25]);
+    expect(taperNote(7)).toBeNull();
+    expect(taperNote(8)).toContain("number 9");
+    expect(taperNote(8)).toContain("50%");
+    expect(taperNote(20)).toContain("25%");
+  });
+
+  it("a trunk acting quest can still be requested by name and trains the trunk's own sequence", () => {
+    const r = planActing({ ...base, pathways: ["Black Sun"] });
+    expect(r.drafts.map((d) => d.sequence)).toEqual(["Eclipse Agent"]);
+    expect(r.drafts[0].linked_skill_ids[0]).toBe("bs2");
+    expect(r.drafts[0].xp_reward).toBe(100);
   });
 });

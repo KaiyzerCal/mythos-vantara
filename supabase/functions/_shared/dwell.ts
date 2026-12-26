@@ -1,7 +1,8 @@
 // Pacing for the Black Sun trunk. Two rules, both so the operator has time to live in a sequence before it ends:
 //
-//   1. A quest that also trains a limb pathway gives the trunk's own sequence HALF its usual gain. (The trunk is added to
-//      every limb quest as the primary axis, and that full gain was most of why the trunk raced ahead.)
+//   1. The trunk is no longer added to limb quests. It moves only from a quest that targets it on purpose (its sequence is
+//      linked). When one such quest ALSO trains a limb, the trunk's own sequence gets half its usual gain, plus the small
+//      convergence bonus, so a dual-purpose quest shares its XP between both sides.
 //   2. A trunk sequence cannot pass 99% until it has been unlocked for MIN_DWELL_DAYS. Heavy quest days cannot skip it.
 //      Points that would push it over are not banked; limbs train at full speed the whole time.
 //

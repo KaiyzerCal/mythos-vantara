@@ -156,10 +156,30 @@ describe("monitoring regressions", () => {
     const fromChat = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: null, title: "Lobby Espionage: Social Charm Acting", description: "Retroactive Acting Quest (Dec 24): live digestion of Seer and Assassin" });
     expect(fromChat?.convergence_points ?? 0).toBe(0);
     expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(40);
-    // the same quest as an ordinary limb quest DOES feed the trunk through the convergence bonus
-    const ordinary = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: "Side", title: "Practise Closer" });
-    expect(ordinary?.convergence_points).toBe(1);
-    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(41);
+    // An ordinary quest on the limb alone ALSO leaves the trunk untouched now: a quest advances what it is about.
+    const limbOnly = await bump(db.sb, "operator", ["aseq"], 100, "Normal", { category: "Side", title: "Practise Closer" });
+    expect(limbOnly?.convergence_points ?? 0).toBe(0);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(40);
+    // Only a quest that targets the trunk on purpose (its sequence is linked) feeds it: half direct gain plus the 10% bonus.
+    const both = await bump(db.sb, "operator", ["aseq", "tseq"], 100, "Normal", { category: "Side", title: "Lead the Closer negotiation" });
+    expect(both?.convergence_points).toBe(1);
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBeGreaterThan(40);
+  });
+
+  it("a quest that targets only the trunk's own sequence gives it its full gain and no convergence", async () => {
+    const skills = [
+      { id: "trunk", name: "Black Sun", is_sovereign_trunk: true, parent_skill_id: null },
+      { id: "tseq", name: "Trunk sequence", parent_skill_id: "trunk", proficiency: 40 },
+    ].map(row => ({ tier: 1, unlocked: true, proficiency: 0, category: "Beyonder", user_id: "operator", ...row }));
+    const db = database({ skills });
+    const bump = helper("supabase/functions/mavis-actions/index.ts", "bumpLinkedSkillProficiency", {
+      ...sefirot, ...dwell, ACTING_CATEGORY: "Acting", isActingQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, DIGESTION_GATE_ENABLED: true,
+      computeProficiencyGain: () => 10,
+      logActivity: async (_sb: unknown, _uid: string, _type: string, text: string) => { db.logs.push(text); },
+    });
+    const r = await bump(db.sb, "operator", ["tseq"], 100, "Normal", { category: "Acting", title: "Act the role: Trunk sequence" });
+    expect(skills.find(s => s.id === "tseq")?.proficiency).toBe(50);
+    expect(r?.convergence_points ?? 0).toBe(0);
   });
 
   it("moves a general skill up a tier at 100% and starts the percentage again with the overflow", async () => {
