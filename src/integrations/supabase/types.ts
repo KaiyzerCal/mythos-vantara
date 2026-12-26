@@ -1156,6 +1156,8 @@ export type Database = {
       db_write_snapshots: {
         Row: {
           active: number | null
+          blks_hit: number | null
+          blks_read: number | null
           connections: number | null
           cron_failed_1h: number | null
           cron_history_rows: number | null
@@ -1165,13 +1167,17 @@ export type Database = {
           net_response_rows: number | null
           stats_reset: string | null
           taken_at: string
+          temp_bytes: number | null
           top_queries: Json | null
+          top_readers: Json | null
           top_writers: Json | null
           wal_bytes: number | null
         }
         ComputedFields: never
         Insert: {
           active?: number | null
+          blks_hit?: number | null
+          blks_read?: number | null
           connections?: number | null
           cron_failed_1h?: number | null
           cron_history_rows?: number | null
@@ -1181,12 +1187,16 @@ export type Database = {
           net_response_rows?: number | null
           stats_reset?: string | null
           taken_at?: string
+          temp_bytes?: number | null
           top_queries?: Json | null
+          top_readers?: Json | null
           top_writers?: Json | null
           wal_bytes?: number | null
         }
         Update: {
           active?: number | null
+          blks_hit?: number | null
+          blks_read?: number | null
           connections?: number | null
           cron_failed_1h?: number | null
           cron_history_rows?: number | null
@@ -1196,7 +1206,9 @@ export type Database = {
           net_response_rows?: number | null
           stats_reset?: string | null
           taken_at?: string
+          temp_bytes?: number | null
           top_queries?: Json | null
+          top_readers?: Json | null
           top_writers?: Json | null
           wal_bytes?: number | null
         }

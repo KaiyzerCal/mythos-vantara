@@ -92,6 +92,13 @@
       "when": 1797968290143,
       "tag": "0012_slow_heaviest_scheduled_jobs",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798286380255,
+      "tag": "0013_apply_snapshot_every_10_minutes",
+      "breakpoints": true
     }
   ]
 }
