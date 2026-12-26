@@ -118,7 +118,7 @@ export default function WebsiteBuilderPage() {
   // Multi-provider deployment
   type DeployProvider = "netlify" | "vercel" | "cloudflare" | "railway" | "hostinger";
   const [deployProvider, setDeployProvider] = useState<DeployProvider>(() =>
-    (localStorage.getItem("deploy_provider") as DeployProvider) ?? "netlify"
+    (localStorage.getItem("deploy_provider_v2") as DeployProvider) ?? "cloudflare"
   );
   const [deployTokens, setDeployTokens] = useState<Record<string, string>>(() => {
     try {
@@ -640,8 +640,6 @@ export default function WebsiteBuilderPage() {
       return toast.error("Enter your Netlify personal access token first");
     if (deployProvider === "vercel" && !deployTokens.vercel)
       return toast.error("Enter your Vercel personal access token first");
-    if (deployProvider === "cloudflare" && (!deployTokens.cloudflare_token || !deployTokens.cloudflare_account_id))
-      return toast.error("Enter your Cloudflare API token and Account ID first");
 
     setIsDeploying(true);
     try {
@@ -730,8 +728,11 @@ export default function WebsiteBuilderPage() {
 
       // ── Build provider-specific payload ─────────────────────
       const slug = siteTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const existingProjectId = (selectedProject as any).deploy_project_id
-        ?? selectedProject.netlify_site_id;
+      // An id saved by another host means nothing to this one.
+      const savedProvider = (selectedProject as any).deploy_provider ?? (selectedProject.netlify_site_id ? "netlify" : undefined);
+      const existingProjectId = savedProvider === deployProvider
+        ? (selectedProject as any).deploy_project_id ?? selectedProject.netlify_site_id
+        : undefined;
 
       const providerPayload: Record<string, unknown> = { provider: deployProvider, files };
       if (deployProvider === "netlify") {
@@ -742,9 +743,8 @@ export default function WebsiteBuilderPage() {
         providerPayload.token = deployTokens.vercel;
         providerPayload.project_name = `mavis-${slug}`;
       } else if (deployProvider === "cloudflare") {
-        providerPayload.token = deployTokens.cloudflare_token;
-        providerPayload.account_id = deployTokens.cloudflare_account_id;
-        providerPayload.project_name = existingProjectId ?? `mavis-${slug}`;
+        // Credentials live in the function secrets. The id suffix keeps two sites with one title apart.
+        providerPayload.project_name = existingProjectId ?? `mavis-${slug.slice(0, 40)}-${selectedProject.id?.slice(0, 6)}`;
       }
       // railway / hostinger: no credentials needed — returns base64 ZIP
 
@@ -800,7 +800,7 @@ export default function WebsiteBuilderPage() {
       await supabase.from("website_projects").update(updatePayload).eq("id", selectedProject.id);
 
       const finalUrl = liveUrl || (selectedProject as any).deploy_url || selectedProject.netlify_site_url;
-      setSelectedProject((p: any) => ({ ...p, deploy_url: liveUrl, deploy_project_id: projectId, netlify_site_id: projectId, netlify_site_url: finalUrl }));
+      setSelectedProject((p: any) => ({ ...p, deploy_provider: deployProvider, deploy_url: liveUrl, deploy_project_id: projectId, netlify_site_id: projectId, netlify_site_url: finalUrl }));
       if (finalUrl) setDeployedUrl(finalUrl);
 
       const providerLabel = { netlify: "Netlify", vercel: "Vercel", cloudflare: "Cloudflare Pages" }[deployProvider] ?? deployProvider;
@@ -1574,7 +1574,7 @@ function getElementPath(el) {
                         {(["netlify","vercel","cloudflare","railway","hostinger"] as const).map(p => (
                           <button
                             key={p}
-                            onClick={() => { setDeployProvider(p); localStorage.setItem("deploy_provider", p); }}
+                            onClick={() => { setDeployProvider(p); localStorage.setItem("deploy_provider_v2", p); }}
                             className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${deployProvider === p ? "bg-primary/20 border-primary/60 text-primary" : "border-border/40 text-muted-foreground hover:border-border"}`}
                           >
                             {p === "netlify" ? "Netlify" : p === "vercel" ? "Vercel" : p === "cloudflare" ? "Cloudflare" : p === "railway" ? "Railway" : "Hostinger"}
@@ -1616,24 +1616,9 @@ function getElementPath(el) {
 
                       {/* Cloudflare credentials */}
                       {deployProvider === "cloudflare" && (
-                        <div className="space-y-2">
-                          <Input
-                            type="password"
-                            placeholder="Cloudflare API token (Pages:Edit)"
-                            value={deployTokens.cloudflare_token ?? ""}
-                            onChange={e => saveDeployToken("cloudflare_token", e.target.value)}
-                            className="h-8 text-xs font-mono"
-                          />
-                          <Input
-                            placeholder="Cloudflare Account ID"
-                            value={deployTokens.cloudflare_account_id ?? ""}
-                            onChange={e => saveDeployToken("cloudflare_account_id", e.target.value)}
-                            className="h-8 text-xs font-mono"
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            dash.cloudflare.com → Workers & Pages → your account ID in the sidebar
-                          </p>
-                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Uses the Cloudflare secrets saved in the backend. No token needed here.
+                        </p>
                       )}
 
                       {/* Railway / Hostinger — ZIP download */}

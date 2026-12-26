@@ -1,4 +1,4 @@
-// MAVIS Code Deploy — MAVIS writes code, this deploys it to Netlify automatically.
+// MAVIS Code Deploy — MAVIS writes code, this deploys it: Cloudflare Pages by default (docs/HOSTING.md), Netlify as fallback.
 // The code → deploy loop: generate → preview → ship, no manual steps.
 //
 // Request body:
@@ -10,6 +10,8 @@
 // Requires: NETLIFY_API_TOKEN in Supabase secrets (same token used by mavis-netlify).
 
 import { operatorServe } from "../_shared/guard.ts";
+import { deployMicrosite } from "../_shared/cloudflarePages.ts";
+import { hostingProvider, manifestStore, micrositeProject, pagesDeps } from "../_shared/hosting.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -101,7 +103,8 @@ serve(async (req) => {
       });
     }
 
-    if (!NETLIFY_TOKEN) {
+    const provider = hostingProvider();
+    if (provider === "netlify" && !NETLIFY_TOKEN) {
       return new Response(
         JSON.stringify({ error: "NETLIFY_API_TOKEN not configured. Set it in Supabase edge function secrets." }),
         { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -132,22 +135,29 @@ serve(async (req) => {
       if (firstHtml) files["index.html"] = firstHtml[1];
     }
 
-    // Create site + deploy
-    const { id: siteId, url: siteUrl } = await createNetlifySite(title);
-    const deployId = await deployFiles(siteId, files);
+    let url: string, siteId: string, deployId: string;
+    if (provider === "cloudflare") {
+      // Quick deploys are microsites: one shared project, not a project each.
+      const project = micrositeProject();
+      const site = await deployMicrosite(pagesDeps(), manifestStore(project), project, title, files, `v${Date.now()}`);
+      ({ url, project: siteId, deploymentId: deployId } = site);
+    } else {
+      const site = await createNetlifySite(title);
+      [url, siteId] = [site.url, site.id];
+      deployId = await deployFiles(siteId, files);
+    }
 
     // Log deploy to DB
     await sb.from("website_projects").insert({
       user_id: user.id,
       project_name: title,
       status: "published",
-      netlify_site_url: siteUrl,
-      netlify_site_id: siteId,
+      ...(provider === "netlify" ? { netlify_site_url: url, netlify_site_id: siteId } : { preview_url: url }),
       pages_count: Object.keys(files).length,
     }).then(undefined, () => {/* non-fatal */});
 
     return new Response(
-      JSON.stringify({ url: siteUrl, site_id: siteId, deploy_id: deployId, provider: "netlify", files: Object.keys(files) }),
+      JSON.stringify({ url, site_id: siteId, deploy_id: deployId, provider, files: Object.keys(files) }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (e: any) {

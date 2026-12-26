@@ -2,6 +2,8 @@
 // Supports: Netlify, Vercel, Cloudflare Pages, Railway (zip), Hostinger (zip)
 
 import { operatorServe } from "../_shared/guard.ts";
+import { deploySite } from "../_shared/cloudflarePages.ts";
+import { hostingProvider, pagesDeps } from "../_shared/hosting.ts";
 import { zipSync, strToU8 } from "https://esm.sh/fflate@0.8.2";
 
 const corsHeaders = {
@@ -19,15 +21,6 @@ function json(data: unknown, status = 200) {
 async function sha1hex(content: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(content));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-async function sha256hex(content: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-function toBase64(str: string): string {
-  return btoa(unescape(encodeURIComponent(str)));
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -138,51 +131,6 @@ async function deployVercel(
 }
 
 // ─────────────────────────────────────────────────────────────
-// CLOUDFLARE PAGES
-// ─────────────────────────────────────────────────────────────
-async function deployCloudflare(
-  files: Record<string, string>,
-  token: string,
-  accountId: string,
-  projectName: string,
-): Promise<object> {
-  const base = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects`;
-
-  // Create project if it doesn't exist (ignore error if already exists)
-  await fetch(base, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ name: projectName, production_branch: "main" }),
-  });
-
-  // Build multipart form — CF Pages direct upload: files keyed by SHA-256 hash
-  const form = new FormData();
-  const manifest: Record<string, string> = {};
-
-  for (const [name, content] of Object.entries(files)) {
-    const hash = await sha256hex(content);
-    const path = name.startsWith("/") ? name : `/${name}`;
-    manifest[path] = hash;
-    form.append(hash, new Blob([content], { type: "text/html" }), name);
-  }
-  form.append("manifest", JSON.stringify(manifest));
-
-  const depR = await fetch(`${base}/${projectName}/deployments`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: form,
-  });
-  if (!depR.ok) throw new Error(`Cloudflare deploy failed: ${(await depR.text()).slice(0, 300)}`);
-  const dep = await depR.json();
-
-  const deployUrl = dep.result?.url
-    ? `https://${dep.result.url}`
-    : `https://${projectName}.pages.dev`;
-
-  return { success: true, deploy_url: deployUrl, project_id: projectName, deploy_id: dep.result?.id, provider: "cloudflare" };
-}
-
-// ─────────────────────────────────────────────────────────────
 // ZIP (Railway / Hostinger — download-based deploy)
 // ─────────────────────────────────────────────────────────────
 function buildZip(files: Record<string, string>): string {
@@ -209,9 +157,9 @@ serve(async (req) => {
   try { body = await req.json(); }
   catch { return json({ error: "Invalid JSON" }, 400); }
 
-  const { provider, files, token, site_id, site_name, project_name, account_id } = body as Record<string, string>;
+  const { files, token, site_id, site_name, project_name } = body as Record<string, string>;
+  const provider = (body.provider as string) || hostingProvider();
 
-  if (!provider) return json({ error: "provider is required" }, 400);
   if (!files || Object.keys(files).length === 0) return json({ error: "files is required" }, 400);
 
   const fileMap = files as unknown as Record<string, string>;
@@ -226,9 +174,10 @@ serve(async (req) => {
         if (!token) return json({ error: "token is required for Vercel" }, 400);
         return json(await deployVercel(fileMap, token, project_name ?? site_name ?? `mavis-site`));
 
-      case "cloudflare":
-        if (!token || !account_id) return json({ error: "token and account_id required for Cloudflare" }, 400);
-        return json(await deployCloudflare(fileMap, token, account_id, project_name ?? `mavis-site`));
+      case "cloudflare": {
+        const site = await deploySite(pagesDeps(), project_name || site_name || "mavis-site", fileMap);
+        return json({ success: true, deploy_url: site.url, project_id: site.project, deploy_id: site.deploymentId, provider: "cloudflare" });
+      }
 
       case "railway":
       case "hostinger":
