@@ -66,7 +66,8 @@ serve(async (req) => {
       );
     }
 
-    const records: HealthMetric[] = metrics;
+    // No sleep score is stored: scale hours slept against 8.
+    const records: HealthMetric[] = metrics.map((m) => ({ ...m, sleep_score: m.sleep_duration_minutes == null ? null : Math.min(100, Math.round(m.sleep_duration_minutes / 4.8)) }));
     const today = records[0]; // Most recent
 
     // Compute 7-day averages
