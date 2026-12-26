@@ -3,6 +3,8 @@
 // Migrated from Rork GameState → Lovable/Supabase-compatible
 // ============================================================
 
+import { weightedXp } from "../../supabase/functions/_shared/progression";
+
 export type Rank = "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "Sovereign";
 
 export type QuestType = "main" | "side" | "daily" | "epic";
@@ -308,3 +310,7 @@ export const getRankForLevel = (level: number): Rank => {
 
 export const calculateXPForLevel = (level: number): number =>
   Math.floor(200 * Math.pow(level, 1.45));
+
+/** What a quest will actually pay: the stated reward held to its difficulty's ceiling. */
+export const questPayout = (q: { xp_reward: number; difficulty?: string | null }): number =>
+  weightedXp(q.xp_reward, q.difficulty || "Normal");

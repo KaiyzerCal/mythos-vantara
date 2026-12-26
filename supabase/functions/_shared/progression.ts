@@ -2,7 +2,7 @@
 // The numbers here are starting values, meant to be tuned after a few weeks of real use.
 
 /** Highest XP a single quest may pay, by difficulty. Stops one quest from carrying an inflated xp_reward; there is no per-day cap. */
-export const XP_CEILING: Record<string, number> = { Easy: 60, Normal: 120, Hard: 250, Extreme: 500, Impossible: 1000 };
+export const XP_CEILING: Record<string, number> = { Easy: 60, Normal: 120, Hard: 250, Extreme: 500, Elite: 750, Impossible: 1000, Legendary: 2500 };
 
 /**
  * Effective XP for a completed quest: the stated reward, held to the difficulty ceiling, scaled down when a multi-step
@@ -13,7 +13,8 @@ export function weightedXp(
   criteriaDone?: unknown, criteriaTotal?: unknown,
 ): number {
   const base = Math.max(0, Math.round(Number(xpReward) || 0));
-  const ceiling = XP_CEILING[difficulty] ?? XP_CEILING.Normal;
+  const level = String(difficulty || "").toLowerCase();
+  const ceiling = Object.entries(XP_CEILING).find(([name]) => name.toLowerCase() === level)?.[1] ?? XP_CEILING.Normal;
   const cur = Number(progressCurrent ?? 0);
   const tgt = Number(progressTarget ?? 1);
   const progressFraction = tgt > 1 && cur > 0 && cur < tgt ? Math.max(0.5, cur / tgt) : 1;

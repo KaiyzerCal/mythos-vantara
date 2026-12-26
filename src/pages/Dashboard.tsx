@@ -1,3 +1,4 @@
+import { questPayout } from "@/types/rpg";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
@@ -664,7 +665,7 @@ export default function Dashboard() {
               <div key={q.id} className="flex items-center gap-2 p-2 rounded bg-muted/20 border border-border/50">
                 <QuestTypeBadge type={q.type} />
                 <span className="text-xs font-body flex-1 truncate">{q.title}</span>
-                <span className="text-xs font-mono text-primary shrink-0">+{q.xp_reward} XP</span>
+                <span className="text-xs font-mono text-primary shrink-0">+{questPayout(q)} XP</span>
               </div>
             ))}
             {activeQuests.length === 0 && (

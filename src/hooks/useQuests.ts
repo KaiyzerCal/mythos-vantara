@@ -1,3 +1,4 @@
+import { questPayout } from "@/types/rpg";
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -132,7 +133,13 @@ export function useQuests() {
 
   const updateQuest = useCallback(async (id: string, input: UpdateQuestInput) => {
     setQuests((qs) => qs.map((q) => (q.id === id ? { ...q, ...input } : q)));
-    await (supabase as any).from("quests").update({ ...input, updated_at: new Date().toISOString() }).eq("id", id);
+    // Marking a quest completed here must pay XP like the complete button does.
+    const { status, ...rest } = input;
+    const completing = status === "completed";
+    await (supabase as any).from("quests").update({ ...(completing ? rest : input), updated_at: new Date().toISOString() }).eq("id", id);
+    if (completing) {
+      await supabase.functions.invoke("mavis-actions", { body: { actions: [{ type: "complete_quest", params: { quest_id: id } }] } });
+    }
     // Only a title/description change invalidates the embedding — progress,
     // status, and reward-amount edits don't touch what got embedded.
     if (user && (input.title !== undefined || input.description !== undefined)) {
@@ -206,7 +213,7 @@ export function useQuests() {
     active: quests.filter((q) => q.status === "active").length,
     completed: quests.filter((q) => q.status === "completed").length,
     epic: quests.filter((q) => q.type === "epic").length,
-    xpEarned: quests.filter((q) => q.status === "completed").reduce((s, q) => s + q.xp_reward, 0),
+    xpEarned: quests.filter((q) => q.status === "completed").reduce((s, q) => s + questPayout(q), 0),
   };
 
   return { quests, loading, stats, createQuest, updateQuest, completeQuest, failQuest, deleteQuest, refetch: fetch };
