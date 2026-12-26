@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weightedXp, ascensionRitualQuest } from "../../../supabase/functions/_shared/progression";
+import { weightedXp, ascensionRitualQuest, healthXp } from "../../../supabase/functions/_shared/progression";
 import { isAscensionRitual } from "../../../supabase/functions/_shared/sefirot";
 
 describe("weightedXp", () => {
@@ -81,5 +81,11 @@ describe("ceilings for the top tiers", () => {
   it("pays Elite and legendary quests above the Normal ceiling", () => {
     expect(weightedXp(2500, "Elite")).toBe(750);
     expect(weightedXp(5000, "legendary")).toBe(2500);
+  });
+});
+
+describe("healthXp", () => {
+  it("pays more for a full night", () => {
+    expect([healthXp(null), healthXp(360), healthXp(450)]).toEqual([10, 20, 40]);
   });
 });

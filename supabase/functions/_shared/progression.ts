@@ -94,3 +94,11 @@ export function abilityDividends(linked: AbilityLinkRow[], parentsById: Map<stri
   }
   return out;
 }
+
+/** XP for a day's health entry: a little for logging it, more for a full night. Paid once per date. */
+export function healthXp(sleepMinutes: unknown): number {
+  const mins = Number(sleepMinutes) || 0;
+  if (mins >= 7 * 60) return 40;
+  if (mins >= 6 * 60) return 20;
+  return 10;
+}

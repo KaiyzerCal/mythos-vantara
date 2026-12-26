@@ -119,6 +119,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/mavis/voiceReadTools.ts",
       "src/pages/FeaturePages.tsx",
       "src/pages/GoalsPage.tsx",
+      "src/pages/HealthPage.tsx",
       "src/pages/Inbox.tsx",
       "src/pages/MavisChat.tsx"
     ],
