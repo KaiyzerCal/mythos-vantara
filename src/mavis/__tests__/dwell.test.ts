@@ -14,9 +14,9 @@ describe("trunk pacing", () => {
   it("holds a sequence at 99% until it is old enough, then lets it finish", () => {
     const unlocked = "2026-12-22T00:00:00Z";
     const day3 = new Date(unlocked).getTime() + 3 * DAY;
-    const day7 = new Date(unlocked).getTime() + MIN_DWELL_DAYS * DAY;
-    expect(holdAtNinetyNine(100, unlocked, day3)).toEqual({ value: 99, heldUntil: "2026-12-29" });
-    expect(holdAtNinetyNine(100, unlocked, day7)).toEqual({ value: 100, heldUntil: null });
+    const dayN = new Date(unlocked).getTime() + MIN_DWELL_DAYS * DAY;
+    expect(holdAtNinetyNine(100, unlocked, day3)).toEqual({ value: 99, heldUntil: "2027-01-01" });
+    expect(holdAtNinetyNine(100, unlocked, dayN)).toEqual({ value: 100, heldUntil: null });
     expect(holdAtNinetyNine(80, unlocked, day3)).toEqual({ value: 80, heldUntil: null });  // below 100: untouched
   });
 
