@@ -866,7 +866,7 @@ async function handleStatus(userId: string, operatorName: string): Promise<strin
     supabase.from("quests").select("title,status").eq("user_id", userId).eq("status", "active").limit(5),
   ]);
 
-  const goalLines  = goals.data?.map((g: any) => `• ${g.objective.slice(0, 60)} — ${g.progress_pct || 0}%`).join("\n") || "_No active goals_";
+  const goalLines  = goals.data?.map((g: any) => `• ${g.objective.slice(0, 60)}`).join("\n") || "_No active goals_";
   const questLines = quests.data?.map((q: any) => `• ${q.title}`).join("\n") || "_No active quests_";
 
   return `📊 *MAVIS Status — ${operatorName}*

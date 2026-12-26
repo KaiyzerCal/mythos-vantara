@@ -1213,8 +1213,7 @@ async function handleTool(
         return {
           profile: profile
             ? {
-                name: profile.full_name ?? "Operator",
-                email: profile.email ?? null,
+                name: profile.display_name ?? profile.inscribed_name ?? "Operator",
               }
             : { name: "Operator", email: null },
           active_quests: quests,

@@ -133,7 +133,7 @@ serve(async (req) => {
       parts.push(
         `## ACTIVE GOALS (${goals.length})\n` +
         goals.map((g: any) =>
-          `- **${g.objective}**${g.target_date ? ` (target: ${g.target_date})` : ""}${g.context ? `\n  ${g.context.slice(0, 120)}` : ""}`
+          `- **${g.objective}**${g.context ? `\n  ${g.context.slice(0, 120)}` : ""}`
         ).join("\n")
       );
     }
@@ -142,7 +142,7 @@ serve(async (req) => {
       parts.push(
         `## ACTIVE QUESTS (${quests.length})\n` +
         quests.map((q: any) =>
-          `- ${q.title} [${q.type}]${q.deadline ? ` — due ${q.deadline}` : ""}${q.progress_pct != null ? ` — ${q.progress_pct}%` : ""}`
+          `- ${q.title} [${q.type}]${q.deadline ? ` — due ${q.deadline}` : ""}${q.progress_target ? ` — ${q.progress_current ?? 0}/${q.progress_target}` : ""}`
         ).join("\n")
       );
     }

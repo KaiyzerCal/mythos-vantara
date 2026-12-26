@@ -90,7 +90,6 @@ serve(async (req) => {
     // Build synthesis context
     const context = [
       profile?.display_name ? `User name: ${profile.display_name}` : "",
-      profile?.title        ? `Title/role: ${profile.title}` : "",
       goals.length > 0 ? `Active goals:\n${goals.map((g: any) => `- ${g.objective}: ${g.context?.slice(0, 100) ?? ""}`).join("\n")}` : "",
       quests.length > 0 ? `Completed quests (what they pursue): ${quests.map((q: any) => q.title).join(", ")}` : "",
       memories.length > 0 ? `MAVIS auto-memories:\n${memories.map((m: any) => `- [${m.memory_type}] ${m.title}: ${m.content?.slice(0, 100) ?? ""}`).join("\n")}` : "",
