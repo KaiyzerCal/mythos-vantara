@@ -148,10 +148,10 @@ ${Object.entries(byType)
   .join("\n")}
 
 STANDING ORDERS:
-${sos.map(s => `  ${s.name}: ${s.usage_count} runs, ${s.success_count} succeeded, active=${s.is_active}, last=${s.last_used_at?.split("T")[0] ?? "never"}`).join("\n")}
+${sos.map(s => `  ${s.name}: ${s.usage_count} runs, ${s.success_count} succeeded, status=${s.status}, last=${s.last_used_at?.split("T")[0] ?? "never"}`).join("\n")}
 
 GOALS (last 30 days):
-${goals.map(g => `  [${g.status}] ${g.title} — ${g.progress ?? 0}% complete`).join("\n")}
+${goals.map(g => `  [${g.status}] ${g.title}`).join("\n")}
 
 REVENUE:
   Last 30 days: $${revTotal.toFixed(2)}
