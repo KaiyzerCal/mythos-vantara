@@ -44,6 +44,7 @@ import type { ExecutionResult, ParsedAction } from "@/mavis/types";
 import { useGestureActions } from "@/hooks/useGestureActions";
 // Trigger skill self-registration
 import "@/mavis/skills/_loader";
+import { pageOutcomes } from "@/mavis/pageOutcomes";
 
 const MAVIS_MODES = [
   { id: "PRIME",      label: "PRIME",      icon: Crown,    color: "text-primary",      desc: "GPT-4o-mini · General purpose" },
@@ -1188,7 +1189,7 @@ export default function MavisChat() {
           const agentMsg = {
             id: `a-${Date.now()}`,
             role: "assistant" as const,
-            content: agentText,
+            content: [agentText, ...pageOutcomes(agentResult.executionResults ?? [])].join("\n\n"),
             mode: chatMode,
             timestamp: new Date(),
             imageUrl: agentResult.imageUrl ?? (agentResult.fnData as any)?.imageUrl ?? null,
@@ -1197,7 +1198,7 @@ export default function MavisChat() {
           };
           setChatMessages((prev) => prev.filter((m) => m.id !== streamingId).concat(agentMsg));
           if (agentResult.conversationId) setConversationId(agentResult.conversationId);
-          if (convoId) persistMessage({ role: "assistant", content: agentText, mode: chatMode }, convoId);
+          if (convoId) persistMessage({ role: "assistant", content: agentMsg.content, mode: chatMode }, convoId);
           speakText(agentText);
           goToActionResult(routeForActions(agentExecConfirmed.map((r) => r.action.type)));
         } catch (agentErr: any) {
@@ -1496,7 +1497,7 @@ export default function MavisChat() {
       const somethingRanUnknown = succeededTypes.length === 0 &&
         (!!(fnData as any)?.actionsRan || agentWrites.length > 0 || Number((fnData as any)?.actionsQueued) > 0);
       const claimNote = somethingRanUnknown ? null : unbackedSaveClaim(cleanText, succeededTypes);
-      const displayText = claimNote ? `${cleanText}\n\n${claimNote}` : cleanText;
+      const displayText = [cleanText, claimNote, ...pageOutcomes(executionResults)].filter(Boolean).join("\n\n");
       const agentSources: Array<{ title: string; url: string }> = (fnData as any)?.sources ?? [];
       const agentIterations: number | null = (fnData as any)?.iterations ?? null;
       const imageMediaId: string | null = (fnData as any)?.imageMediaId ?? null;

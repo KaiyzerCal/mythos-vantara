@@ -809,6 +809,8 @@ VIDEO EDITOR (if the operator has uploaded footage):
 :::ACTION{"type":"generate_clips","params":{"project_id":"...","formats":["shorts","reels"],"count_per_format":3}}:::
 :::ACTION{"type":"render_clip","params":{"clip_id":"...","aspect_ratio":"9:16","add_captions":true}}:::
 WEBSITE BUILDER:
+Single page put online now (only when the operator asks to publish, deploy or put a page online). Say you are publishing it; the live address appears under your reply, so never make one up:
+:::ACTION{"type":"deploy_page","params":{"title":"Short page name","brief":"Everything the page should say and how it should look, with the operator's real details"}}:::
 :::ACTION{"type":"create_website","params":{"client_name":"...","business_name":"...","business_type":"local_business|saas|agency|ecommerce","description":"...","target_audience":"...","style":"modern|corporate|minimal","color_scheme":"blue|green|purple"}}:::
 :::ACTION{"type":"publish_webpage","params":{"project_id":"...","page_type":"about|services|contact","title":"...","content_brief":"..."}}:::
 :::ACTION{"type":"create_widget","params":{"widget_type":"chat|lead_capture|faq","business_name":"...","primary_color":"#hex"}}:::

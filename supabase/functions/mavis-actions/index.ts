@@ -16,6 +16,9 @@ import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends } from "../_shared/progression.ts";
 import { operatorServe } from "../_shared/guard.ts";
+import { deployMicrosite } from "../_shared/cloudflarePages.ts";
+import { manifestStore, micrositeProject, pagesDeps } from "../_shared/hosting.ts";
+import { extractHtml, PAGE_PROMPT } from "../_shared/deployPage.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { buildTsQuery, extractTerms } from "../_shared/entrySearch.ts";
@@ -2119,6 +2122,30 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       });
       if (!wbRes.ok) throw new Error(`mavis-web-builder error: ${wbRes.status}`);
       return await wbRes.json();
+    }
+
+    // One page, written from a brief (or passed as html) and put online. See docs/HOSTING.md.
+    case "deploy_page": {
+      const title = String(p.title || "").trim() || "MAVIS page";
+      const brief = String(p.brief || p.description || "").trim();
+      let html = typeof p.html === "string" ? p.html : "";
+      if (!html) {
+        if (!brief) throw new Error("deploy_page needs a brief describing the page");
+        const keys = {
+          openai: Deno.env.get("OPENAI_API") ?? Deno.env.get("OPENAI_API_KEY") ?? "", claude: Deno.env.get("ANTHROPIC_API_KEY") ?? "",
+          grok: Deno.env.get("GROK_API_KEY") ?? Deno.env.get("XAI_API_KEY") ?? "", gemini: Deno.env.get("GEMINI_API_KEY") ?? "",
+          groq: Deno.env.get("GROQ_API_KEY") ?? "",
+        };
+        html = (await callWithFallback("gemini", [{ role: "user", content: `Title: ${title}\nBrief: ${brief}` }], PAGE_PROMPT, keys)).content;
+      }
+      const project = micrositeProject();
+      const site = await deployMicrosite(pagesDeps(), manifestStore(project), project, title, { "index.html": extractHtml(html) }, `v${Date.now()}`);
+      // No deploy_project_id: the shared project must never be reused by the Website Builder as this site's own.
+      const { error: logError } = await sb.from("website_projects").insert({
+        user_id: userId, project_name: title, status: "published", preview_url: site.url, deploy_url: site.url, pages_count: 1,
+      });
+      if (logError) console.warn("[deploy_page] could not log the page:", logError.message);
+      return { url: site.url, note: `Published: ${site.url}` };
     }
 
     case "publish_webpage": {

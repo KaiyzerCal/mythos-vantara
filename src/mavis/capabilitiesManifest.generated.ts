@@ -115,6 +115,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/components/NeglectedSkillsPanel.tsx",
       "src/hooks/useDigestingStatus.ts",
       "src/hooks/useQuests.ts",
+      "src/mavis/skills/code-deploy/index.ts",
       "src/mavis/useMavisActionHandlers.ts",
       "src/mavis/voiceReadTools.ts",
       "src/pages/FeaturePages.tsx",
@@ -805,10 +806,8 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "name": "mavis-code-deploy",
     "category": "Dev & Code",
     "purpose": "Handles deployment pipelines",
-    "status": "ACTIVE",
-    "calledFromFrontend": [
-      "src/mavis/skills/code-deploy/index.ts"
-    ],
+    "status": "ORPHANED",
+    "calledFromFrontend": [],
     "calledFromBackend": [],
     "isCronTarget": false,
     "requiresJwt": true,
