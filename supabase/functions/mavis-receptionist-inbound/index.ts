@@ -439,12 +439,10 @@ serve(async (req) => {
         .insert({
           business_id: phoneRow.business_id,
           user_id: phoneRow.user_id,
-          vapi_call_id: vapiCallId,
           caller_number: call?.customer?.number ?? "",
           duration_seconds: duration,
-          status: "completed",
           transcript,
-          recording_url: recordingUrl,
+          metadata: { vapi_call_id: vapiCallId, status: "completed", recording_url: recordingUrl },
         })
         .select("id")
         .single();
@@ -473,7 +471,6 @@ serve(async (req) => {
                 },
                 body: new URLSearchParams({ To: callerNum, From: TWILIO_FROM, Body: smsBody }),
               });
-              await sb().from("receptionist_calls").update({ follow_up_sent: true }).eq("id", callRow.id);
             } catch { /* non-fatal */ }
           }
         }

@@ -3,6 +3,7 @@
 // Runs daily at 7am. Returns opportunities the operator hasn't noticed.
 // verify_jwt = false
 
+import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -47,7 +48,7 @@ async function scanOpportunities(userId: string): Promise<number> {
     sb().from("mavis_memory").select("content,importance_score").eq("user_id", userId).order("importance_score", { ascending: false }).limit(25),
     sb().from("mavis_entities").select("name,entity_type,description,mention_count").eq("user_id", userId).order("mention_count", { ascending: false }).limit(20),
     sb().from("mavis_behavioral_patterns").select("pattern_data").eq("user_id", userId).eq("pattern_type","interaction_analysis").maybeSingle(),
-    sb().from("health_metrics").select("metric_type,value,recorded_at").eq("user_id", userId).order("recorded_at", { ascending: false }).limit(15),
+    sb().from("health_metrics").select(HEALTH_COLUMNS).eq("user_id", userId).order("date", { ascending: false }).limit(5),
     sb().from("mavis_revenue").select("amount,source,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
   ]);
 
@@ -59,7 +60,7 @@ async function scanOpportunities(userId: string): Promise<number> {
   const memories = memoriesRes.data ?? [];
   const entities = entitiesRes.data ?? [];
   const behavior = (behaviorRes.data as any)?.pattern_data ?? {};
-  const health = healthRes.data ?? [];
+  const health = healthReadings(healthRes.data);
   const finance = financeRes.data ?? [];
 
   const peakHours = behavior.peak_hours ?? [];
@@ -143,7 +144,7 @@ Be SPECIFIC. Not "improve your habits" but "Your coding skill is at 85% proficie
       .from("mavis_world_model")
       .select("opportunities")
       .eq("user_id", userId)
-      .order("updated_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .maybeSingle();
 
     const existingOppTitles: string[] = (
@@ -212,12 +213,7 @@ Return ONLY valid JSON array, no commentary.`;
       .slice(0, 3);
 
     // ── Telegram delivery ────────────────────────────────────────────────────
-    const { data: profile } = await sb()
-      .from("profiles")
-      .select("telegram_chat_id")
-      .eq("id", userId)
-      .maybeSingle();
-    const chatId = (profile as any)?.telegram_chat_id;
+    const chatId = Deno.env.get("TELEGRAM_OPERATOR_CHAT_ID");
 
     const oppLines = top3
       .map((o, i) => {

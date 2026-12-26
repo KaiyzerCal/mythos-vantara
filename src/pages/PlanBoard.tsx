@@ -165,7 +165,7 @@ export default function PlanBoard() {
       if (plan) {
         const newCount = Math.min((plan.completed_steps ?? 0) + 1, plan.total_steps);
         await supabase.from("mavis_plans")
-          .update({ completed_steps: newCount, status: newCount >= plan.total_steps ? "completed" : "active" })
+          .update({ done_steps: newCount, status: newCount >= plan.total_steps ? "completed" : "active" })
           .eq("id", step.plan_id);
       }
       toast.success("Step completed");

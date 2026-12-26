@@ -370,7 +370,6 @@ async function execCreateTask(
     .from("mavis_tasks")
     .insert({
       user_id: userId,
-      title,
       description: `${title}${description ? " — " + description : ""}`,
       payload: { title, priority, description: description ?? "" },
       type,
@@ -443,14 +442,14 @@ async function execCompleteQuest(userId: string, questId: string): Promise<strin
 }
 
 async function execListTasks(userId: string, status?: string, limit = 20): Promise<string> {
-  let q = sb().from("tasks").select("id,title,status,priority,due_date,tags").eq("user_id", userId);
+  let q = sb().from("tasks").select("id,title,status,recurrence,description").eq("user_id", userId);
   if (status) q = q.eq("status", status);
   q = q.order("created_at", { ascending: false }).limit(limit);
   const { data, error } = await q;
   if (error) return `Failed: ${error.message}`;
   if (!data?.length) return "No tasks found.";
   return data.map((t: any) =>
-    `• [${t.status}] ${t.title}${t.priority ? ` (${t.priority})` : ""}${t.due_date ? ` — due ${t.due_date.slice(0,10)}` : ""}`
+    `• [${t.status}] ${t.title}${t.recurrence ? ` (${t.recurrence})` : ""}`
   ).join("\n");
 }
 

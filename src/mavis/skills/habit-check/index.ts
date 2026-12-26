@@ -10,7 +10,7 @@ const handler: SkillHandler = async (ctx, _input) => {
 
     const { data: dailyTasks } = await supabase
       .from("tasks")
-      .select("id, title, streak, current_streak")
+      .select("id, title, streak")
       .eq("user_id", uid)
       .eq("recurrence", "daily")
       .eq("status", "active");
@@ -36,12 +36,12 @@ const handler: SkillHandler = async (ctx, _input) => {
 
     if (done.length > 0) {
       lines.push("DONE:");
-      done.forEach((t: any) => lines.push(`  ✓ ${t.title} | streak: ${t.current_streak ?? t.streak ?? 0}d`));
+      done.forEach((t: any) => lines.push(`  ✓ ${t.title} | streak: ${t.streak ?? 0}d`));
     }
 
     if (pending.length > 0) {
       lines.push(`\nPENDING (${pending.length}):`);
-      pending.forEach((t: any) => lines.push(`  ○ ${t.title} | streak: ${t.current_streak ?? t.streak ?? 0}d`));
+      pending.forEach((t: any) => lines.push(`  ○ ${t.title} | streak: ${t.streak ?? 0}d`));
     }
 
     if (rate === 100) lines.push("\nPERFECT DAY — all habits complete.");

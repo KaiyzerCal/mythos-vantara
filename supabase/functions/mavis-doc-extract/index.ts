@@ -353,18 +353,6 @@ serve(async (req) => {
     }
   }
 
-  // Update vault_media if vault_entry_id provided
-  if (vaultEntryId) {
-    const { error: updateErr } = await adminSb
-      .from("vault_media")
-      .update({ extracted_at: new Date().toISOString() })
-      .eq("id", vaultEntryId);
-
-    if (updateErr) {
-      console.error("[mavis-doc-extract] vault_media update error:", updateErr);
-    }
-  }
-
   return json({
     ok: true,
     chunks_created: noteIds.length,

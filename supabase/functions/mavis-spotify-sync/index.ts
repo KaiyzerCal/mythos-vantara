@@ -1,5 +1,5 @@
 // MAVIS Spotify Sync
-// Syncs recently played Spotify tracks → health_metrics for mood/energy correlation.
+// Syncs recently played Spotify tracks → reports how many tracks were played recently.
 
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -86,57 +86,8 @@ serve(async (req) => {
     const spotifyData = await spotifyRes.json();
     const items: any[] = spotifyData.items ?? [];
 
-    // Upsert each track into health_metrics
-    for (const item of items) {
-      const track = item.track;
-      const playedAt = item.played_at;
-      const dateStr = playedAt.slice(0, 10);
-
-      await adminSb
-        .from("health_metrics")
-        .upsert(
-          {
-            user_id: uid,
-            metric_date: dateStr,
-            metric_type: `spotify_play`,
-            value: track.duration_ms / 60000,
-            unit: "minutes",
-            source: "spotify",
-            raw_data: {
-              track_name: track.name,
-              artist: track.artists.map((a: any) => a.name).join(", "),
-              album: track.album?.name,
-              played_at: playedAt,
-              track_id: track.id,
-              external_url: track.external_urls?.spotify,
-            },
-          },
-          { onConflict: "user_id,metric_date,metric_type,source" },
-        )
-        // Postgrest query builders are thenable but don't implement .catch() —
-        // calling it directly threw synchronously on every track, aborting the
-        // whole sync loop before it ever reached the fallback below.
-        .then(() => {}, () => {
-          // If unique conflict, try insert into mavis_notes
-          adminSb
-            .from("mavis_notes")
-            .insert({
-              user_id: uid,
-              title: `[Spotify] ${track.name} — ${track.artists[0]?.name}`,
-              content: `Played at ${new Date(playedAt).toLocaleString()}. Album: ${track.album?.name}. Duration: ${Math.round(track.duration_ms / 60000)}min.`,
-              tags: ["spotify", "music", "health"],
-              properties: {
-                source: "spotify",
-                track_id: track.id,
-                played_at: playedAt,
-                artist: track.artists[0]?.name,
-              },
-            })
-            .then(() => {}, () => {});
-        });
-    }
-
-    return new Response(JSON.stringify({ synced: items.length }), {
+    // Nothing is stored: no table holds plays, and health_metrics is one row per day.
+    return new Response(JSON.stringify({ synced: 0, recent: items.length }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err: any) {

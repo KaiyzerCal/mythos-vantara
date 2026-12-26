@@ -85,20 +85,20 @@ serve(async (req) => {
     // Gather data in parallel
     const [tasksRes, soRes, goalsRes, revenueRes] = await Promise.all([
       sb.from("mavis_tasks")
-        .select("type, status, error, created_at, completed_at")
+        .select("type, status, error:result, created_at, completed_at")
         .eq("user_id", userId)
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(200),
 
       sb.from("standing_order_templates")
-        .select("name, slug, usage_count, success_count, last_used_at, is_active")
+        .select("name, slug, usage_count, success_count, last_used_at, status")
         .eq("user_id", userId)
         .order("usage_count", { ascending: false })
         .limit(20),
 
       sb.from("mavis_goals")
-        .select("title, status, progress, updated_at")
+        .select("title:objective, status, updated_at")
         .eq("user_id", userId)
         .in("status", ["active", "completed", "abandoned"])
         .gte("updated_at", since30)

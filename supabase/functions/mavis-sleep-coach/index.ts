@@ -53,10 +53,10 @@ serve(async (req) => {
     const { data: metrics, error: metricsError } = await supabase
       .from("health_metrics")
       .select(
-        "sleep_score, readiness_score, hrv_avg, resting_hr, sleep_duration_minutes, deep_sleep_minutes, rem_sleep_minutes, recorded_at"
+        "readiness_score, hrv_avg, resting_hr, sleep_duration_minutes, deep_sleep_minutes, rem_sleep_minutes, recorded_at:date"
       )
       .eq("user_id", uid)
-      .order("recorded_at", { ascending: false })
+      .order("date", { ascending: false })
       .limit(7);
 
     if (metricsError || !metrics || metrics.length === 0) {

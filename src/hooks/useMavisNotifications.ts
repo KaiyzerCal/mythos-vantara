@@ -106,29 +106,7 @@ export function useMavisNotifications() {
           });
         }
 
-        // --- Priority 2: Quests due within 4 hours AND active streak > 5 ---
-        const { data: urgentWithStreak } = await supabase
-          .from("quests")
-          .select("id, title, deadline, streak_count")
-          .eq("user_id", userId)
-          .eq("status", "active")
-          .not("deadline", "is", null)
-          .gte("deadline", now)
-          .lte("deadline", in4h)
-          .gt("streak_count", 5);
-
-        for (const q of urgentWithStreak ?? []) {
-          queue.push({
-            priority: 2,
-            type: "deadline",
-            title: "🔥 Streak at Risk",
-            body: `${q.title} — due in under 4 h and your ${q.streak_count}-day streak is on the line`,
-          });
-        }
-
         // --- Priority 3: Quests due within 24 hours ---
-        // Exclude those already captured by priority 2
-        const urgentIds = new Set((urgentWithStreak ?? []).map((q: any) => q.id));
         const { data: dueSoon } = await supabase
           .from("quests")
           .select("id, title, deadline")
@@ -139,7 +117,6 @@ export function useMavisNotifications() {
           .lte("deadline", in24h);
 
         for (const q of dueSoon ?? []) {
-          if (urgentIds.has(q.id)) continue;
           queue.push({
             priority: 3,
             type: "deadline",
@@ -170,22 +147,22 @@ export function useMavisNotifications() {
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
         const { data: habitQuests } = await supabase
-          .from("quests")
-          .select("id, title, streak_count, last_completed_at")
+          .from("tasks")
+          .select("id, title, streak, last_completed")
           .eq("user_id", userId)
           .eq("status", "active")
-          .eq("quest_type", "habit")
-          .gt("streak_count", 3);
+          .eq("recurrence", "daily")
+          .gt("streak", 3);
 
         for (const q of habitQuests ?? []) {
-          const lastDone = q.last_completed_at ? new Date(q.last_completed_at) : null;
+          const lastDone = q.last_completed ? new Date(q.last_completed) : null;
           const completedToday = lastDone && lastDone >= todayStart;
           if (!completedToday) {
             queue.push({
               priority: 5,
               type: "streak_risk",
               title: "🌀 Streak at Risk",
-              body: `Complete "${q.title}" today to keep your ${q.streak_count}-day streak alive`,
+              body: `Complete "${q.title}" today to keep your ${q.streak}-day streak alive`,
             });
           }
         }

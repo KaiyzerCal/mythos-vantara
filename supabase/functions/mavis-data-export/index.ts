@@ -53,8 +53,8 @@ serve(async (req) => {
     // If service role without specific user, export all users (batch cron mode)
     const userIds: string[] = [];
     if (isServiceRole && !targetUserId) {
-      const { data: users } = await sb.from("profiles").select("user_id").limit(200);
-      userIds.push(...(users?.map((u: any) => u.user_id) ?? []));
+      const { data: users } = await sb.from("profiles").select("id").limit(200);
+      userIds.push(...(users?.map((u: any) => u.id) ?? []));
     } else if (targetUserId) {
       userIds.push(targetUserId);
     }

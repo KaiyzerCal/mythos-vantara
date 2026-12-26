@@ -76,7 +76,7 @@ async function loadContext(uid: string): Promise<string> {
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", uid).single(),
     supabase.from("quests").select("id,title,status,type,deadline,xp_reward,description").eq("user_id", uid).eq("status", "active").limit(12),
-    supabase.from("tasks").select("id,title,status,recurrence,streak,priority").eq("user_id", uid).eq("status", "active").limit(12),
+    supabase.from("tasks").select("id,title,status,recurrence,streak").eq("user_id", uid).eq("status", "active").limit(12),
     supabase.from("energy_systems").select("type,current_value,max_value,status").eq("user_id", uid).limit(6),
     supabase.from("mavis_revenue").select("amount,source,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(10),
     supabase.from("mavis_tacit").select("category,key,value").eq("user_id", uid).in("category", ["hard_rule", "lesson_learned"]).limit(10),

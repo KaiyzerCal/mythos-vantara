@@ -108,11 +108,11 @@ async function runHeartbeatForUser(sb: any, userId: string): Promise<Record<stri
   // Check autonomy permission for advance_plan before proceeding
   const { data: planPermRow } = await sb
     .from("mavis_autonomy_settings")
-    .select("permission_level")
+    .select("tier")
     .eq("user_id", userId)
-    .eq("action_category", "advance_plan")
+    .eq("action_type", "advance_plan")
     .maybeSingle();
-  const planPermission = (planPermRow as any)?.permission_level ?? "always"; // default: always allowed
+  const planPermission = (planPermRow as any)?.tier ?? "always"; // default: always allowed
 
   const { data: activePlans } = await sb
     .from("mavis_plans")

@@ -170,7 +170,7 @@ serve(async (req) => {
       // Find users who have active quests
       const { data: questRows } = await adminSb
         .from("quests")
-        .select("id, user_id, title, description, deadline, progress, status")
+        .select("id, user_id, title, description, deadline, progress_current, progress_target, status")
         .eq("status", "active")
         .order("deadline", { ascending: true });
 
@@ -219,7 +219,7 @@ serve(async (req) => {
 
       const { data: quest } = await adminSb
         .from("quests")
-        .select("id, title, description, deadline, progress, status")
+        .select("id, title, description, deadline, progress_current, progress_target, status")
         .eq("id", quest_id)
         .eq("user_id", user_id)
         .single();

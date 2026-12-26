@@ -46,9 +46,6 @@ async function loadAgent(token: string) {
 async function logMessage(agentId: string, sessionId: string, role: "user" | "agent", content: string) {
   const sb = createClient(SUPABASE_URL, SERVICE_KEY);
   await sb.from("customer_agent_messages").insert({ agent_id: agentId, session_id: sessionId, role, content });
-  await sb.from("customer_agents")
-    .update({ total_messages: sb.rpc("coalesce", []) }) // increment handled below
-    .eq("id", agentId);
 }
 
 // ── Build system prompt ───────────────────────────────────────────────────────

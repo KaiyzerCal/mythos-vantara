@@ -49,7 +49,7 @@ serve(async (req) => {
 
       // Active quests (top 6 by recent activity)
       supabase.from("quests")
-        .select("title, type, status, deadline, xp_reward, progress_pct")
+        .select("title, type, status, deadline, xp_reward, progress_current, progress_target")
         .eq("user_id", user_id)
         .eq("status", "active")
         .order("updated_at", { ascending: false })
@@ -57,7 +57,7 @@ serve(async (req) => {
 
       // Active goals
       supabase.from("mavis_goals")
-        .select("objective, context, status, target_date")
+        .select("objective, context, status")
         .eq("user_id", user_id)
         .eq("status", "active")
         .order("created_at", { ascending: false })
@@ -65,10 +65,10 @@ serve(async (req) => {
 
       // Pending + active tasks
       supabase.from("tasks")
-        .select("title, recurrence, streak, priority, status")
+        .select("title, recurrence, streak, status")
         .eq("user_id", user_id)
         .in("status", ["active", "pending"])
-        .order("priority", { ascending: false })
+        .order("streak", { ascending: false })
         .limit(5),
 
       // Recent journal entries (last 3)
@@ -90,7 +90,7 @@ serve(async (req) => {
         .select("title, content, category, severity")
         .eq("user_id", user_id)
         .in("severity", ["warning", "critical"])
-        .order("created_at", { ascending: false })
+        .order("generated_at", { ascending: false })
         .limit(3),
 
       // Mood signals from journal entries (last 7 days)

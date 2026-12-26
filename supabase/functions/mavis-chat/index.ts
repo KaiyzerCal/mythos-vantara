@@ -284,7 +284,7 @@ serve(async (req) => {
       sb.from("calendar_events").select("id,title,description,start_at,end_at,location").eq("user_id", user.id).order("start_at", { ascending: true }).limit(lim("calendar", 20, 8)),
       sb.from("meeting_notes").select("id,title,summary,attendees,key_points,decisions,action_items,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(lim("meeting", 15, 5)),
       sb.from("health_metrics").select("id,date,source,sleep_duration_minutes,sleep_efficiency,hrv_avg,resting_hr,readiness_score,raw_data,created_at").eq("user_id", user.id).order("date", { ascending: false }).limit(lim("health", 20, 8)),
-      sb.from("mavis_expenses").select("id,amount,currency,category,description,date").eq("user_id", user.id).order("date", { ascending: false }).limit(lim("finance", 20, 8)),
+      sb.from("mavis_expenses").select("id,amount,currency,category,description,date:expense_date").eq("user_id", user.id).order("expense_date", { ascending: false }).limit(lim("finance", 20, 8)),
       sb.from("mavis_competitors").select("id,name,url,notes,updated_at").eq("user_id", user.id).limit(lim("competitor", 20, 8)),
       sb.from("mavis_goals").select("id,objective,context,status,decomposed,quest_ids,created_at,last_reviewed_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(lim("goal", 15, 6)),
     ]);
@@ -433,8 +433,8 @@ serve(async (req) => {
     let naviBlock = "";
     try {
       const [naviPersonasRes, naviRelationsRes] = await Promise.all([
-        sb.from("personas").select("id, name, role, archetype, finetune_status").eq("user_id", user.id).eq("is_active", true).order("created_at", { ascending: false }).limit(10),
-        sb.from("relationship_states").select("persona_id, bond_level, trust_level, current_mood, total_interactions, last_interaction_at, relationship_milestones").eq("user_id", user.id),
+        sb.from("personas").select("id, name, role, archetype").eq("user_id", user.id).eq("is_active", true).order("created_at", { ascending: false }).limit(10),
+        sb.from("relationship_states").select("persona_id, bond_level, trust_level, current_mood, total_interactions, last_interaction_at").eq("user_id", user.id),
       ]);
 
       const naviPersonas  = naviPersonasRes.data ?? [];
@@ -1381,10 +1381,10 @@ ${telosData
       if (multiA && multiB) {
         try { await Promise.race([ (async () => {
           const [pA, cA, pB, cB] = await Promise.all([
-            sb.from("personas").select("id,name,role,system_prompt,bio,archetype,model,agent_folders").eq("user_id",user.id).ilike("name",`%${multiA}%`).limit(1),
-            sb.from("councils").select("id,name,role,specialty,personality_prompt,notes,model,agent_folders").eq("user_id",user.id).ilike("name",`%${multiA}%`).limit(1),
-            sb.from("personas").select("id,name,role,system_prompt,bio,archetype,model,agent_folders").eq("user_id",user.id).ilike("name",`%${multiB}%`).limit(1),
-            sb.from("councils").select("id,name,role,specialty,personality_prompt,notes,model,agent_folders").eq("user_id",user.id).ilike("name",`%${multiB}%`).limit(1),
+            sb.from("personas").select("id,name,role,system_prompt,archetype,model,agent_folders").eq("user_id",user.id).ilike("name",`%${multiA}%`).limit(1),
+            sb.from("councils").select("id,name,role,specialty,personality_prompt,notes,agent_folders").eq("user_id",user.id).ilike("name",`%${multiA}%`).limit(1),
+            sb.from("personas").select("id,name,role,system_prompt,archetype,model,agent_folders").eq("user_id",user.id).ilike("name",`%${multiB}%`).limit(1),
+            sb.from("councils").select("id,name,role,specialty,personality_prompt,notes,agent_folders").eq("user_id",user.id).ilike("name",`%${multiB}%`).limit(1),
           ]);
           const entA = pA.data?.[0] as any ?? cA.data?.[0] as any;
           const entB = pB.data?.[0] as any ?? cB.data?.[0] as any;
@@ -1642,7 +1642,7 @@ ${telosData
       if (openaiKey && lastUserText.length > 10) {
         const embedding = await sharedEmbeddingPromise;
         if (embedding) {
-            const { data: semMems } = await sb.rpc("match_mavis_memories", {
+            const { data: semMems } = await sb.rpc("search_mavis_memories", {
               query_embedding: embedding,
               match_user_id:   user.id,
               match_threshold: 0.72,
@@ -2056,8 +2056,8 @@ ${telosData
               for (const _c of _pendingConsults.slice(0, 3)) {
                 try {
                   const [_pr, _cr] = await Promise.all([
-                    _csb.from("personas").select("id,name,role,system_prompt,bio,archetype,model").eq("user_id",user.id).ilike("name",`%${_c.name}%`).limit(1),
-                    _csb.from("councils").select("id,name,role,specialty,personality_prompt,notes,model").eq("user_id",user.id).ilike("name",`%${_c.name}%`).limit(1),
+                    _csb.from("personas").select("id,name,role,system_prompt,archetype,model").eq("user_id",user.id).ilike("name",`%${_c.name}%`).limit(1),
+                    _csb.from("councils").select("id,name,role,specialty,personality_prompt,notes").eq("user_id",user.id).ilike("name",`%${_c.name}%`).limit(1),
                   ]);
                   const _ep = _pr.data?.[0] as any;
                   const _ec = _cr.data?.[0] as any;

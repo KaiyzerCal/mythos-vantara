@@ -75,7 +75,7 @@ serve(async (req) => {
 
       // Auth profile (name, etc.)
       supabase.from("profiles")
-        .select("display_name, title, location")
+        .select("display_name")
         .eq("id", user_id)
         .maybeSingle(),
     ]);

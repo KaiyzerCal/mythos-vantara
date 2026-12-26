@@ -111,9 +111,8 @@ serve(async (req) => {
     if (includeVault) {
       const { data: vault } = await sb
         .from("vault_entries")
-        .select("title, content, tags, created_at")
+        .select("title, content, created_at")
         .eq("user_id", user.id)
-        .eq("is_public", false)
         .order("created_at", { ascending: false })
         .limit(500);
 

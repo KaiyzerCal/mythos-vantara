@@ -57,7 +57,7 @@ serve(async (req) => {
     // Query all contacts
     const { data: contacts, error: contactsError } = await supabase
       .from("contacts")
-      .select("id, name, relationship_type, last_contact_at, notes, follow_up_days, birthday, created_at")
+      .select("id, name, relationship_type, last_contact_at, notes, created_at")
       .eq("user_id", uid);
 
     if (contactsError) {

@@ -61,9 +61,9 @@ async function evolveFor(userId: string, sb: any): Promise<EvolutionSummary> {
       .order("confidence", { ascending: false })
       .limit(10),
     sb.from("mavis_insights")
-      .select("type,title,content")
+      .select("type:category,title,content")
       .eq("user_id", userId)
-      .order("created_at", { ascending: false })
+      .order("generated_at", { ascending: false })
       .limit(10),
     sb.from("journal_entries")
       .select("content,mood")

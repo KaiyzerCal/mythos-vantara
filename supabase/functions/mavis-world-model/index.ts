@@ -4,6 +4,7 @@
 // Also callable on-demand: POST { user_id } or GET ?user_id=...&action=latest
 // verify_jwt = false (cron + service-role triggers)
 
+import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -37,7 +38,7 @@ async function buildWorldModel(userId: string): Promise<{
     sb().from("quests").select("title,status,progress_current,progress_target,deadline").eq("user_id", userId).limit(20),
     sb().from("tasks").select("title,status,streak,type").eq("user_id", userId).eq("type","habit").limit(20),
     sb().from("mavis_memory").select("content,importance_score,created_at").eq("user_id", userId).order("importance_score", { ascending: false }).limit(30),
-    sb().from("health_metrics").select("metric_type,value,recorded_at").eq("user_id", userId).order("recorded_at", { ascending: false }).limit(20),
+    sb().from("health_metrics").select(HEALTH_COLUMNS).eq("user_id", userId).order("date", { ascending: false }).limit(20),
     sb().from("mavis_revenue").select("amount,source,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(30),
     sb().from("mavis_predictions").select("prediction_type,title,confidence").eq("user_id", userId).eq("acted_on", false).limit(5),
     sb().from("mavis_entities").select("entity_type", { count: "exact" }).eq("user_id", userId),
@@ -47,7 +48,7 @@ async function buildWorldModel(userId: string): Promise<{
   const quests = questsRes.data ?? [];
   const habits = tasksRes.data ?? [];
   const memories = memoriesRes.data ?? [];
-  const health = healthRes.data ?? [];
+  const health = healthReadings(healthRes.data);
   const finance = financeRes.data ?? [];
   const predictions = predictionsRes.data ?? [];
   const entityCount = entityCountRes.count ?? 0;

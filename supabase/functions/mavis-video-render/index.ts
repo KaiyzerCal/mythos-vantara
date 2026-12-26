@@ -296,7 +296,7 @@ async function handleRender(action: RenderAction, supabase: any) {
         provider: "fal",
         provider_job_id: request_id,
         status: "rendering",
-        ffmpeg_args: ffmpegArgs,
+        ffmpeg_cmd: ffmpegArgs.join(" "),
       })
       .select("id")
       .single();
@@ -388,7 +388,7 @@ async function handlePoll(action: PollAction, supabase: any) {
       // Update job
       await supabase
         .from("video_render_jobs")
-        .update({ status: "ready", render_url: outputUrl, completed_at: new Date().toISOString() })
+        .update({ status: "ready", output_url: outputUrl, completed_at: new Date().toISOString() })
         .eq("id", jobId);
 
       return { status: "ready", render_url: outputUrl, clip_id: job.clip_id, job_id: jobId };
@@ -413,7 +413,7 @@ async function handlePoll(action: PollAction, supabase: any) {
   }
 
   // Non-fal job or no provider_job_id — just return current DB status
-  return { status: job.status, render_url: job.render_url ?? undefined, clip_id: job.clip_id, job_id: jobId };
+  return { status: job.status, render_url: job.output_url ?? undefined, clip_id: job.clip_id, job_id: jobId };
 }
 
 async function handleExtractThumbnail(action: ExtractThumbnailAction, supabase: any) {

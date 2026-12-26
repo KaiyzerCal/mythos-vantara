@@ -223,13 +223,14 @@ async function gatherTaskData(
   const todayIso = now.toISOString().slice(0, 10);
   const tomorrowIso = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
+  // Deadlines live on quests; recurring tasks have no due date.
   const { data: tasks } = await adminSb
-    .from("tasks")
-    .select("title, due_date, status")
+    .from("quests")
+    .select("title, due_date:deadline, status")
     .eq("user_id", userId)
-    .lte("due_date", tomorrowIso)
-    .not("status", "eq", "completed")
-    .order("due_date", { ascending: true })
+    .eq("status", "active")
+    .lte("deadline", tomorrowIso)
+    .order("deadline", { ascending: true })
     .limit(20);
 
   const allTasks = (tasks ?? []) as Array<{ title: string; due_date: string; status: string }>;

@@ -1,3 +1,4 @@
+import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { resolveAuthedUid } from "../_shared/auth.ts";
@@ -39,7 +40,7 @@ serve(async (req) => {
     // a) Active quests
     adminSb
       .from("quests")
-      .select("title, progress_current, progress_target, due_date")
+      .select("title, progress_current, progress_target, due_date:deadline")
       .eq("user_id", uid)
       .eq("status", "active")
       .order("updated_at", { ascending: false })
@@ -47,29 +48,30 @@ serve(async (req) => {
 
     // b) Tasks due today
     adminSb
-      .from("tasks")
-      .select("title, type, priority")
+      .from("quests")
+      .select("title, due_date:deadline")
       .eq("user_id", uid)
-      .neq("status", "completed")
-      .eq("due_date", todayIso)
+      .eq("status", "active")
+      .gte("deadline", todayIso)
+      .lt("deadline", todayIso + "T23:59:59Z")
       .limit(8),
 
     // c) Overdue tasks
     adminSb
-      .from("tasks")
-      .select("title, due_date")
+      .from("quests")
+      .select("title, due_date:deadline")
       .eq("user_id", uid)
-      .neq("status", "completed")
-      .lt("due_date", todayIso)
+      .eq("status", "active")
+      .lt("deadline", todayIso)
       .limit(5),
 
     // d) Calendar events today (graceful)
     adminSb
       .from("calendar_events")
-      .select("title, start_time, end_time")
+      .select("title, start_time:start_at, end_time:end_at")
       .eq("user_id", uid)
-      .gte("start_time", startOfDay)
-      .lt("start_time", todayIso + "T23:59:59Z")
+      .gte("start_at", startOfDay)
+      .lt("start_at", todayIso + "T23:59:59Z")
       .limit(6)
       .then((r) => r)
       .then(undefined, () => ({ data: [], error: null })),
@@ -77,9 +79,9 @@ serve(async (req) => {
     // e) Latest health metrics (last 2 days, graceful)
     adminSb
       .from("health_metrics")
-      .select("metric_type, value, unit, source")
+      .select(HEALTH_COLUMNS)
       .eq("user_id", uid)
-      .gte("metric_date", twoDaysAgo)
+      .gte("date", twoDaysAgo.slice(0, 10))
       .then((r) => r)
       .then(undefined, () => ({ data: [], error: null })),
 
@@ -124,7 +126,7 @@ serve(async (req) => {
   const tasks        = tasksRes.data ?? [];
   const overdue      = overdueRes.data ?? [];
   const events       = (eventsRes.data ?? []) as any[];
-  const healthMetrics = (healthRes.data ?? []) as any[];
+  const healthMetrics = healthReadings(healthRes.data as any[]) as any[];
   const revenue      = (revenueRes.data ?? []) as any[];
   const habits       = habitsRes.data ?? [];
 

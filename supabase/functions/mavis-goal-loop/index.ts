@@ -60,10 +60,9 @@ async function executeAction(
       const { data, error } = await supabase.from("tasks").insert({
         user_id,
         title:    String(args.title ?? ""),
-        priority: String(args.priority ?? "medium"),
-        due_date: args.due_date ? String(args.due_date) : null,
-        status:   "pending",
-        source:   "mavis_goal_loop",
+        description: args.due_date ? `Due ${args.due_date}` : "",
+        type:     "task",
+        status:   "active",
       }).select("id").single();
       if (error) return `Failed to create task: ${error.message}`;
       return `Task created: "${args.title}" (ID: ${data?.id})`;

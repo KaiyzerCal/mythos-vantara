@@ -80,15 +80,12 @@ const pendingTasksProvider: ContextProvider = {
   get: async (userId) => cached(`tasks:${userId}`, 120_000, async () => {
     const { data } = await supabase
       .from("tasks")
-      .select("title, recurrence, priority")
+      .select("title, recurrence")
       .eq("user_id", userId)
       .eq("status", "active")
-      .order("priority", { ascending: false })
       .limit(8);
     if (!data?.length) return null;
-    const urgent = data.filter((t: any) => t.priority === "high" || t.priority === "urgent");
-    if (!urgent.length) return null;
-    return `HIGH PRIORITY TASKS: ${urgent.map((t: any) => t.title).join(" | ")}`;
+    return `ACTIVE TASKS: ${data.map((t: any) => t.title).join(" | ")}`;
   }),
 };
 

@@ -78,8 +78,8 @@ serve(async (req) => {
     }
 
     // Fetch operator's name for context
-    const { data: profile } = await sb.from("profiles").select("inscribed_name, full_name").eq("id", userId).single();
-    const operatorName = profile?.inscribed_name ?? profile?.full_name ?? "Operator";
+    const { data: profile } = await sb.from("profiles").select("inscribed_name, display_name").eq("id", userId).single();
+    const operatorName = profile?.inscribed_name ?? profile?.display_name ?? "Operator";
 
     // Inbound webhook URL for this Supabase project
     const webhookUrl = `${SB_URL}/functions/v1/mavis-vapi-webhook`;

@@ -54,16 +54,8 @@ serve(async (req) => {
     const fromEmail = from.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]+/)?.[0] ?? from;
     const fromName  = from.replace(/<[^>]+>/, "").trim().replace(/^"|"$/g, "");
 
-    const { data: emailUser } = await sb.auth.admin.listUsers({ perPage: 1 }).then(() => ({ data: null })).catch(() => ({ data: null }));
-    // Simple lookup by email in profiles/users — non-fatal if no match
-    const { data: profile } = await sb
-      .from("profiles")
-      .select("user_id")
-      .eq("email", fromEmail)
-      .maybeSingle()
-      .then(undefined, () => ({ data: null }));
-
-    const userId = profile?.user_id ?? null;
+    // Inbound mail belongs to the operator.
+    const userId = Deno.env.get("TELEGRAM_OPERATOR_USER_ID") ?? null;
 
     // Store in mavis_inbound_emails
     const { data: inserted, error: insertErr } = await sb

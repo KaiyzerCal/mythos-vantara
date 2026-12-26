@@ -119,9 +119,7 @@ serve(async (req) => {
         project_id,
         user_id,
         title: videoTitle,
-        storage_path: storagePath,
-        file_size: clipSize,
-        status: 'ready',
+        render_status: 'ready',
         source_url: url,
         created_at: new Date().toISOString(),
       })

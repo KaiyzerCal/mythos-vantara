@@ -704,9 +704,9 @@ async function handleAnalyze(
   // Idempotency: return existing project if same video was analyzed in the last 24h
   const { data: existing } = await supabase
     .from("video_projects")
-    .select("id, status, clips_count")
+    .select("id, status")
     .eq("user_id", userId)
-    .eq("video_url", source_url)
+    .eq("source_url", source_url)
     .gte("created_at", new Date(Date.now() - 86400000).toISOString())
     .maybeSingle();
 
@@ -714,7 +714,6 @@ async function handleAnalyze(
     return {
       project_id: existing.id,
       status: existing.status,
-      clips_count: existing.clips_count,
       message: "Returning existing analysis for this video",
     };
   }

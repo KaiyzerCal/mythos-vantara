@@ -45,7 +45,7 @@ async function checkOAuthToken(
   const start = Date.now();
   const { data } = await sb
     .from("mavis_user_integrations")
-    .select("status, expires_at")
+    .select("status, expires_at:config->>expires_at")
     .eq("user_id", userId)
     .eq("provider", provider)
     .maybeSingle();

@@ -158,7 +158,7 @@ serve(async (req: Request) => {
       // 6. mavis_tasks requiring confirmation older than 4h
       supabase
         .from("mavis_tasks")
-        .select("id, title, created_at")
+        .select("id, title:description, created_at")
         .eq("status", "requires_confirmation")
         .lt("created_at", confirmThreshold.toISOString()),
 
