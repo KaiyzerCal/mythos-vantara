@@ -1946,10 +1946,11 @@ ${telosData
               while (reactIter < REACT_MAX_ITER && totalActions < REACT_MAX_ACTIONS) {
                 // deploy_page is never run here: its tag goes to the app, which asks for an approval tap.
                 const found = parseActionBlocks(accumulated);
-                const blocks = found.filter((b) => b.type !== "deploy_page");
+                const isPage = (b: { type: string }) => b.type.toLowerCase().trim() === "deploy_page";
+                const blocks = found.filter((b) => !isPage(b));
                 if (blocks.length === 0) break;
                 // actions_start makes the app drop what it has, so keep the tag to send again after the loop.
-                for (const b of found) if (b.type === "deploy_page") heldPages.add(JSON.stringify({ type: b.type, params: b.params }));
+                for (const b of found) if (isPage(b)) heldPages.add(JSON.stringify({ type: b.type, params: b.params }));
 
                 controller.enqueue(enc.encode(`data: ${JSON.stringify({ step: "actions_start", count: blocks.length, iteration: reactIter + 1 })}\n\n`));
 
