@@ -12920,6 +12920,9 @@ export type Database = {
           color_scheme: string | null
           created_at: string | null
           delivered_at: string | null
+          deploy_project_id: string | null
+          deploy_provider: string | null
+          deploy_url: string | null
           description: string | null
           hero_image_url: string | null
           id: string
@@ -12956,6 +12959,9 @@ export type Database = {
           color_scheme?: string | null
           created_at?: string | null
           delivered_at?: string | null
+          deploy_project_id?: string | null
+          deploy_provider?: string | null
+          deploy_url?: string | null
           description?: string | null
           hero_image_url?: string | null
           id?: string
@@ -12991,6 +12997,9 @@ export type Database = {
           color_scheme?: string | null
           created_at?: string | null
           delivered_at?: string | null
+          deploy_project_id?: string | null
+          deploy_provider?: string | null
+          deploy_url?: string | null
           description?: string | null
           hero_image_url?: string | null
           id?: string

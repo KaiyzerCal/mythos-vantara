@@ -8,3 +8,7 @@
 - [x] Deploy mavis-actions and mavis-telegram-bot; preview build and all 22 targeted tests pass.
 - [ ] Verify live quest completion and Telegram replies — requires a controlled quest completion and Telegram message; not exercised during infrastructure recovery.
 - [x] Recover the unresponsive backend: restart completed, database query succeeded, auth/database health checks passed, and signed-in dashboard profile/quest/energy reads returned 200. Memory 35%, disk 11%, connections 7/60; no instance upgrade needed.
+
+# Database migrations
+
+- [x] Add deployment fields to website projects and backfill existing Netlify deployment details.
