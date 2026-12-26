@@ -4,7 +4,7 @@ import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
-import { ACTING_CATEGORY, isActingQuest, planActing, topUpCount } from "../_shared/actingQuests.ts";
+import { ACTING_CATEGORY, ACTING_TAPER_WINDOW_HOURS, isActingQuest, planActing, taperMultiplier, taperNote, topUpCount } from "../_shared/actingQuests.ts";
 import { loadDigestingStatus } from "../_shared/digestingStatus.ts";
 import { loadActingPlanInput } from "../_shared/actingQuestsLoad.ts";
 import { MIN_DWELL_DAYS, deepenAbilities, holdAtNinetyNine, trunkDirectGain, trunkSequenceUnlockedAt } from "../_shared/dwell.ts";
@@ -256,9 +256,10 @@ async function bumpLinkedSkillProficiency(
       }
     }
   }));
-  // Sovereign convergence: 20% of each auxiliary gain also flows into the Black Sun's active sequence.
-  // An acting quest does not feed the trunk (see above), so it pays no convergence bonus either.
-  const feedsTrunk = !isActingQuest(quest);
+  // Sovereign convergence: a small share of each auxiliary gain also flows into the Black Sun's active sequence, but ONLY on a
+  // quest that targets the trunk on purpose (a trunk skill is linked). A limb-only quest, and every acting quest, feeds the
+  // limb and nothing else: a quest advances what it is about.
+  const feedsTrunk = !isActingQuest(quest) && trunkRoots.size > 0;
   const conv = feedsTrunk
     ? await payConvergence(sb, userId, plan, auxGains, log, dwell)
     : { dividend: 0, into: null as string | null, reachedHundred: null as SefSkill | null };
@@ -663,7 +664,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
           console.warn("[create_quest] auto skill-link failed:", err instanceof Error ? err.message : err);
         }
       }
-      // Sefirot: a quest on an auxiliary limb is anchored to the Black Sun's current sequence (the primary axis).
+      // Sefirot: pathway names resolve to the operator's current sequence. The Black Sun is NOT added automatically any more.
       const sefPlan0 = await planSefirot(sb, userId, linkedSkillIds); // read the tree once and reuse it below
       // The operator picks the limb: auxiliary-limb links wait for confirmation (limb_confirmed:true) and come back as a proposal.
       const swappedIds = swapRootsForFrontier(linkedSkillIds, sefPlan0).ids;
@@ -982,6 +983,17 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const afterEvidence = effXp;
       const st = await loadPlayerState(sb, userId).catch(() => ({ states: [] as Array<{ name: string }>, xp_multiplier: 1 }));
       if (st.xp_multiplier !== 1) effXp = Math.round(effXp * st.xp_multiplier);
+      // Acting-quest taper (8 full, 8 at half, then a quarter, per rolling 24 hours). Soft cap: it never blocks a completion.
+      let taper: string | null = null;
+      if (isActingQuest(quest as { category?: unknown; title?: unknown; description?: unknown })) {
+        try {
+          const since = new Date(Date.now() - ACTING_TAPER_WINDOW_HOURS * 3_600_000).toISOString();
+          const { count } = await sb.from("quests").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("category", ACTING_CATEGORY).eq("status", "completed").gte("updated_at", since).neq("id", questId);
+          const done = Number(count ?? 0);
+          const m = taperMultiplier(done);
+          if (m !== 1) { effXp = Math.round(effXp * m); taper = taperNote(done); }
+        } catch { /* a failed count must never block or cut a completion */ }
+      }
       const [, , sefirot] = await Promise.all([
         awardXP(sb, userId, effXp),
         logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${afterEvidence - baseXp} XP evidence bonus` : ""}${st.states.length ? ` [${st.states.map((x) => x.name).join(", ")} x${st.xp_multiplier}]` : ""}`, effXp),
@@ -995,7 +1007,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const note = rNothing?.length
         ? `The quest is complete, but the ritual did NOT open the next sequence after ${rNothing.join(", ")}: it is not linked. Tell the operator that plainly.`
         : rOpened?.length ? `The ritual opened ${rOpened.join(", ")}.` : undefined;
-      return sefirot || note || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...(note ? { note } : {}), ...evOut } : undefined;
+      const fullNote = [note, taper].filter(Boolean).join(" ") || undefined;
+      return sefirot || fullNote || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...(fullNote ? { note: fullNote } : {}), ...evOut } : undefined;
     }
 
     case "delete_quest": {

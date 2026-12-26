@@ -17,6 +17,24 @@ export const CATCH_UP_FROM_GAP = 2;
 /** A limb whose sequence is at least this far along is preferred, so sequences get finished rather than all left half-done. */
 export const FINISHING_FROM = 60;
 
+/**
+ * Soft cap, never a block. In any rolling 24 hours the first ACTING_FULL_RATE acting quests pay in full, the next
+ * ACTING_HALF_RATE pay half, and any after that pay a quarter. Full rate returns as old completions pass 24 hours.
+ */
+export const ACTING_FULL_RATE = 8;
+export const ACTING_HALF_RATE = 8;
+export const ACTING_TAPER_WINDOW_HOURS = 24;
+
+/** `doneInWindow` = acting quests already completed in the last 24 hours, not counting the one being completed now. */
+export const taperMultiplier = (doneInWindow: number): number =>
+  doneInWindow < ACTING_FULL_RATE ? 1 : doneInWindow < ACTING_FULL_RATE + ACTING_HALF_RATE ? 0.5 : 0.25;
+
+export function taperNote(doneInWindow: number): string | null {
+  const m = taperMultiplier(doneInWindow);
+  if (m === 1) return null;
+  return `Acting-quest taper: this was acting quest number ${doneInWindow + 1} in 24 hours, so it paid ${Math.round(m * 100)}% XP. Full rate returns as completions older than ${ACTING_TAPER_WINDOW_HOURS} hours drop out. Tell the operator plainly.`;
+}
+
 /** XP multiplier for being `gap` sequences behind the trunk: 1 below the threshold, then +15% per sequence past the first, capped at +50%. */
 export const catchUpMultiplier = (gap: number): number => (gap >= CATCH_UP_FROM_GAP ? 1 + Math.min(0.5, 0.15 * (gap - 1)) : 1);
 

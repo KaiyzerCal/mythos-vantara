@@ -243,14 +243,15 @@ export function primaryAxisToAdd(skillIds: string[], plan: SefirotPlan | null): 
 }
 
 /**
- * Anchor the quest to the Black Sun: when it is linked to an auxiliary limb but not to the trunk, add the trunk's current
- * sequence so it earns full proficiency plus the convergence dividend. Never throws; returns the ids unchanged on any problem.
+ * Resolve pathway names to the operator's current sequence and, ONLY when `anchorTrunk` is true, anchor the quest to the Black
+ * Sun by adding its current sequence. Nothing anchors by default any more: a quest advances what it is about, so the trunk is
+ * linked on purpose (a trunk acting quest, or a quest that really targets both). Never throws; returns the ids unchanged on error.
  */
-export async function withPrimaryAxis(sb: any, userId: string, skillIds: string[], known?: SefirotPlan | null): Promise<{ ids: string[]; added: string | null; swapped: { from: string; to: string }[] }> {
+export async function withPrimaryAxis(sb: any, userId: string, skillIds: string[], known?: SefirotPlan | null, anchorTrunk = false): Promise<{ ids: string[]; added: string | null; swapped: { from: string; to: string }[] }> {
   try {
     const plan = known !== undefined ? known : await planSefirot(sb, userId, skillIds);
     const sw = swapRootsForFrontier(skillIds, plan);
-    const primary = primaryAxisToAdd(sw.ids, plan);
+    const primary = anchorTrunk ? primaryAxisToAdd(sw.ids, plan) : null;
     return { ids: primary ? [...sw.ids, primary.id] : sw.ids, added: primary?.name ?? null, swapped: sw.swapped };
   } catch {
     return { ids: skillIds, added: null, swapped: [] };
