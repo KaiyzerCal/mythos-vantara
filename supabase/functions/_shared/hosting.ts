@@ -1,14 +1,7 @@
 // Where generated sites get hosted. Cloudflare credentials come from function secrets only.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { blake3 } from "https://esm.sh/@noble/hashes@1.4.0/blake3";
-import { chooseProvider, type ManifestStore, type PagesDeps } from "./cloudflarePages.ts";
-
-export const hostingProvider = () =>
-  chooseProvider({
-    forced: Deno.env.get("HOSTING_PROVIDER"),
-    token: Deno.env.get("CLOUDFLARE_API_TOKEN"),
-    accountId: Deno.env.get("CLOUDFLARE_ACCOUNT_ID"),
-  });
+import { type ManifestStore, type PagesDeps } from "./cloudflarePages.ts";
 
 export function pagesDeps(): PagesDeps {
   const token = Deno.env.get("CLOUDFLARE_API_TOKEN") ?? "";

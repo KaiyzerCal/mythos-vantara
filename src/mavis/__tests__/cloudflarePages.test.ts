@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  chooseProvider, deployMicrosite, deploySite, safePath, slugify, type Manifest, type PagesDeps,
+  deployMicrosite, deploySite, safePath, slugify, type Manifest, type PagesDeps,
 } from "../../../supabase/functions/_shared/cloudflarePages";
 
 function fakeCloudflare() {
@@ -67,12 +67,6 @@ describe("cloudflare pages", () => {
     const store = { load: async () => { throw new Error("storage down"); }, save: async () => {} };
     await expect(deployMicrosite(deps, store, "shared", "a", { "index.html": "x" }, "v1")).rejects.toThrow("storage down");
     expect(calls.some((c) => c.path.endsWith("/deployments"))).toBe(false);
-  });
-
-  it("stays on Netlify until Cloudflare is configured, and can be forced back", () => {
-    expect(chooseProvider({})).toBe("netlify");
-    expect(chooseProvider({ token: "t", accountId: "a" })).toBe("cloudflare");
-    expect(chooseProvider({ token: "t", accountId: "a", forced: "netlify" })).toBe("netlify");
   });
 
   it("rejects path tricks and cleans names", () => {

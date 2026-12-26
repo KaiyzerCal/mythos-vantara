@@ -2392,19 +2392,6 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "autonomyPathway": null
   },
   {
-    "name": "mavis-netlify",
-    "category": "Dev & Code",
-    "purpose": "Netlify deployment management",
-    "status": "ACTIVE",
-    "calledFromFrontend": [
-      "src/mavis/skills/netlify-deploy/index.ts"
-    ],
-    "calledFromBackend": [],
-    "isCronTarget": false,
-    "requiresJwt": false,
-    "autonomyPathway": null
-  },
-  {
     "name": "mavis-nora-discord",
     "category": "Social Media",
     "purpose": "Discord community engagement",

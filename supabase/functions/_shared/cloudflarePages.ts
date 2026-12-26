@@ -21,12 +21,6 @@ const TYPES: Record<string, string> = {
   webmanifest: "application/manifest+json", md: "text/markdown; charset=utf-8",
 };
 
-/** Cloudflare if its secrets are set and nobody forced Netlify; until then nothing changes. */
-export function chooseProvider(env: { forced?: string; token?: string; accountId?: string }): "cloudflare" | "netlify" {
-  if (env.forced === "netlify" || env.forced === "cloudflare") return env.forced;
-  return env.token && env.accountId ? "cloudflare" : "netlify";
-}
-
 export function slugify(name: string, max = 58): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, max).replace(/^-+|-+$/g, "") || "site";
 }

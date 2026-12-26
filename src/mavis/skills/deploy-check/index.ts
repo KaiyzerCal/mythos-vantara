@@ -34,6 +34,6 @@ registerSkill({
   keywords: [
     "deploy", "deployment status", "check deployment", "deploy to production",
     "release status", "is it deployed", "push to prod", "deploy staging",
-    "deployment", "netlify deploy", "vercel deploy",
+    "deployment", "vercel deploy",
   ],
 }, handler);

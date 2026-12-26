@@ -1,9 +1,9 @@
 // mavis-deploy — multi-provider static site deployment
-// Supports: Netlify, Vercel, Cloudflare Pages, Railway (zip), Hostinger (zip)
+// Supports: Cloudflare Pages (default, docs/HOSTING.md), Vercel, Railway (zip), Hostinger (zip)
 
 import { operatorServe } from "../_shared/guard.ts";
 import { deploySite } from "../_shared/cloudflarePages.ts";
-import { hostingProvider, pagesDeps } from "../_shared/hosting.ts";
+import { pagesDeps } from "../_shared/hosting.ts";
 import { zipSync, strToU8 } from "https://esm.sh/fflate@0.8.2";
 
 const corsHeaders = {
@@ -21,64 +21,6 @@ function json(data: unknown, status = 200) {
 async function sha1hex(content: string): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(content));
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-}
-
-// ─────────────────────────────────────────────────────────────
-// NETLIFY
-// ─────────────────────────────────────────────────────────────
-async function deployNetlify(
-  files: Record<string, string>,
-  token: string,
-  siteId?: string,
-  siteName?: string,
-): Promise<object> {
-  const auth = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-  let id = siteId ?? "";
-  let siteUrl = "";
-
-  if (!id) {
-    const slug = (siteName ?? `mavis-${Date.now()}`).toLowerCase().replace(/[^a-z0-9-]/g, "-");
-    const r = await fetch("https://api.netlify.com/api/v1/sites", {
-      method: "POST", headers: auth, body: JSON.stringify({ name: slug }),
-    });
-    if (!r.ok) throw new Error(`Netlify site create failed: ${(await r.text()).slice(0, 200)}`);
-    const s = await r.json();
-    id = s.id; siteUrl = s.ssl_url ?? s.url ?? "";
-  }
-
-  const digestMap: Record<string, string> = {};
-  const fileMap: Record<string, string> = {};
-  for (const [name, content] of Object.entries(files)) {
-    const path = name.startsWith("/") ? name : `/${name}`;
-    digestMap[path] = await sha1hex(content);
-    fileMap[path] = content;
-  }
-
-  const deployR = await fetch(`https://api.netlify.com/api/v1/sites/${id}/deploys`, {
-    method: "POST", headers: auth, body: JSON.stringify({ files: digestMap }),
-  });
-  if (!deployR.ok) throw new Error(`Netlify deploy failed: ${(await deployR.text()).slice(0, 200)}`);
-  const deploy = await deployR.json();
-  const deployId: string = deploy.id;
-
-  const required: string[] = deploy.required ?? [];
-  const hashToPath = Object.fromEntries(Object.entries(digestMap).map(([p, h]) => [h, p]));
-  for (const hash of required) {
-    const path = hashToPath[hash];
-    if (!path) continue;
-    await fetch(`https://api.netlify.com/api/v1/deploys/${deployId}/files${path}`, {
-      method: "PUT",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/octet-stream" },
-      body: fileMap[path],
-    });
-  }
-
-  if (!siteUrl) {
-    const sr = await fetch(`https://api.netlify.com/api/v1/sites/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (sr.ok) { const s = await sr.json(); siteUrl = s.ssl_url ?? s.url ?? ""; }
-  }
-
-  return { success: true, deploy_url: siteUrl, project_id: id, deploy_id: deployId, provider: "netlify" };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -157,8 +99,8 @@ serve(async (req) => {
   try { body = await req.json(); }
   catch { return json({ error: "Invalid JSON" }, 400); }
 
-  const { files, token, site_id, site_name, project_name } = body as Record<string, string>;
-  const provider = (body.provider as string) || hostingProvider();
+  const { files, token, site_name, project_name } = body as Record<string, string>;
+  const provider = (body.provider as string) || "cloudflare";
 
   if (!files || Object.keys(files).length === 0) return json({ error: "files is required" }, 400);
 
@@ -166,10 +108,6 @@ serve(async (req) => {
 
   try {
     switch (provider) {
-      case "netlify":
-        if (!token) return json({ error: "token is required for Netlify" }, 400);
-        return json(await deployNetlify(fileMap, token, site_id, site_name));
-
       case "vercel":
         if (!token) return json({ error: "token is required for Vercel" }, 400);
         return json(await deployVercel(fileMap, token, project_name ?? site_name ?? `mavis-site`));
