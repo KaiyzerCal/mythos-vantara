@@ -38,8 +38,8 @@ Embeddable widgets are not deployed to any of these: they are files in the backe
 ## Left on Netlify
 
 - Sites already deployed there stay up until moved. Redeploy each on Cloudflare before removing it.
-- The Netlify project connected to this GitHub repository builds a preview for each pull request. It is set in
-  Netlify, not in this repo; stop it there (Project configuration > Build & deploy > Stop builds).
+- The Netlify project connected to this GitHub repository has its builds cancelled by `netlify.toml`. To
+  disconnect it fully, unlink the repository in Netlify.
 - The `mavis-netlify` function was removed from this repo. Its last deployed copy stays until deleted in the backend.
 
 ## Known gap
