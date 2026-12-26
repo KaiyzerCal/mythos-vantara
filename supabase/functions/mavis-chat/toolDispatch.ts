@@ -1,3 +1,4 @@
+import { needsTap } from "../_shared/actionRoutes.ts";
 // mavis-chat/toolDispatch.ts
 // ACTION-block parsing/execution and native tool-calling (Gemini function-
 // calling + Claude tool_use) — extracted from index.ts (Stabilization Brief
@@ -66,7 +67,7 @@ export async function executeAgentAction(
   type: string,
   params: Record<string, unknown>,
 ): Promise<{ ok: boolean; result: unknown }> {
-  if (ALWAYS_CONFIRM_SERVER.has(type)) {
+  if (ALWAYS_CONFIRM_SERVER.has(type) || needsTap(type, params)) {
     return {
       ok: false,
       result: {

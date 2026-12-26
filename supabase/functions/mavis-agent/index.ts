@@ -1,3 +1,4 @@
+import { needsTap } from "../_shared/actionRoutes.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { viaComposio } from "../_shared/googleViaComposio.ts";
@@ -1692,8 +1693,8 @@ async function handleTool(
         const params = (rawP && typeof rawP === "object" ? rawP : {}) as Record<string, unknown>;
 
         if (!actionType) return { error: "type required" };
-        if (actionType.toLowerCase().trim() === "deploy_page") {
-          return { error: "Publishing a page needs the operator's approval. Tell them to ask for it in the normal MAVIS chat and tap Approve." };
+        if (needsTap(actionType, params)) {
+          return { error: "Anything that sends, posts or publishes needs the operator's approval. Tell them to ask for it in the normal MAVIS chat and tap Approve." };
         }
 
         const res = await fetch(`${env.supabaseUrl}/functions/v1/mavis-actions`, {

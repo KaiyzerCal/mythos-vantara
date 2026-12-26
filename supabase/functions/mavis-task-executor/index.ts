@@ -2095,7 +2095,20 @@ const handleRedditOpportunities: TaskHandler = async (task) => {
   return { success: true, output: { analyzed: result.analyzed, qualified: result.qualified, results: result.results } };
 };
 
+// An action queued for approval (for example from Telegram). It only gets here once the operator approved the task.
+const handleConfirmAction: TaskHandler = async (task) => {
+  const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+    body: JSON.stringify({ actions: [task.payload], userId: task.user_id, confirmed: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  const result = data.results?.[0];
+  return res.ok && result?.success ? { success: true, output: result.data } : { success: false, error: result?.error ?? data.error ?? `HTTP ${res.status}` };
+};
+
 const HANDLERS: Record<string, TaskHandler> = {
+  confirm_action: handleConfirmAction,
   daily_brief: handleDailyBrief,
   check_idle_quests: handleCheckIdleQuests,
   memory_consolidation: handleMemoryConsolidation,

@@ -1,3 +1,4 @@
+import { needsTap } from "../../supabase/functions/_shared/actionRoutes";
 import type { ParsedAction, ExecutionResult, ActionClassification } from "./types";
 import { ActionSchema } from "./actionSchemas";
 import { logEvent } from "./logEvent";
@@ -170,7 +171,8 @@ export async function executeAction(action: ParsedAction): Promise<ExecutionResu
 
   // Before validation: a nested {type, params} payload fails the flat schemas and would take the legacy path below,
   // skipping the gate.
-  if (ALWAYS_CONFIRM.has(canonicalType)) {
+  const tapParams = { ...(action.payload as Record<string, any>), ...(action.payload as Record<string, any>)?.params };
+  if (ALWAYS_CONFIRM.has(canonicalType) || needsTap(canonicalType, tapParams)) {
     logEvent("action_executed", { type: action.type, classification: "CONFIRM", status: "pending_confirmation" });
     return { status: "pending_confirmation", action, message: `Action "${action.type}" requires confirmation before execution.` };
   }

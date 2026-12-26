@@ -9,6 +9,7 @@ import { truncateAtWord } from "../_shared/truncateAtWord.ts";
 import { formatPathwayStatus } from "../_shared/pathwayStatus.ts";
 import { tavilySearch, needsWebSearch, buildMavisPrompt, formatBeyonderTree } from "./promptBuilder.ts";
 import { trimPlaybooks } from "./playbooks.ts";
+import { needsTap } from "../_shared/actionRoutes.ts";
 import { buildSharedTruth } from "../_shared/context.ts";
 import { searchAppData, formatSearchBlock, type AppSearchHit } from "../_shared/appSearch.ts";
 import { buildRecallBlock } from "../_shared/recallBlock.ts";
@@ -1944,13 +1945,12 @@ ${telosData
               const heldPages      = new Set<string>();
 
               while (reactIter < REACT_MAX_ITER && totalActions < REACT_MAX_ACTIONS) {
-                // deploy_page is never run here: its tag goes to the app, which asks for an approval tap.
+                // Anything that sends, posts or publishes is never run here: its tag goes to the app, which asks for a tap.
                 const found = parseActionBlocks(accumulated);
-                const isPage = (b: { type: string }) => b.type.toLowerCase().trim() === "deploy_page";
-                const blocks = found.filter((b) => !isPage(b));
+                const blocks = found.filter((b) => !needsTap(b.type, b.params));
                 if (blocks.length === 0) break;
                 // actions_start makes the app drop what it has, so keep the tag to send again after the loop.
-                for (const b of found) if (isPage(b)) heldPages.add(JSON.stringify({ type: b.type, params: b.params }));
+                for (const b of found) if (needsTap(b.type, b.params)) heldPages.add(JSON.stringify({ type: b.type, params: b.params }));
 
                 controller.enqueue(enc.encode(`data: ${JSON.stringify({ step: "actions_start", count: blocks.length, iteration: reactIter + 1 })}\n\n`));
 
