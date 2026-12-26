@@ -17,8 +17,8 @@ function mismatches() {
       for (const m of n.type.members) {
         const name = m.name.getText().replace(/"/g,'');
         if (n.name.getText()==='Functions') { rpcs.add(name); continue; }
-        const row = m.type?.members?.find(x=>x.name.getText()==='Row');
-        if (row) tables[name] = new Set(row.type.members.map(x=>x.name.getText().replace(/"/g,'')));
+        const row = (m as any).type?.members?.find((x: any)=>x.name.getText()==='Row');
+        if (row) tables[name] = new Set(row.type.members.map((x: any)=>x.name.getText().replace(/"/g,'')));
       }
     }
     ts.forEachChild(n, walk);

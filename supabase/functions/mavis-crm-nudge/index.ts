@@ -77,10 +77,7 @@ serve(async (req) => {
     const overdueContacts: OverdueContact[] = [];
 
     for (const contact of allContacts) {
-      const cadenceDays: number =
-        contact.follow_up_days != null
-          ? contact.follow_up_days
-          : defaultCadence(contact.relationship_type ?? "");
+      const cadenceDays = defaultCadence(contact.relationship_type ?? "");
 
       const cadenceMs = cadenceDays * 24 * 60 * 60 * 1000;
 
@@ -110,42 +107,8 @@ serve(async (req) => {
       }
     }
 
-    // Find upcoming birthdays (within next 7 days)
-    interface BirthdayContact {
-      name: string;
-      daysUntil: number;
-    }
-
-    const upcomingBirthdays: BirthdayContact[] = [];
-    const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
-
-    for (const contact of allContacts) {
-      if (!contact.birthday) continue;
-
-      // Parse birthday, set to current year for comparison
-      const bday = new Date(contact.birthday);
-      const thisYearBday = new Date(
-        now.getFullYear(),
-        bday.getMonth(),
-        bday.getDate()
-      );
-
-      // If already passed this year, check next year
-      if (thisYearBday.getTime() < nowMs) {
-        thisYearBday.setFullYear(now.getFullYear() + 1);
-      }
-
-      const msUntil = thisYearBday.getTime() - nowMs;
-      if (msUntil >= 0 && msUntil <= sevenDaysMs) {
-        upcomingBirthdays.push({
-          name: contact.name,
-          daysUntil: Math.floor(msUntil / (24 * 60 * 60 * 1000)),
-        });
-      }
-    }
-
     // Nothing to nudge
-    if (overdueContacts.length === 0 && upcomingBirthdays.length === 0) {
+    if (overdueContacts.length === 0) {
       return new Response(JSON.stringify({ nudged: false }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -164,15 +127,6 @@ serve(async (req) => {
         );
       });
       contextLines.push("");
-    }
-
-    if (upcomingBirthdays.length > 0) {
-      contextLines.push("Upcoming birthdays (within 7 days):");
-      upcomingBirthdays.forEach((b) => {
-        contextLines.push(
-          `  - ${b.name}: ${b.daysUntil === 0 ? "TODAY" : "in " + b.daysUntil + " day(s)"}`
-        );
-      });
     }
 
     const contextStr = contextLines.join("\n");
@@ -211,7 +165,6 @@ serve(async (req) => {
       JSON.stringify({
         nudged: true,
         overdue: overdueContacts.length,
-        birthdays: upcomingBirthdays.length,
       }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
