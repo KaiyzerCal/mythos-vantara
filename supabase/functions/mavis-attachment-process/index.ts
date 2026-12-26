@@ -5,6 +5,7 @@
 // Body: { attachment_id: string }
 // Auth: requires user JWT (we read it to confirm ownership via service-role query).
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -342,7 +343,8 @@ async function describeWithAI(buf: ArrayBuffer, mime: string, fileName: string, 
   throw new Error(`No AI provider could read ${fileName} (${mime}). The AI providers are out of credit or rate-limited right now, and this file has no readable text layer. Retry once credits are available.`);
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   const sb = createClient(

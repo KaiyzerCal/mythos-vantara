@@ -2,7 +2,7 @@
 // Ingests sleep, heart rate, and daily readiness data from the Oura Ring API v2.
 // Upserts records into the health_metrics table for the authenticated user.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -55,6 +55,7 @@ async function fetchOura(endpoint: string, token: string, params: Record<string,
 // Main handler
 // ─────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

@@ -7,6 +7,7 @@
 //   4. Prune expired notification_stages dedupe rows
 // Runs Sunday 4am UTC via mavis_cron_config. verify_jwt = false.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { aiComplete } from "../_shared/providers.ts";
 
@@ -127,7 +128,8 @@ Respond with ONLY a JSON array of IDs to delete (may be empty):
   return { pruned_stale, pruned_overflow, deduped };
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

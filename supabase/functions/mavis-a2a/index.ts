@@ -16,7 +16,7 @@
 //   Accepts Bearer <service_role_key> (internal/cron) OR a valid Supabase user JWT.
 //   Inbound A2A tasks without user JWT act on behalf of MAVIS_OPERATOR_MAIN_ID.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -301,6 +301,7 @@ async function fetchAgentCard(agentUrl: string): Promise<{ ok: boolean; card?: u
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

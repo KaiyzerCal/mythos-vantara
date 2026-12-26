@@ -4,6 +4,7 @@
 // (POST {} — processes up to 10 contacts that haven't been enriched in 7 days).
 // Stores results in contacts.enrichment JSONB and updates last_enriched_at.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 
@@ -90,7 +91,8 @@ async function enrichContactWeb(name: string, email?: string, company?: string):
   }
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" },

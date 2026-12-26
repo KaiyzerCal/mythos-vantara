@@ -2,7 +2,7 @@
 // PLANNER decomposes goal → specialists run in parallel → synthesizer integrates → VALIDATOR reviews.
 // task_type presets bypass decomposition for known workflows (permit_roadmap, company_analysis, etc.).
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -551,6 +551,7 @@ async function validate(
 }
 
 // ── Main handler ──────────────────────────────────────────────────────────────
+const serve = operatorServe();
 serve(async (req: Request): Promise<Response> => {
   // CORS preflight
   if (req.method === "OPTIONS") {

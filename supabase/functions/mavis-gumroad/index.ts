@@ -13,6 +13,7 @@
 // GET/POST with ?action=list:
 //   Returns all Gumroad products for the account
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const supabase = createClient(
@@ -86,7 +87,8 @@ async function listGumroadProducts(): Promise<unknown[]> {
 // MAIN
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
 

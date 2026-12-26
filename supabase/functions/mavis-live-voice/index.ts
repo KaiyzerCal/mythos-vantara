@@ -3,6 +3,7 @@
 // Authorization headers on WebSocket upgrade requests. verify_jwt is set to false
 // in config.toml; we validate the Supabase token ourselves after WS connect.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { toGeminiFunctionDeclarations, toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
@@ -43,7 +44,8 @@ function upsample16to24(b64: string): string {
 
 const VOICES = ["Aoede", "Charon", "Fenrir", "Kore", "Puck"] as const;
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   // Upgrade WebSocket immediately — auth via first message.

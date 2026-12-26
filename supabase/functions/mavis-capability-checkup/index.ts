@@ -13,6 +13,7 @@
 // The result is saved as a note (so MAVIS can recall it) and read back through the get_capabilities action, so MAVIS
 // answers "can you do X?" from this table instead of from its prompt.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { composioToolkits } from "../_shared/composio.ts";
@@ -272,7 +273,8 @@ async function telegram(text: string) {
 }
 
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: { "Access-Control-Allow-Origin": "*" } });
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });

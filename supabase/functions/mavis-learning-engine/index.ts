@@ -8,6 +8,7 @@
 // Saves learned preferences to mavis_learned_preferences for mavis-agent to read.
 // Sends Telegram summary of any tier upgrades.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 
@@ -41,7 +42,8 @@ async function heartbeat(sb: any, status: "running" | "ok" | "error", error?: st
   }, { onConflict: "function_name" }).then(undefined, () => {});
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*" } });
 
   if (!isServiceRoleCaller(req)) {

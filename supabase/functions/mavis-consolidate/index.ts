@@ -6,6 +6,7 @@
 //   (default / no action)   — nightly Layer 1 + Layer 3 extraction
 //   "consolidate_memories"  — cluster near-duplicate memories by embedding similarity and merge
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
@@ -347,7 +348,8 @@ async function handleNightlyConsolidation(): Promise<Response> {
 // Entry point
 // ---------------------------------------------------------------------------
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method !== "POST" && req.method !== "GET") {
     return new Response("Method not allowed", { status: 405 });
   }

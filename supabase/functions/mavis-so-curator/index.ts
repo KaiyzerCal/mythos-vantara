@@ -4,7 +4,7 @@
 // proposes improvements or archives stale ones. Never auto-deletes.
 // Lifecycle: active → archived (always recoverable).
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { resolveAuthedUid } from "../_shared/auth.ts";
 import { claudeFetchBg as claudeFetch } from "../_shared/claudeCompat.ts";
@@ -25,6 +25,7 @@ For each template, output a JSON action:
 Be specific in improvements. Base recommendations on usage_count, success_count, and last_used_at.
 Keep the operator's intent — only suggest tactical improvements, not wholesale replacements.`;
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

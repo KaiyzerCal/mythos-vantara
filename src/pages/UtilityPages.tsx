@@ -3,7 +3,7 @@
 // ============================================================
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Loader2, LogIn, UserPlus, Settings, Bell, Shield, Crown, Sun, Moon, Zap } from "lucide-react";
+import { Loader2, Settings, Bell, Shield, Crown, Sun, Moon, Zap } from "lucide-react";
 import { useTheme } from "next-themes";
 import { supabase as _supabase } from "@/integrations/supabase/client";
 const supabase = _supabase as any;
@@ -36,12 +36,10 @@ function ThemeToggle() {
 
 // ─── AuthPage ──────────────────────────────────────────────
 export function AuthPage() {
-  const [mode, setMode] = useState<"login" | "signup">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     setError(null);
@@ -53,14 +51,8 @@ export function AuthPage() {
       // so the very first request thrown at it fails with a plain "Failed
       // to fetch" that has nothing to do with the entered credentials.
       await withTransientRetry(async () => {
-        if (mode === "login") {
-          const { error } = await supabase.auth.signInWithPassword({ email, password });
-          if (error) throw error;
-        } else {
-          const { error } = await supabase.auth.signUp({ email, password });
-          if (error) throw error;
-          setMessage("Check your email to confirm your account.");
-        }
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
       });
     } catch (e: any) {
       setError(isTransientFetchError(e)
@@ -84,25 +76,15 @@ export function AuthPage() {
         </div>
 
         <HudCard>
-          <div className="flex gap-2 mb-6">
-            {(["login", "signup"] as const).map((m) => (
-              <button key={m} onClick={() => setMode(m)} className={`flex-1 flex items-center justify-center gap-2 py-2 rounded text-xs font-mono uppercase transition-all ${mode === m ? "bg-primary/10 border border-primary/30 text-primary" : "border border-border text-muted-foreground hover:border-border/80"}`}>
-                {m === "login" ? <LogIn size={12} /> : <UserPlus size={12} />}
-                {m === "login" ? "Login" : "Sign Up"}
-              </button>
-            ))}
-          </div>
-
           <div className="space-y-3">
             <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Operator email" className="w-full bg-muted/30 border border-border rounded px-3 py-2.5 text-sm font-body focus:outline-none focus:border-primary/50 placeholder:font-mono placeholder:text-xs placeholder:text-muted-foreground" />
             <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Access code" onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
               className="w-full bg-muted/30 border border-border rounded px-3 py-2.5 text-sm font-body focus:outline-none focus:border-primary/50 placeholder:font-mono placeholder:text-xs placeholder:text-muted-foreground"
             />
             {error && <p className="text-xs font-mono text-destructive">{error}</p>}
-            {message && <p className="text-xs font-mono text-green-400">{message}</p>}
             <button onClick={handleSubmit} disabled={loading || !email || !password} className="w-full py-2.5 bg-primary/10 border border-primary/30 text-primary rounded font-mono text-sm hover:bg-primary/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2">
               {loading ? <Loader2 size={14} className="animate-spin" /> : null}
-              {mode === "login" ? "ACCESS VANTARA.EXE" : "INITIALIZE PROFILE"}
+              ACCESS VANTARA.EXE
             </button>
           </div>
 

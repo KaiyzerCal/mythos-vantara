@@ -6,7 +6,7 @@
 // Actions: create_post | publish_post | list_posts | get_stats
 //          add_subscriber | list_subscribers | get_subscriber | send_broadcast
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,6 +50,7 @@ function mdToHtml(text: string): string {
     .join("\n");
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

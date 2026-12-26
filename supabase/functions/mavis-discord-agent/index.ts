@@ -10,7 +10,7 @@
 //          delete_message | create_thread | add_reaction | pin_message
 //          get_channel | send_embed
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -70,6 +70,7 @@ function chunk(text: string, limit = MAX_CHARS): string[] {
   return chunks;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

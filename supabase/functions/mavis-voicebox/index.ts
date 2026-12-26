@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 // Proxy edge function for self-hosted Voicebox (https://github.com/KaiyzerCal/voicebox)
@@ -33,6 +33,7 @@ async function safeFetch(url: string, opts?: RequestInit): Promise<Response | nu
   }
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

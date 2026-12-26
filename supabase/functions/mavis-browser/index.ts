@@ -15,7 +15,7 @@
  *   screenshot — return base64 PNG of current page
  */
 
-import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const CORS = {
@@ -29,6 +29,7 @@ const BB_PROJ  = Deno.env.get("BROWSERBASE_PROJECT_ID") ?? "";
 const SB_URL   = Deno.env.get("SUPABASE_URL")           ?? "";
 const SB_KEY   = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 

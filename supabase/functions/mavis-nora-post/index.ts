@@ -10,6 +10,7 @@
 // POST request body:
 //   { userId, content, replyToTweetId? }
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const supabase = createClient(
@@ -140,7 +141,8 @@ const TWITTER_API_SECRET = Deno.env.get("TWITTER_API_SECRET");
 const TWITTER_NORA_ACCESS_TOKEN = Deno.env.get("TWITTER_NORA_ACCESS_TOKEN");
 const TWITTER_NORA_ACCESS_SECRET = Deno.env.get("TWITTER_NORA_ACCESS_SECRET");
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
 
   // Guard: all credentials must be present

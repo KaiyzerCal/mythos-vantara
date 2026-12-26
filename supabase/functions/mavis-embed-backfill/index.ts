@@ -11,7 +11,7 @@
 // NULL, so re-running continues where it stopped and running it twice is
 // harmless. Call it repeatedly until `remaining` reaches 0.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { embedText, embeddableText, embeddingKey, lastEmbeddingFailure } from "../_shared/embedding.ts";
 import { EMBEDDABLE_TABLES } from "../_shared/embeddableTables.ts";
@@ -63,6 +63,7 @@ function onlyEmbeddable(q: any, titleCol: string | undefined, bodyCol: string, b
   return bodyIsJson ? q.not(bodyCol, "is", null) : q.not(bodyCol, "match", BLANK);
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

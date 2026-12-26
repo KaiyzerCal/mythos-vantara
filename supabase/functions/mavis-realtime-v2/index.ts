@@ -1,6 +1,8 @@
 // MAVIS Realtime v2 — OpenAI Realtime API v2 WebSocket proxy
 // Reasoning-capable voice with multilingual translation support.
 
+import { operatorServe } from "../_shared/guard.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, upgrade, connection",
@@ -9,7 +11,8 @@ const corsHeaders = {
 const OPENAI_KEY = Deno.env.get("OPENAI_API") ?? Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_REALTIME_URL = "wss://api.openai.com/v1/realtime";
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   const upgrade = req.headers.get("upgrade");

@@ -4,6 +4,7 @@
 // daily is open, issues up to three from the skills nothing is training. Opt-outs live in
 // profiles.notification_settings.system ({ daily, penalties, acting_pool }); nothing is issued during quiet hours (22:00-05:00 local).
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { loadNeglectedList } from "../_shared/skillCoverageLoad.ts";
@@ -38,7 +39,8 @@ async function telegram(text: string) {
   }).catch(() => {});
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   try {
     const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });

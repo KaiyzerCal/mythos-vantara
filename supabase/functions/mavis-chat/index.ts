@@ -1,5 +1,5 @@
 import { isImageRequest } from "../_shared/imageIntent.ts";
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 import { scoreImportance, compressBlock, isHighStakesQuery, estimateLlmCost, detectFacets } from "./utils.ts";
@@ -50,6 +50,7 @@ const DEV_MODE = Object.keys(BOUND_OPERATORS).length === 0;
 // Shorter than the vision agent's default five-part analysis, so long videos finish inside the time window.
 const YT_BRIEF_PROMPT = "You are watching a YouTube video. Give a concise analysis: what it is and who is in it, the 5-8 key ideas with specifics (names, numbers, frameworks), concrete takeaways someone could act on, and 3-5 key moments with approximate timestamps. Mention important on-screen visuals only if they add meaning.";
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

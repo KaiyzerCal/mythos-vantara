@@ -11,7 +11,7 @@
 //   DISCORD_PUBLIC_KEY        — Ed25519 public key for interaction verification
 //   ANTHROPIC_API_KEY         — for AI content generation
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -236,6 +236,8 @@ async function handleInteract(req: Request, rawBody: string): Promise<Response> 
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
+// Discord signs interactions; the handler verifies
+const serve = operatorServe((req) => req.headers.has("x-signature-ed25519"));
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);

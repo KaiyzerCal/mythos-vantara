@@ -5,6 +5,7 @@
 // to Telegram. Deduplicates via mavis_meeting_briefs_sent so each event
 // only gets one brief.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -131,7 +132,8 @@ Format using Telegram markdown (*bold*, _italic_). Keep total under 500 words.`,
   return text || "Brief unavailable — no AI provider configured.";
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" },

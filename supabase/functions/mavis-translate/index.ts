@@ -8,7 +8,7 @@
 // DeepL free tier: set DEEPL_API_KEY (https://www.deepl.com/pro-api)
 // Falls back to Gemini translate as last resort.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -91,6 +91,7 @@ async function translateWithGemini(text: string, source: string, target: string)
   }
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

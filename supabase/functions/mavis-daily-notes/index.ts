@@ -7,6 +7,7 @@
 //   TELEGRAM_OPERATOR_USER_ID — whose data to summarize
 //   TELEGRAM_BOT_TOKEN + TELEGRAM_OPERATOR_CHAT_ID — optional Telegram notification
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { aiComplete } from "../_shared/providers.ts";
@@ -47,7 +48,8 @@ function todayRange(): { start: string; end: string } {
 // MAIN
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" },

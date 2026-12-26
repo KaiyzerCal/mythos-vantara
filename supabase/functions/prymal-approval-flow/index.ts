@@ -19,7 +19,7 @@
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 //   RESEND_API_KEY, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const CORS = {
@@ -180,6 +180,8 @@ async function executeAction(item: any, overrideDraft?: string): Promise<{ ok: b
 }
 
 // ── Route handler ──────────────────────────────────────────────────────────
+// one-time links in email
+const serve = operatorServe((req) => req.method === "GET" && /\/(approve|reject)\/[^/]+$/.test(new URL(req.url).pathname));
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 

@@ -6,6 +6,7 @@
 // Deploy: https://github.com/remsky/Kokoro-FastAPI  (Docker image available)
 // Set: KOKORO_API_URL=http://your-server:8880
 
+import { operatorServe } from "../_shared/guard.ts";
 import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 import { toSpeakable } from "../_shared/speakable.ts";
 
@@ -106,7 +107,8 @@ function clean(text: string): string {
   return t.slice(0, 4500);
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }

@@ -3,7 +3,7 @@
 // Called after significant interactions to capture what worked and what didn't.
 // Also runs weekly to consolidate signals into lasting preference updates.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -91,6 +91,7 @@ Return ONLY valid JSON array.`;
   }
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const json = (data: unknown, status = 200) =>

@@ -8,7 +8,7 @@
 //   5. Runs mavis-agent with findings — auto-tier actions execute immediately
 //   6. Logs results to mavis_trigger_log
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 
@@ -406,6 +406,7 @@ async function upsertLastChecked(userId: string, adminSb: ReturnType<typeof crea
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

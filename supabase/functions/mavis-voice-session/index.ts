@@ -1,6 +1,6 @@
 // MAVIS Voice Session — creates an ephemeral OpenAI Realtime API token
 // so the browser can connect directly via WebRTC without exposing the API key.
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
 import { buildRealtimeSessionBody, mintRealtimeSecret, DEFAULT_REALTIME_MODEL } from "../_shared/realtimeSession.ts";
@@ -33,6 +33,7 @@ when the operator asks for anything that maps to one, the same as you would in t
 say you can't do something if a tool covers it, and never invent an id — use only ids given to \
 you in the SKILLS/ACTIVE QUESTS context below.`;
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") {

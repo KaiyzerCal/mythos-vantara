@@ -2,6 +2,7 @@
 // Actions: add_feed | list_feeds | remove_feed | fetch | fetch_all (cron)
 // fetch_all is called by mavis-heartbeat with service-role key (no user JWT)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -138,7 +139,8 @@ async function fetchFeedForUser(
 }
 
 // ─── Main handler ─────────────────────────────────────────────
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -4,7 +4,7 @@
 // GET /numbers → list available phone numbers from VAPI
 // DELETE /release → release a phone number
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -21,6 +21,7 @@ const VAPI_BASE = "https://api.vapi.ai";
 // The inbound webhook URL for MAVIS receptionist
 const INBOUND_WEBHOOK_URL = `${SB_URL}/functions/v1/mavis-receptionist-inbound`;
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

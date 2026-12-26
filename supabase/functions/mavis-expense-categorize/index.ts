@@ -2,6 +2,7 @@
 // Given a description + amount, returns: category, tax_deductible, merchant_type, confidence
 // Called from FinancePage on description blur / "Auto-detect" button, and from Plaid webhook.
 
+import { operatorServe } from "../_shared/guard.ts";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.3";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { claudeCreate } from "../_shared/claudeCompat.ts";
@@ -35,7 +36,8 @@ Also determine:
 Respond ONLY with valid JSON, no markdown:
 {"category": "...", "tax_deductible": true, "merchant_type": "...", "confidence": 0.9}`;
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   try {

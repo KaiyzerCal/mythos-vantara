@@ -3,7 +3,7 @@
 // Creates a custom gpt-4o-mini model trained on your actual conversations
 // verify_jwt = false (called from mavis-self-improve with service-role key)
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -88,6 +88,7 @@ async function pollJobStatus(jobId: string): Promise<{ status: string; fine_tune
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

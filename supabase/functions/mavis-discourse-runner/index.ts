@@ -5,6 +5,7 @@
 //   Stage 3 — MAVIS synthesis: integrates all perspectives into verdicts + actions
 // Persists the full transcript to mavis_council_discourse.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { reembedRow } from "../_shared/reembedRow.ts";
 import { aiComplete } from "../_shared/providers.ts";
@@ -133,7 +134,8 @@ Synthesize this into a MAVIS VERDICT:
 Write as MAVIS. Structured, sharp, forward-looking. No throat-clearing.`;
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   try {

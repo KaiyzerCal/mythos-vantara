@@ -2,6 +2,7 @@
 // Actions: search | get | save_to_vault
 // Uses arXiv Atom API (free, no key required)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -62,7 +63,8 @@ function parseEntry(entry: string) {
   };
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

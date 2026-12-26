@@ -3,6 +3,7 @@
 // Checks mavis_function_health for stale or errored background functions.
 // Sends a Telegram alert for anything that hasn't run within its expected window.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SUPABASE_URL  = Deno.env.get("SUPABASE_URL")!;
@@ -22,7 +23,8 @@ async function tgAlert(text: string): Promise<void> {
   }).catch(() => {});
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*" } });
 
   const sb  = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });

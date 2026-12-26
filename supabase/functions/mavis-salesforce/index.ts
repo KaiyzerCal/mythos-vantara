@@ -3,7 +3,7 @@
 // Actions: get_auth_url | exchange_code | query | search | get_record |
 //          create_record | update_record | log_activity | get_crm_context
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const SB_URL   = Deno.env.get("SUPABASE_URL")!;
@@ -130,6 +130,7 @@ function sfError(r: { status: number; data: unknown }): Error {
 
 // ── Handler ──────────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

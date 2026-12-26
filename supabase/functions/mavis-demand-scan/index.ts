@@ -1,3 +1,4 @@
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -37,7 +38,8 @@ async function callAI(prompt: string): Promise<string> {
   return (await callWithFallback("grok", [{ role: "user", content: prompt }], "", PROVIDER_KEYS)).content;
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   try {
     if (req.method !== "POST") {
       return new Response(JSON.stringify({ error: "Method not allowed" }), {

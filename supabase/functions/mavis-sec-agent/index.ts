@@ -4,7 +4,7 @@
 //
 // Actions: search_company | get_filings | get_facts | get_insider_trades | get_filing_text
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +25,7 @@ function padCik(cik: string | number): string {
   return String(cik).padStart(10, "0");
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

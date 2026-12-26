@@ -4,6 +4,7 @@
 // queueing it in mavis_action_queue (approve tier) and pinging Telegram.
 // Also creates a loose_thread for any action items detected.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -99,7 +100,8 @@ Respond ONLY with valid JSON: { "subject": "...", "body": "...", "actionItems": 
   }
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" },

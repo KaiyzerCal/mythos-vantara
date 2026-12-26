@@ -2,6 +2,7 @@
 // Actions: create_link_token | exchange_token | sync_transactions | get_accounts
 // Uses Plaid sandbox/development/production depending on PLAID_ENV env var.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const supabase = createClient(
@@ -36,7 +37,8 @@ async function plaid(endpoint: string, body: Record<string, unknown>) {
   return res.json();
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   try {

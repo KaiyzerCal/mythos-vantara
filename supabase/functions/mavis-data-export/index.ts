@@ -2,7 +2,7 @@
 // Called daily by pg_cron. Keeps 30 days of rolling backups per user.
 // Also callable manually: POST /functions/v1/mavis-data-export { user_id: "..." }
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -25,6 +25,7 @@ const EXPORT_TABLES: Array<{ table: string; userCol: string; limit: number }> = 
   { table: "mavis_inbound_emails", userCol: "user_id", limit: 1000 },
 ];
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 

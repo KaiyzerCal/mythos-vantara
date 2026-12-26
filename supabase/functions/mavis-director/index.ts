@@ -18,6 +18,7 @@
 //   save_knowledge    → insert into mavis_knowledge
 //   queue_autonomous_task → insert into mavis_autonomous_tasks
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { aiComplete } from "../_shared/providers.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
@@ -1200,7 +1201,8 @@ If recipient email isn't clear, set to is empty string.`,
 // MAIN HANDLER
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

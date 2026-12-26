@@ -10,6 +10,7 @@
 // Trigger: POST with { user_id?: string } — defaults to TELEGRAM_OPERATOR_USER_ID
 // Auth: service-role key required (pass as Authorization: Bearer <service_key>)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 import { aiComplete } from "../_shared/providers.ts";
@@ -25,7 +26,8 @@ async function callAI(prompt: string, _key?: string): Promise<string> {
   return content;
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   if (!isServiceRoleCaller(req)) {

@@ -6,6 +6,7 @@
 //   TELEGRAM_BOT_TOKEN          — from @BotFather
 //   TELEGRAM_OPERATOR_CHAT_ID   — operator's Telegram user/chat ID
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -79,7 +80,8 @@ async function sendChunked(chatId: string, text: string, parseMode = "MarkdownV2
 // MAIN HANDLER
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   const json = (data: unknown, status = 200) =>

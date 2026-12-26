@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 // @ts-ignore — web-push is CommonJS at runtime; @types/web-push has no default export
 import webpush from "https://esm.sh/web-push@3.6.7";
@@ -67,6 +67,7 @@ async function buildApnsJwt(keyId: string, teamId: string, authKey: string): Pro
   return `${signingInput}.${sigB64}`;
 }
 
+const serve = operatorServe();
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });

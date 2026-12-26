@@ -2,6 +2,7 @@
 // Actions: search | get | trending
 // Uses Gamma API (free, no auth required for reads)
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -43,7 +44,8 @@ function formatMarket(m: any) {
   };
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

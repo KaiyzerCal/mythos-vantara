@@ -3,6 +3,7 @@
 // Prioritises notes tagged #lesson, #insight, #principle, #strategy, #system.
 // Triggered daily at 08:00 UTC via pg_cron, or by /review Telegram command.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
 
@@ -48,7 +49,8 @@ async function sendNoteWithButtons(note: any, index: number, total: number): Pro
   }).catch(() => {});
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, {
       headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type" },

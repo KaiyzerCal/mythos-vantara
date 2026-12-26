@@ -2,6 +2,7 @@
 // Fetches mavis_notes and converts each to markdown with YAML frontmatter
 // Compatible with Obsidian vaults — wikilinks, tags, backlinks preserved
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -50,7 +51,8 @@ function noteToMarkdown(note: Record<string, any>): string {
   return `${frontmatter}\n\n# ${note.title ?? "Untitled"}\n\n${body}`;
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

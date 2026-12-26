@@ -7,6 +7,7 @@
 //
 // Each cron run advances one step. Claude observes results and replans if needed.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { fetchAllRows } from "../_shared/pagination.ts";
@@ -2166,7 +2167,8 @@ const HANDLERS: Record<string, TaskHandler> = {
 // MAIN
 // ─────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

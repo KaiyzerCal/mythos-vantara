@@ -2,6 +2,7 @@
 // Reads the data, saves a "MAVIS Balance Report" note (so MAVIS can recall it) and sends a short Telegram summary.
 // Read-only apart from that note. Service-role only; { dry_run: true } returns the report without writing or sending.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
@@ -24,7 +25,8 @@ function render(r: Awaited<ReturnType<typeof loadBalance>>): string {
   return L.join("\n");
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   try {
     const dry = ((await req.json().catch(() => ({}))) as { dry_run?: boolean }).dry_run === true;

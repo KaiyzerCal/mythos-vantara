@@ -5,7 +5,7 @@
 // Actions: list_orders | get_order | list_products | create_product | update_product
 //          list_customers | get_customer | get_inventory | update_inventory | list_refunds
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -46,6 +46,7 @@ async function shopReq(path: string, method = "GET", body?: unknown): Promise<an
   return data;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

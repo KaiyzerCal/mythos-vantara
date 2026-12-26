@@ -2,6 +2,7 @@
 // Checks env vars, OAuth tokens, and API reachability
 // Upserts results to mavis_health_checks per user
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -99,7 +100,8 @@ async function checkSupabase(): Promise<CheckResult> {
   }
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -4,7 +4,7 @@
 // The persona's finetune_status is set to "training" and the job ID persisted so
 // navi-finetune-check can poll for completion and swap in the new model.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -15,6 +15,7 @@ const corsHeaders = {
 const MIN_EXAMPLES = 50;   // refuse if fewer training pairs than this
 const MAX_EXAMPLES = 1000; // cap to keep fine-tune cost predictable
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

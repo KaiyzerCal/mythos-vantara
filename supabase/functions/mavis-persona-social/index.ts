@@ -13,7 +13,7 @@
 //   {cred_prefix}_ACCESS_SECRET                — per-persona Twitter token secret
 //   {cred_prefix}_AUTHOR_URN                   — per-persona LinkedIn author URN (optional)
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -273,6 +273,7 @@ function buildSystemPrompt(persona: any, platform: string): string {
 // MAIN
 // ─────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

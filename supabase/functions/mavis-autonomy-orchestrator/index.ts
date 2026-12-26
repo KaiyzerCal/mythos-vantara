@@ -3,6 +3,7 @@
 // GET  -> returns recent plans, steps, queued actions, and runs for the calling user
 // POST -> creates a new plan from a goal, seeds initial steps, and kicks the engine
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { aiComplete } from "../_shared/providers.ts";
 
@@ -53,7 +54,8 @@ function normalizeStepType(t: unknown): string {
   return STEP_TYPES.has(v) ? v : (LEGACY_STEP_TYPES[v] ?? "write");
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

@@ -14,6 +14,7 @@
 // Callers: the pg_cron job (service-role key -> every user's active plans) and the
 // Autonomy tab's "Run cycle" button via the orchestrator (a user -> only their plans).
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { aiComplete } from "../_shared/providers.ts";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
@@ -200,7 +201,8 @@ async function finishIfDone(sb: Sb, planId: string, prefix = ""): Promise<string
   return `${prefix}${prefix ? "; " : ""}${done}/${rows.length} done${complete ? " — plan complete" : ""}`;
 }
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
 

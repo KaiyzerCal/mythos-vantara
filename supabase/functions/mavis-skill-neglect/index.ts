@@ -2,13 +2,15 @@
 // With over a thousand skills, some get forgotten. Once a week this lists the ones with no open quest and no recent
 // progress (most progress at risk first) and offers to turn them into quests. Read-only; sends one Telegram message.
 
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "Content-Type": "application/json" } });
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (!isServiceRoleCaller(req)) return json({ error: "Unauthorized" }, 401);
   try {
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });

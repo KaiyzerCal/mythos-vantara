@@ -5,7 +5,7 @@
 //
 // Actions: send_sms | send_whatsapp | list_messages | check_message | send_bulk
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -63,6 +63,7 @@ function e164(num: string): string {
   return num.startsWith("+") ? `+${clean}` : `+1${clean}`; // default US if no +
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

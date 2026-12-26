@@ -6,7 +6,7 @@
 // Actions: list_records | get_record | create_record | update_record | delete_record
 //          search_records | list_bases | list_tables | enrich_record
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { callWithFallback } from "../_shared/providers.ts";
 
 const corsHeaders = {
@@ -60,6 +60,7 @@ async function atMetaReq(path: string): Promise<any> {
   return data;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 

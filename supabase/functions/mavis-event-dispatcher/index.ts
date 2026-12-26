@@ -4,6 +4,7 @@
 // Routes each event to the appropriate MAVIS response (Telegram alert,
 // emotion tag, budget check, next-quest suggestion, XP award, etc.)
 
+import { operatorServe } from "../_shared/guard.ts";
 import Anthropic from "https://esm.sh/@anthropic-ai/sdk@0.27.3";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -140,7 +141,8 @@ async function onTaskCompleted(record: any, user_id: string) {
 
 // ── Main handler ──────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+const serve = operatorServe();
+serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
 
   try {

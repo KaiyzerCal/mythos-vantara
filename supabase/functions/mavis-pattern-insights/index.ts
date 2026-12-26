@@ -4,7 +4,7 @@
 // calls GPT-4o-mini to surface 3-5 actionable insights, and upserts them
 // into mavis_insights. Optionally notifies via Telegram.
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -192,6 +192,7 @@ Return ONLY a valid JSON array with no prose:
 // Main handler
 // ─────────────────────────────────────────────────────────────
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });

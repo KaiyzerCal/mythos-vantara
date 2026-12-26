@@ -5,7 +5,7 @@
 //
 // Actions: get_user | list_event_types | list_events | get_event | cancel_event | list_invitees
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { operatorServe } from "../_shared/guard.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -52,6 +52,7 @@ async function getUserUri(): Promise<string> {
   return _userUri!;
 }
 
+const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
