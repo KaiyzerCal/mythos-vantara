@@ -111,7 +111,7 @@ serve(async (req) => {
     if (includeVault) {
       const { data: vault } = await sb
         .from("vault_entries")
-        .select("title, content, created_at")
+        .select("title, content, category, created_at")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(500);
@@ -119,8 +119,8 @@ serve(async (req) => {
       for (const entry of vault ?? []) {
         const date = entry.created_at ? new Date(entry.created_at).toISOString().split("T")[0] : "unknown";
         const title = entry.title ?? `Vault ${date}`;
-        const tags = (entry.tags ?? []).map((t: string) => `"${t}"`).join(", ");
-        const frontmatter = `---\ntitle: "${title.replace(/"/g, '\\"')}"\ndate: ${date}\ntags: [${tags}, "vault"]\n---\n\n`;
+        const tags = entry.category ? `"${entry.category}", ` : "";
+        const frontmatter = `---\ntitle: "${title.replace(/"/g, '\\"')}"\ndate: ${date}\ntags: [${tags}"vault"]\n---\n\n`;
         files.push({ folder: "MAVIS/Vault", filename: `${toObsidianFilename(title)}.md`, content: frontmatter + (entry.content ?? "") });
       }
     }
