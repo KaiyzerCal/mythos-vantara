@@ -1037,6 +1037,14 @@ export const CreateWebsiteSchema = z.object({
   price_cents: z.number().int().min(0).optional(),
 });
 
+// DEPLOY PAGE — write one page from a brief and put it online (Cloudflare Pages)
+export const DeployPageSchema = z.object({
+  type: z.literal("deploy_page"),
+  title: z.string().min(1),
+  brief: z.string().optional(),
+  html: z.string().optional(),
+});
+
 // PUBLISH WEBPAGE — publish a specific page to an existing project's WP site
 export const PublishWebpageSchema = z.object({
   type: z.literal("publish_webpage"),
@@ -1316,6 +1324,7 @@ export const ActionSchema = z.discriminatedUnion("type", [
   PlanExecuteSchema,
   CreateWebsiteSchema,
   PublishWebpageSchema,
+  DeployPageSchema,
   CreateWidgetSchema,
   AnalyzeVideoSchema,
   GenerateClipsSchema,
