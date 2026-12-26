@@ -345,7 +345,6 @@ All 19 invest-* skills belong to the Analyst role and power the 4-member Berkshi
 | `mavis-browser-agent` | Conversational browser agent |
 | `mavis-deploy` | General deployment orchestrator |
 | `mavis-vercel-agent` | Vercel deployment management |
-| `mavis-netlify` | Netlify deployment management |
 
 ### CRM & Business
 | Function | Purpose |

@@ -187,7 +187,6 @@ import "./learning-engine/index";
 import "./auto-journal/index";
 
 // ── Business & Developer ───────────────────────────────────────────────────────
-import "./netlify-deploy/index";
 import "./vercel-deploy/index";
 import "./terminal/index";
 import "./python-run/index";

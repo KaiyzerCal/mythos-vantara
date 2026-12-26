@@ -180,7 +180,7 @@ INTEGRATIONS ALREADY LIVE:
 Communication — Twilio SMS, Twilio WhatsApp, Resend email (manual or AI-written body), VAPI outbound AI phone calls (MAVIS speaks on your behalf), VAPI AI receptionist (handles inbound calls), Slack messaging, Telegram push notifications + incoming Telegram bot (text/voice/photo/video — serves both Calvin and Caliyah; voice auto-transcribed via Whisper, photos analyzed via Gemini 2.5 Flash via mavis-vision-agent, videos fully analyzed with visual+audio+timestamps via Gemini Files API; /speak command translates text to audio in any language), in-app push notifications, translate_speak action (Claude translation → OpenAI TTS → MP3 audio, optionally sent to Telegram)
 Social as Nora Vale — Twitter/X posts, LinkedIn posts, Instagram posts + captions, TikTok video posts, Discord; all platforms support manual content OR AI-generated content
 Productivity — Google Calendar, Google Drive, Gmail, Google Contacts, Google Tasks, Google My Business (list/reply to reviews, AI-powered review monitor → Sheets), Reclaim.ai, Readwise highlights, Obsidian export
-Dev & Deploy — GitHub sync, Netlify deployment, WordPress publishing
+Dev & Deploy — GitHub sync, Cloudflare Pages deployment, WordPress publishing
 Commerce — Stripe management, Gumroad product creation and listing
 Health & Wearables — Oura ring, Strava, Whoop
 Smart Home — Home Assistant, Philips Hue (turn on/off, scenes, temperature, any entity)

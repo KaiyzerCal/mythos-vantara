@@ -116,28 +116,20 @@ export default function WebsiteBuilderPage() {
   const htmlMultiImportRef = useRef<HTMLInputElement>(null);
 
   // Multi-provider deployment
-  type DeployProvider = "netlify" | "vercel" | "cloudflare" | "railway" | "hostinger";
+  type DeployProvider = "vercel" | "cloudflare" | "railway" | "hostinger";
   const [deployProvider, setDeployProvider] = useState<DeployProvider>(() =>
-    (localStorage.getItem("deploy_provider") as DeployProvider) ?? "netlify"
+    (localStorage.getItem("deploy_provider_v2") as DeployProvider) ?? "cloudflare"
   );
   const [deployTokens, setDeployTokens] = useState<Record<string, string>>(() => {
     try {
       const saved = localStorage.getItem("deploy_tokens");
-      const parsed: Record<string, string> = saved ? JSON.parse(saved) : {};
-      // Migrate old netlify token
-      if (!parsed.netlify) parsed.netlify = localStorage.getItem("netlify_token") ?? "";
-      return parsed;
+      return saved ? JSON.parse(saved) : {};
     } catch { return {}; }
   });
   const [isDeploying, setIsDeploying] = useState(false);
   const [deployedUrl, setDeployedUrl] = useState<string | null>(null);
   // Pages excluded from deploy (all enabled by default)
   const [disabledPages, setDisabledPages] = useState<Set<string>>(new Set());
-
-  // Backward compat aliases used in legacy code below
-  const netlifyToken = deployTokens.netlify ?? "";
-  const isDeployingToNetlify = isDeploying && deployProvider === "netlify";
-  const netlifyUrl = deployedUrl;
 
   // WordPress.com OAuth — new project form
   const [wpAuthMode, setWpAuthMode] = useState<"app_password" | "wpcom">("app_password");
@@ -216,7 +208,7 @@ export default function WebsiteBuilderPage() {
 
   const handleSelectProject = async (project: any) => {
     setSelectedProject(project);
-    setDeployedUrl((project as any).deploy_url ?? project.netlify_site_url ?? null);
+    setDeployedUrl((project as any).deploy_url ?? project.preview_url ?? project.netlify_site_url ?? null);
     setDisabledPages(new Set());
     await loadProjectPages(project.id);
   };
@@ -628,20 +620,14 @@ export default function WebsiteBuilderPage() {
   };
 
   // ── Unified deploy / download ──────────────────────────────
-  const deployToNetlify = async () => deploy(); // backward compat
-
   const deploy = async () => {
     if (isDeploying) return;
     if (!selectedProject) return;
     const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
     // Validate credentials
-    if (deployProvider === "netlify" && !deployTokens.netlify)
-      return toast.error("Enter your Netlify personal access token first");
     if (deployProvider === "vercel" && !deployTokens.vercel)
       return toast.error("Enter your Vercel personal access token first");
-    if (deployProvider === "cloudflare" && (!deployTokens.cloudflare_token || !deployTokens.cloudflare_account_id))
-      return toast.error("Enter your Cloudflare API token and Account ID first");
 
     setIsDeploying(true);
     try {
@@ -730,21 +716,18 @@ export default function WebsiteBuilderPage() {
 
       // ── Build provider-specific payload ─────────────────────
       const slug = siteTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const existingProjectId = (selectedProject as any).deploy_project_id
-        ?? selectedProject.netlify_site_id;
+      // An id saved by another host means nothing to this one.
+      const existingProjectId: string | undefined = (selectedProject as any).deploy_provider === deployProvider
+        ? (selectedProject as any).deploy_project_id ?? undefined
+        : undefined;
 
       const providerPayload: Record<string, unknown> = { provider: deployProvider, files };
-      if (deployProvider === "netlify") {
-        providerPayload.token = deployTokens.netlify;
-        providerPayload.site_id = existingProjectId ?? undefined;
-        providerPayload.site_name = `mavis-${slug}-${selectedProject.id?.slice(0, 6)}`;
-      } else if (deployProvider === "vercel") {
+      if (deployProvider === "vercel") {
         providerPayload.token = deployTokens.vercel;
         providerPayload.project_name = `mavis-${slug}`;
       } else if (deployProvider === "cloudflare") {
-        providerPayload.token = deployTokens.cloudflare_token;
-        providerPayload.account_id = deployTokens.cloudflare_account_id;
-        providerPayload.project_name = existingProjectId ?? `mavis-${slug}`;
+        // Credentials live in the function secrets. The id suffix keeps two sites with one title apart.
+        providerPayload.project_name = existingProjectId ?? `mavis-${slug.slice(0, 40)}-${selectedProject.id?.slice(0, 6)}`;
       }
       // railway / hostinger: no credentials needed — returns base64 ZIP
 
@@ -783,27 +766,16 @@ export default function WebsiteBuilderPage() {
       const liveUrl: string = deployData.deploy_url ?? "";
       const projectId: string = deployData.project_id ?? existingProjectId ?? "";
 
-      const updatePayload: Record<string, any> = {
-        deploy_provider: deployProvider,
-        deploy_project_id: projectId,
-      };
-      if (liveUrl) updatePayload.deploy_url = liveUrl;
+      // The address is saved on its own: preview_url exists even where the deploy_* columns do not.
+      if (liveUrl) await supabase.from("website_projects").update({ preview_url: liveUrl }).eq("id", selectedProject.id);
+      await supabase.from("website_projects")
+        .update({ deploy_provider: deployProvider, deploy_project_id: projectId, deploy_url: liveUrl || null } as any)
+        .eq("id", selectedProject.id);
 
-      // Also keep legacy Netlify columns in sync
-      if (deployProvider === "netlify") {
-        updatePayload.netlify_site_id = projectId;
-        if (liveUrl) updatePayload.netlify_site_url = liveUrl;
-        if (deployData.deploy_id) updatePayload.netlify_deploy_id = deployData.deploy_id;
-        updatePayload.netlify_deploy_status = "ready";
-      }
+      setSelectedProject((p: any) => ({ ...p, deploy_provider: deployProvider, deploy_url: liveUrl, preview_url: liveUrl, deploy_project_id: projectId }));
+      if (liveUrl) setDeployedUrl(liveUrl);
 
-      await supabase.from("website_projects").update(updatePayload).eq("id", selectedProject.id);
-
-      const finalUrl = liveUrl || (selectedProject as any).deploy_url || selectedProject.netlify_site_url;
-      setSelectedProject((p: any) => ({ ...p, deploy_url: liveUrl, deploy_project_id: projectId, netlify_site_id: projectId, netlify_site_url: finalUrl }));
-      if (finalUrl) setDeployedUrl(finalUrl);
-
-      const providerLabel = { netlify: "Netlify", vercel: "Vercel", cloudflare: "Cloudflare Pages" }[deployProvider] ?? deployProvider;
+      const providerLabel = { vercel: "Vercel", cloudflare: "Cloudflare Pages" }[deployProvider] ?? deployProvider;
       toast.success(`Site deployed to ${providerLabel}!`);
     } catch (err: any) {
       toast.error(err.message ?? "Deployment failed");
@@ -1556,14 +1528,14 @@ function getElementPath(el) {
                       </CardTitle>
                       <CardDescription className="text-xs">
                         Deploy all pages as a live website instantly.
-                        {((selectedProject as any).deploy_url || selectedProject.netlify_site_url) && (
+                        {((selectedProject as any).deploy_url || selectedProject.preview_url || selectedProject.netlify_site_url) && (
                           <a
-                            href={(selectedProject as any).deploy_url ?? selectedProject.netlify_site_url}
+                            href={(selectedProject as any).deploy_url ?? selectedProject.preview_url ?? selectedProject.netlify_site_url}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="ml-1 text-emerald-400 hover:underline font-mono"
                           >
-                            {(selectedProject as any).deploy_url ?? selectedProject.netlify_site_url}
+                            {(selectedProject as any).deploy_url ?? selectedProject.preview_url ?? selectedProject.netlify_site_url}
                           </a>
                         )}
                       </CardDescription>
@@ -1571,32 +1543,16 @@ function getElementPath(el) {
                     <CardContent className="px-5 pb-4 space-y-3">
                       {/* Provider tabs */}
                       <div className="flex gap-1 flex-wrap">
-                        {(["netlify","vercel","cloudflare","railway","hostinger"] as const).map(p => (
+                        {(["cloudflare","vercel","railway","hostinger"] as const).map(p => (
                           <button
                             key={p}
-                            onClick={() => { setDeployProvider(p); localStorage.setItem("deploy_provider", p); }}
+                            onClick={() => { setDeployProvider(p); localStorage.setItem("deploy_provider_v2", p); }}
                             className={`px-2.5 py-1 rounded text-xs font-medium border transition-colors ${deployProvider === p ? "bg-primary/20 border-primary/60 text-primary" : "border-border/40 text-muted-foreground hover:border-border"}`}
                           >
-                            {p === "netlify" ? "Netlify" : p === "vercel" ? "Vercel" : p === "cloudflare" ? "Cloudflare" : p === "railway" ? "Railway" : "Hostinger"}
+                            {p === "vercel" ? "Vercel" : p === "cloudflare" ? "Cloudflare" : p === "railway" ? "Railway" : "Hostinger"}
                           </button>
                         ))}
                       </div>
-
-                      {/* Netlify credentials */}
-                      {deployProvider === "netlify" && (
-                        <div className="space-y-2">
-                          <Input
-                            type="password"
-                            placeholder="Netlify personal access token"
-                            value={deployTokens.netlify ?? ""}
-                            onChange={e => saveDeployToken("netlify", e.target.value)}
-                            className="h-8 text-xs font-mono"
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            app.netlify.com → User settings → Applications → Personal access tokens
-                          </p>
-                        </div>
-                      )}
 
                       {/* Vercel credentials */}
                       {deployProvider === "vercel" && (
@@ -1616,24 +1572,9 @@ function getElementPath(el) {
 
                       {/* Cloudflare credentials */}
                       {deployProvider === "cloudflare" && (
-                        <div className="space-y-2">
-                          <Input
-                            type="password"
-                            placeholder="Cloudflare API token (Pages:Edit)"
-                            value={deployTokens.cloudflare_token ?? ""}
-                            onChange={e => saveDeployToken("cloudflare_token", e.target.value)}
-                            className="h-8 text-xs font-mono"
-                          />
-                          <Input
-                            placeholder="Cloudflare Account ID"
-                            value={deployTokens.cloudflare_account_id ?? ""}
-                            onChange={e => saveDeployToken("cloudflare_account_id", e.target.value)}
-                            className="h-8 text-xs font-mono"
-                          />
-                          <p className="text-xs text-muted-foreground">
-                            dash.cloudflare.com → Workers & Pages → your account ID in the sidebar
-                          </p>
-                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Uses the Cloudflare secrets saved in the backend. No token needed here.
+                        </p>
                       )}
 
                       {/* Railway / Hostinger — ZIP download */}
@@ -1659,7 +1600,7 @@ function getElementPath(el) {
                             ? "Deploying…"
                             : (deployProvider === "railway" || deployProvider === "hostinger")
                               ? "Download ZIP"
-                              : ((selectedProject as any).deploy_url || selectedProject.netlify_site_url) ? "Redeploy" : "Deploy"}
+                              : ((selectedProject as any).deploy_url || selectedProject.preview_url || selectedProject.netlify_site_url) ? "Redeploy" : "Deploy"}
                         </Button>
                         {deployedUrl && (
                           <a
