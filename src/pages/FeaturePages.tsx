@@ -1,3 +1,4 @@
+import { questPayout } from "@/types/rpg";
 // ============================================================
 // VANTARA.EXE — QuestsPage, CouncilsPage, EnergyPage
 // ============================================================
@@ -41,7 +42,7 @@ function SubQuestRow({ sq, onComplete, onFail, onDelete }: { sq: any; onComplete
       <span className={`text-sm flex-1 ${sq.status === 'completed' ? 'line-through text-muted-foreground' : sq.status === 'failed' ? 'line-through text-red-400/70' : 'text-foreground'}`}>
         {sq.title}
       </span>
-      <span className="text-xs text-purple-400 font-mono">{sq.xp_reward}xp</span>
+      <span className="text-xs text-purple-400 font-mono">{questPayout(sq)}xp</span>
       {sq.status === 'active' && (
         <button onClick={() => onFail(sq.id)} className="text-muted-foreground hover:text-red-400 transition-colors ml-1" title="Mark Failed">
           <XCircle className="w-3 h-3" />
@@ -500,7 +501,7 @@ export function QuestsPage() {
                           }`}>
                             <div className="truncate font-bold">{q.title}</div>
                             <div className="text-xs opacity-70 mt-0.5">
-                              {isCompleted ? "✓ Done" : isActive ? "● Active" : "○ Next"} · +{q.xp_reward}XP
+                              {isCompleted ? "✓ Done" : isActive ? "● Active" : "○ Next"} · +{questPayout(q)}XP
                             </div>
                           </div>
                         </div>
@@ -759,7 +760,7 @@ export function QuestsPage() {
                 <h3 className="text-base font-display font-bold mt-1">{String(q.title).replace(/^Boss:\s*/i, "")}</h3>
                 {q.description && <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">{q.description}</p>}
                 <p className="text-[11px] font-mono text-muted-foreground mt-2">
-                  Spoils: {q.xp_reward} XP{q.codex_points_reward ? ` · ${q.codex_points_reward} CP` : ""}
+                  Spoils: {questPayout(q)} XP{q.codex_points_reward ? ` · ${q.codex_points_reward} CP` : ""}
                   {loot.map((l) => ` · ${l.itemName}${l.rarity ? ` (${l.rarity})` : ""}`)}
                   {buffs.map((b) => ` · ${b.label} +${b.value}${b.unit ?? ""}`)}
                 </p>
@@ -805,7 +806,7 @@ export function QuestsPage() {
                         <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                           <div><span className="text-muted-foreground">Type:</span> <span className="text-foreground">{q.type}</span></div>
                           <div><span className="text-muted-foreground">Difficulty:</span> <span className="text-foreground">{q.difficulty}</span></div>
-                          <div><span className="text-muted-foreground">XP Reward:</span> <span className="text-primary">+{q.xp_reward}</span></div>
+                          <div><span className="text-muted-foreground">XP Reward:</span> <span className="text-primary">+{questPayout(q)}</span></div>
                           <div><span className="text-muted-foreground">Progress:</span> <span className="text-foreground">{q.progress_current}/{q.progress_target}</span></div>
                           {q.codex_points_reward > 0 && <div><span className="text-muted-foreground">Codex Points:</span> <span className="text-purple-400">+{q.codex_points_reward}</span></div>}
                           {q.category && <div><span className="text-muted-foreground">Category:</span> <span className="text-foreground">{q.category}</span></div>}
@@ -1001,7 +1002,7 @@ export function QuestsPage() {
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <span className="text-xs font-mono text-primary">+{q.xp_reward} XP</span>
+                    <span className="text-xs font-mono text-primary">+{questPayout(q)} XP</span>
                     <div className="flex gap-1">
                       {q.status === "active" && (
                         <button onClick={() => handleComplete(q)} className="p-1 text-green-400 hover:bg-green-400/10 rounded transition-all" title="Complete">

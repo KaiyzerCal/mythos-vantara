@@ -1583,11 +1583,15 @@ async function executeDirectAction(type: string, params: Record<string, any>, ui
         return data ? `Quest created: "${(data as any).title}"` : null;
       }
       case "complete_quest": {
-        const filter = params.id
-          ? sb.from("quests").update({ status: "completed" }).eq("id", params.id).eq("user_id", uid)
-          : sb.from("quests").update({ status: "completed" }).eq("user_id", uid).ilike("title", `%${params.title ?? ""}%`);
-        const { data } = await filter.select("title").limit(1).maybeSingle();
-        return data ? `Quest completed: "${(data as any).title}"` : "Quest marked complete";
+        // Through mavis-actions so the quest pays XP, skills and rewards like one finished in the app.
+        const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/mavis-actions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}` },
+          body: JSON.stringify({ userId: uid, actions: [{ type: "complete_quest", params: { quest_id: params.id, title: params.title } }] }),
+        });
+        const done = (await res.json().catch(() => null))?.results?.[0];
+        if (!done?.success) return `Quest was not completed: ${done?.error ?? "the request failed"}`;
+        return done.data?.xp_paid ? `Quest completed: +${done.data.xp_paid} XP` : "That quest was already completed.";
       }
       case "create_journal": {
         const { data } = await sb.from("journal_entries").insert({

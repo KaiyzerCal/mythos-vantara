@@ -76,3 +76,10 @@ describe("per-condition partial credit", () => {
     expect(criteriaFraction("nope", 3)).toBeNull();
   });
 });
+
+describe("ceilings for the top tiers", () => {
+  it("pays Elite and legendary quests above the Normal ceiling", () => {
+    expect(weightedXp(2500, "Elite")).toBe(750);
+    expect(weightedXp(5000, "legendary")).toBe(2500);
+  });
+});

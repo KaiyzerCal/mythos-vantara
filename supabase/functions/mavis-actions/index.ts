@@ -946,11 +946,15 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         const autoLabels = limbLabels(anchoredU.ids.filter((id) => resolved.valid.includes(id)), planU0);
         if (autoLabels.length > 0) questLinkNotes = `${questLinkNotes} Limb linked: ${autoLabels.join(", ")}. The operator can change it any time.`.trim();
       }
+      // Completing goes through complete_quest, the one place that pays XP, skills and rewards.
+      const completing = String(updates.status ?? "").toLowerCase() === "completed";
+      if (completing) delete updates.status;
       updates.updated_at = new Date().toISOString();
       const { data: updated, error } = await sb.from("quests").update(updates).eq("id", questId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`quests: update matched no row for id "${questId}"`);
       reembedRow(sb, "quests", questId, userId);
+      if (completing) return await executeAction(sb, userId, { type: "complete_quest", params: { quest_id: questId, evidence: p.evidence } } as MavisAction);
       if (updates.linked_skill_ids !== undefined) {
         const ids = updates.linked_skill_ids as string[];
         const { data: named } = ids.length ? await sb.from("skills").select("id, name").eq("user_id", userId).in("id", ids) : { data: [] };
@@ -961,15 +965,17 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
 
     case "complete_quest": {
       const questId = await resolveId(sb, userId, "quests", (p.quest_id || p.id) as string, (p.quest_name || p.title) as string, "title");
-      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, description, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done, created_at, description, decisions_log").eq("id", questId).eq("user_id", userId).maybeSingle();
+      const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, description, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done, created_at, decisions_log, status").eq("id", questId).eq("user_id", userId).maybeSingle();
       if (findErr) throw findErr;
       if (!quest) throw new Error(`quests: no quest found for id "${questId}"`);
+      const alreadyPaid = { quest_id: questId, xp_paid: 0, note: "That quest was already completed, so no XP was paid again." };
+      if ((quest as any).status === "completed") return alreadyPaid;
       // States (Momentum, Comeback, Overextended) from how you have actually been doing scale the payout. Read BEFORE
       // the quest is marked completed: afterwards today always counts as active and Comeback could never pay.
       const st = await loadPlayerState(sb, userId).catch(() => ({ states: [] as Array<{ name: string }>, xp_multiplier: 1 }));
-      const { data: updated, error: updErr } = await sb.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", questId).eq("user_id", userId).select("id");
+      const { data: updated, error: updErr } = await sb.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", questId).eq("user_id", userId).neq("status", "completed").select("id");
       if (updErr) throw updErr;
-      if (!updated || updated.length === 0) throw new Error(`quests: complete matched no row for id "${questId}"`);
+      if (!updated || updated.length === 0) return alreadyPaid; // another caller finished it first
       // These four touch different rows/columns (profile xp, activity log, skills, rewards), so they run together;
       // they used to run one after another, which made completing a quest the slowest action (~8s average).
       // Weighted payout: the stated xp_reward held to the difficulty ceiling and scaled for partial multi-step progress.
@@ -1012,7 +1018,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         ? `The quest is complete, but the ritual did NOT open the next sequence after ${rNothing.join(", ")}: it is not linked. Tell the operator that plainly.`
         : rOpened?.length ? `The ritual opened ${rOpened.join(", ")}.` : undefined;
       const fullNote = [note, taper].filter(Boolean).join(" ") || undefined;
-      return sefirot || fullNote || Object.keys(evOut).length ? { ...(sefirot ? { sefirot } : {}), ...(fullNote ? { note: fullNote } : {}), ...evOut } : undefined;
+      return { xp_paid: effXp, ...(sefirot ? { sefirot } : {}), ...(fullNote ? { note: fullNote } : {}), ...evOut };
     }
 
     case "delete_quest": {
@@ -1133,7 +1139,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
 
     // ── JOURNAL ──────────────────────────────────────────
     case "create_journal": {
-      const xp = Number(p.xp_earned || 10);
+      const xp = Math.min(50, Math.max(0, Math.round(Number(p.xp_earned) || 10))); // a journal entry is not a quest
       const { data: newEntry, error } = await sb.from("journal_entries").insert({
         user_id: userId,
         title: String(p.title || "New Entry"),

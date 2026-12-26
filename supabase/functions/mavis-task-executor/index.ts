@@ -638,8 +638,10 @@ const handleSessionUpdate: TaskHandler = async (task) => {
     if (!q) { skipped.push(`quest:${title}`); continue; }
 
     if (qu.complete) {
-      await supabase.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", q.id);
-      applied.push(`quest completed: ${title}`);
+      const res = await callFunction("mavis-actions", { userId: task.user_id, actions: [{ type: "complete_quest", params: { quest_id: q.id } }] });
+      const done = (await res.json().catch(() => null))?.results?.[0];
+      if (done?.success) applied.push(`quest completed: ${title} (+${done.data?.xp_paid ?? 0} XP)`);
+      else skipped.push(`quest:${title}`);
     } else if (qu.progress_delta_pct) {
       const target = Number(q.progress_target) || 100;
       const delta  = Math.round((qu.progress_delta_pct / 100) * target);
