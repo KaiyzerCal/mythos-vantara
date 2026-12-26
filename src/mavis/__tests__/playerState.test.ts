@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { computeStates, currentStreak } from "../../../supabase/functions/_shared/playerState";
 
@@ -18,6 +19,16 @@ describe("states", () => {
     const r = computeStates({ completionDays: days(5, 6), overdueActive: 0, today });
     expect(r.states.map((s) => s.name)).toEqual(["Comeback"]);
     expect(r.xp_multiplier).toBe(1.1);
+  });
+  it("pays Comeback on the first completion back, not on the one after it", () => {
+    // What the payout sees before the quest is marked done, and what it would see once today counts.
+    expect(computeStates({ completionDays: days(5, 6), overdueActive: 0, today }).xp_multiplier).toBe(1.1);
+    expect(computeStates({ completionDays: days(0, 5, 6), overdueActive: 0, today }).xp_multiplier).toBe(1);
+    // So completing a quest must read the states before it writes the completed status.
+    const src = readFileSync("supabase/functions/mavis-actions/index.ts", "utf8");
+    const body = src.slice(src.indexOf('case "complete_quest": {'), src.indexOf('case "delete_quest": {'));
+    expect(body.indexOf("loadPlayerState(")).toBeGreaterThan(-1);
+    expect(body.indexOf("loadPlayerState(")).toBeLessThan(body.indexOf('update({ status: "completed"'));
   });
   it("applies a mild Overextended debuff only at eight overdue quests and clamps the total", () => {
     expect(computeStates({ completionDays: days(0), overdueActive: 7, today }).states).toEqual([]);

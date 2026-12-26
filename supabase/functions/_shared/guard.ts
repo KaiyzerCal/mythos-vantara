@@ -26,17 +26,24 @@ async function userIdFor(token: string): Promise<string | null> {
   return error ? null : data?.user?.id ?? null;
 }
 
+const deps = () => ({
+  serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+  operatorIds: operatorIds(),
+  userIdFor,
+});
+
+/** The same check on a bare token, for callers that cannot send a header (a browser WebSocket sends it as a message). */
+export function tokenStatus(token: unknown): Promise<200 | 401 | 403> {
+  return callerStatus(typeof token === "string" ? `Bearer ${token}` : null, deps());
+}
+
 /** `allow` lets one kind of request through that proves itself another way, such as a signed webhook. */
 export function operatorServe(allow?: (req: Request) => boolean) {
   return (handler: Handler) =>
     stdServe(async (req: Request) => {
       // CORS preflight carries no credentials.
       if (req.method !== "OPTIONS" && !allow?.(req)) {
-        const status = await callerStatus(req.headers.get("Authorization"), {
-          serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-          operatorIds: operatorIds(),
-          userIdFor,
-        });
+        const status = await callerStatus(req.headers.get("Authorization"), deps());
         if (status !== 200) {
           return new Response(JSON.stringify({ error: status === 401 ? "Unauthorized" : "Forbidden" }), {
             status,

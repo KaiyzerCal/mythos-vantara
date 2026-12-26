@@ -3,8 +3,7 @@
 // Authorization headers on WebSocket upgrade requests. verify_jwt is set to false
 // in config.toml; we validate the Supabase token ourselves after WS connect.
 
-import { operatorServe } from "../_shared/guard.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+import { operatorServe, tokenStatus } from "../_shared/guard.ts";
 import { toGeminiFunctionDeclarations, toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
 import { SPOKEN_STYLE_BLOCK, GROUNDED_NUMBERS_BLOCK, CAPABILITY_CHECK_BLOCK, ACTION_RESULTS_BLOCK, HANDS_FREE_BLOCK } from "../_shared/speakable.ts";
@@ -44,7 +43,9 @@ function upsample16to24(b64: string): string {
 
 const VOICES = ["Aoede", "Charon", "Fenrir", "Kore", "Puck"] as const;
 
-const serve = operatorServe();
+// A browser cannot put the sign-in header on a WebSocket upgrade, so the upgrade is let through and the same
+// operator check runs on the token in the first message, before anything else is accepted.
+const serve = operatorServe((req) => req.headers.get("upgrade")?.toLowerCase() === "websocket");
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -86,11 +87,9 @@ serve(async (req) => {
           return;
         }
 
-        // Validate the Supabase JWT.
-        const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
-        const { data: { user }, error } = await sb.auth.getUser(msg.token);
-        if (error || !user) {
-          clientWs.send(JSON.stringify({ type: "error", message: "Invalid or expired token" }));
+        const status = await tokenStatus(msg.token);
+        if (status !== 200) {
+          clientWs.send(JSON.stringify({ type: "error", message: status === 403 ? "Not allowed" : "Invalid or expired token" }));
           clientWs.close();
           return;
         }

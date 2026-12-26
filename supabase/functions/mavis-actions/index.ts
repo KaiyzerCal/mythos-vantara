@@ -961,6 +961,9 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const { data: quest, error: findErr } = await sb.from("quests").select("xp_reward, title, description, category, linked_skill_ids, difficulty, real_world_mapping, codex_points_reward, buff_effects, debuff_effects, loot_rewards, progress_current, progress_target, completion_criteria, criteria_done, created_at, description, decisions_log").eq("id", questId).eq("user_id", userId).maybeSingle();
       if (findErr) throw findErr;
       if (!quest) throw new Error(`quests: no quest found for id "${questId}"`);
+      // States (Momentum, Comeback, Overextended) from how you have actually been doing scale the payout. Read BEFORE
+      // the quest is marked completed: afterwards today always counts as active and Comeback could never pay.
+      const st = await loadPlayerState(sb, userId).catch(() => ({ states: [] as Array<{ name: string }>, xp_multiplier: 1 }));
       const { data: updated, error: updErr } = await sb.from("quests").update({ status: "completed", updated_at: new Date().toISOString() }).eq("id", questId).eq("user_id", userId).select("id");
       if (updErr) throw updErr;
       if (!updated || updated.length === 0) throw new Error(`quests: complete matched no row for id "${questId}"`);
@@ -979,9 +982,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         const log = Array.isArray((quest as any).decisions_log) ? (quest as any).decisions_log : [];
         await sb.from("quests").update({ decisions_log: [...log, { date: new Date().toISOString().slice(0, 10), note: `Evidence — ${describeEvidence(ev)}` }] }).eq("id", questId).eq("user_id", userId);
       }
-      // States (Momentum, Comeback, Overextended) from how you have actually been doing scale the payout.
       const afterEvidence = effXp;
-      const st = await loadPlayerState(sb, userId).catch(() => ({ states: [] as Array<{ name: string }>, xp_multiplier: 1 }));
       if (st.xp_multiplier !== 1) effXp = Math.round(effXp * st.xp_multiplier);
       // Acting-quest taper (8 full, 8 at half, then a quarter, per rolling 24 hours). Soft cap: it never blocks a completion.
       let taper: string | null = null;
