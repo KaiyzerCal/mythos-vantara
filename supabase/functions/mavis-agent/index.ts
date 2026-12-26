@@ -1692,6 +1692,9 @@ async function handleTool(
         const params = (rawP && typeof rawP === "object" ? rawP : {}) as Record<string, unknown>;
 
         if (!actionType) return { error: "type required" };
+        if (actionType.toLowerCase().trim() === "deploy_page") {
+          return { error: "Publishing a page needs the operator's approval. Tell them to ask for it in the normal MAVIS chat and tap Approve." };
+        }
 
         const res = await fetch(`${env.supabaseUrl}/functions/v1/mavis-actions`, {
           method:  "POST",

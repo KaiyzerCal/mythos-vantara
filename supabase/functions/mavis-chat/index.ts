@@ -8,6 +8,7 @@ import { parseActionBlocks, executeAgentAction, formatToolResults, hasActionInte
 import { truncateAtWord } from "../_shared/truncateAtWord.ts";
 import { formatPathwayStatus } from "../_shared/pathwayStatus.ts";
 import { tavilySearch, needsWebSearch, buildMavisPrompt, formatBeyonderTree } from "./promptBuilder.ts";
+import { trimPlaybooks } from "./playbooks.ts";
 import { buildSharedTruth } from "../_shared/context.ts";
 import { searchAppData, formatSearchBlock, type AppSearchHit } from "../_shared/appSearch.ts";
 import { buildRecallBlock } from "../_shared/recallBlock.ts";
@@ -1163,7 +1164,10 @@ ${telosData
     // For MAVIS modes: use the server-built MAVIS Prime prompt + authoritative context.
     const baseSystem = isCouncilMode && typeof clientSystemPrompt === "string" && clientSystemPrompt.length > 0
       ? clientSystemPrompt
-      : buildMavisPrompt(profile, mode ?? "PRIME", appState ?? {}, callerName, isCaliyah);
+      : trimPlaybooks(
+          buildMavisPrompt(profile, mode ?? "PRIME", appState ?? {}, callerName, isCaliyah),
+          (messages ?? []).slice(-4).map((m: any) => (typeof m?.content === "string" ? m.content : JSON.stringify(m?.content ?? ""))).join("\n"),
+        );
 
     // ── Persona memory injection (COUNCIL mode) ───────────────────────────────
     // Each persona accumulates persistent memory across conversations. When a
@@ -1937,10 +1941,15 @@ ${telosData
               let reactIter        = 0;
               let totalActions     = 0;
               let reactMessages    = [...callMessages];
+              const heldPages      = new Set<string>();
 
               while (reactIter < REACT_MAX_ITER && totalActions < REACT_MAX_ACTIONS) {
-                const blocks = parseActionBlocks(accumulated);
+                // deploy_page is never run here: its tag goes to the app, which asks for an approval tap.
+                const found = parseActionBlocks(accumulated);
+                const blocks = found.filter((b) => b.type !== "deploy_page");
                 if (blocks.length === 0) break;
+                // actions_start makes the app drop what it has, so keep the tag to send again after the loop.
+                for (const b of found) if (b.type === "deploy_page") heldPages.add(JSON.stringify({ type: b.type, params: b.params }));
 
                 controller.enqueue(enc.encode(`data: ${JSON.stringify({ step: "actions_start", count: blocks.length, iteration: reactIter + 1 })}\n\n`));
 
@@ -1987,6 +1996,11 @@ ${telosData
                 _flushFilter();
 
                 reactIter++;
+              }
+              // Send back any held page tag the last synthesis did not repeat itself.
+              const shown = new Set(parseActionBlocks(accumulated).map((b) => JSON.stringify({ type: b.type, params: b.params })));
+              for (const held of heldPages) {
+                if (!shown.has(held)) controller.enqueue(enc.encode(`data: ${JSON.stringify({ t: `\n:::ACTION${held}:::` })}\n\n`));
               }
             }
             let imgUrl: string | null = null;

@@ -11,6 +11,8 @@ const ALWAYS_CONFIRM = new Set([
   "delete_plan", "delete_quest_chain", "delete_skill_chain", "delete_signal_config",
   // Filesystem and git mutations always need explicit approval
   "edit_file",
+  // Puts a page on the public web
+  "deploy_page",
   // Journal creation requires verbal confirmation — never auto-create
   "create_journal",
 ]);
@@ -165,6 +167,13 @@ export async function executeAction(action: ParsedAction): Promise<ExecutionResu
   const canonicalType = normalizeActionType(rawType);
   const normalizedPayload = canonicalType === rawType ? action.payload : { ...action.payload, type: canonicalType };
   const normalizedAction: ParsedAction = canonicalType === action.type ? action : { ...action, type: canonicalType };
+
+  // Before validation: a nested {type, params} payload fails the flat schemas and would take the legacy path below,
+  // skipping the gate.
+  if (ALWAYS_CONFIRM.has(canonicalType)) {
+    logEvent("action_executed", { type: action.type, classification: "CONFIRM", status: "pending_confirmation" });
+    return { status: "pending_confirmation", action, message: `Action "${action.type}" requires confirmation before execution.` };
+  }
 
   const parsed = ActionSchema.safeParse(normalizedPayload);
   if (!parsed.success) {

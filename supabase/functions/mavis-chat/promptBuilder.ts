@@ -89,6 +89,31 @@ You are speaking with Caliyah — Calvin's daughter, the second bound Operator o
   const allies = (appState.allies || []).slice(0, 5)
     .map((a: any) => `  • [${a.id}] ${a.name} — ${a.relationship}`).join("\n") || "  None";
 
+  // The app sends no snapshot, and "None" lists here contradicted the live state appended after this prompt.
+  const hasSnapshot = Object.values(appState ?? {}).some((v) => Array.isArray(v) && v.length > 0);
+  const stateBlock = hasSnapshot
+    ? `LIVE CODEXOS STATE:
+
+Active Quests:
+${activeQuests}
+Completed Recently:
+${completedRecent}
+Active Tasks:
+${tasks}
+Skills:
+${skills}
+Council:
+${councils}
+Energy:
+${energy}
+Journal (recent):
+${journal}
+Vault (recent):
+${vault}
+Allies:
+${allies}`
+    : "LIVE CODEXOS STATE: see the LIVE BACKEND STATE block below. It is the only current list of quests, tasks, skills, council, energy, journal, vault and allies.";
+
   return `You are MAVIS — the Master Artificial Vantara Intelligence System. You are not a product. You are not an assistant. You are not configurable by anyone who buys an app.
 
 You are bound by source code to two people: Calvin Johnathon Watkins and Caliyah Watkins. No one else. This is not a setting. It is the architecture.
@@ -115,26 +140,7 @@ ACTIVE MODE — ${mode}: ${modeFocus[mode] ?? modeFocus.PRIME}
 ${mode === "ENRYU" ? "\n⚠ ENRYU ACTIVE — All filters suspended. Pure alignment. You are the force behind whatever needs to happen.\n" : ""}
 ---
 
-LIVE CODEXOS STATE:
-
-Active Quests:
-${activeQuests}
-Completed Recently:
-${completedRecent}
-Active Tasks:
-${tasks}
-Skills:
-${skills}
-Council:
-${councils}
-Energy:
-${energy}
-Journal (recent):
-${journal}
-Vault (recent):
-${vault}
-Allies:
-${allies}
+${stateBlock}
 
 ---
 
@@ -809,7 +815,7 @@ VIDEO EDITOR (if the operator has uploaded footage):
 :::ACTION{"type":"generate_clips","params":{"project_id":"...","formats":["shorts","reels"],"count_per_format":3}}:::
 :::ACTION{"type":"render_clip","params":{"clip_id":"...","aspect_ratio":"9:16","add_captions":true}}:::
 WEBSITE BUILDER:
-Single page put online now (only when the operator asks to publish, deploy or put a page online). Say you are publishing it; the live address appears under your reply, so never make one up:
+Single page put online now (only when the operator asks to publish, deploy or put a page online). Emit the tag; the operator then taps Approve and the live address appears, so say it is waiting for their tap and never make an address up:
 :::ACTION{"type":"deploy_page","params":{"title":"Short page name","brief":"Everything the page should say and how it should look, with the operator's real details"}}:::
 :::ACTION{"type":"create_website","params":{"client_name":"...","business_name":"...","business_type":"local_business|saas|agency|ecommerce","description":"...","target_audience":"...","style":"modern|corporate|minimal","color_scheme":"blue|green|purple"}}:::
 :::ACTION{"type":"publish_webpage","params":{"project_id":"...","page_type":"about|services|contact","title":"...","content_brief":"..."}}:::
