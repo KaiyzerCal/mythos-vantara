@@ -194,9 +194,11 @@ export default function Inbox() {
 
   const approveTask = async (id: string) => {
     try {
-      await supabase.from("mavis_tasks").update({ status: "pending" }).eq("id", id);
-      setTasks(prev => prev.map(t => t.id === id ? { ...t, status: "pending" } : t));
-      toast.success("Task approved — executor will run it next cycle");
+      await supabase.from("mavis_tasks").update({ status: "approved" }).eq("id", id);
+      setTasks(prev => prev.map(t => t.id === id ? { ...t, status: "approved" } : t));
+      toast.success("Task approved. Running it now.");
+      await supabase.functions.invoke("mavis-task-executor", { body: { task_id: id } });
+      load();
     } catch {
       toast.error("Failed to approve task");
     }
@@ -205,9 +207,11 @@ export default function Inbox() {
   const retryTask = async (id: string) => {
     setRetryingId(id);
     try {
-      await supabase.from("mavis_tasks").update({ status: "pending", result: null }).eq("id", id);
-      setTasks(prev => prev.map(t => t.id === id ? { ...t, status: "pending", result: null } : t));
-      toast.success("Task re-queued — executor will retry it next cycle");
+      await supabase.from("mavis_tasks").update({ status: "approved", result: null }).eq("id", id);
+      setTasks(prev => prev.map(t => t.id === id ? { ...t, status: "approved", result: null } : t));
+      toast.success("Retrying the task now.");
+      await supabase.functions.invoke("mavis-task-executor", { body: { task_id: id } });
+      load();
     } catch {
       toast.error("Failed to retry task");
     } finally {
@@ -228,7 +232,7 @@ export default function Inbox() {
     }
   };
 
-  const runTaskNow = async (id: string) => {
+  const runTaskNow = async () => {
     try {
       toast.message("Triggering task executor…");
       const { error } = await supabase.functions.invoke("mavis-task-executor");
@@ -338,7 +342,7 @@ export default function Inbox() {
 
   const unreadBriefs = briefs.filter(b => !b.read).length;
   const pendingApprovals = approvals.filter(a => a.status === "pending").length;
-  const activeTasks = tasks.filter(t => t.status === "pending" || t.status === "running" || t.status === "requires_confirmation").length;
+  const activeTasks = tasks.filter(t => t.status === "pending" || t.status === "approved" || t.status === "running" || t.status === "requires_confirmation").length;
   const unreadMessages = messages.filter(m => !m.is_read).length;
 
   return (
@@ -540,7 +544,7 @@ export default function Inbox() {
                 <div className="flex gap-1">
                   {(["active", "completed", "failed", "all"] as const).map(f => {
                     const counts: Record<string, number> = {
-                      active:    tasks.filter(t => ["pending","running","requires_confirmation"].includes(t.status)).length,
+                      active:    tasks.filter(t => ["pending","approved","running","requires_confirmation"].includes(t.status)).length,
                       completed: tasks.filter(t => t.status === "completed").length,
                       failed:    tasks.filter(t => t.status === "failed").length,
                       all:       tasks.length,
@@ -562,7 +566,7 @@ export default function Inbox() {
                   })}
                 </div>
                 <button
-                  onClick={() => runTaskNow("")}
+                  onClick={() => runTaskNow()}
                   className="text-xs font-mono text-primary hover:text-primary/80 transition-colors border border-primary/30 px-2 py-1 rounded"
                 >
                   Run Executor Now
@@ -571,7 +575,7 @@ export default function Inbox() {
 
               {(() => {
                 const filtered = tasks.filter(t => {
-                  if (taskFilter === "active")    return ["pending","running","requires_confirmation"].includes(t.status);
+                  if (taskFilter === "active")    return ["pending","approved","running","requires_confirmation"].includes(t.status);
                   if (taskFilter === "completed") return t.status === "completed";
                   if (taskFilter === "failed")    return t.status === "failed";
                   return true;

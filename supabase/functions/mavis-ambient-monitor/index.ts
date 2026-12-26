@@ -311,6 +311,17 @@ async function checkUpcomingEvents(
 
   const windowEnd = new Date(Date.now() + 2 * 3600 * 1000).toISOString();
 
+  // Reminders are only useful before the event: drop older ones, and remind about each event once.
+  const reminded = new Set<string>();
+  const { data: queued } = await sb.from("mavis_tasks").select("id, payload").eq("user_id", userId).eq("type", "calendar").eq("status", "pending");
+  const stale: string[] = [];
+  for (const task of queued ?? []) {
+    const listed: any[] = task.payload?.events ?? [];
+    if (listed.every((e) => new Date(e.start_time).getTime() < Date.now())) stale.push(task.id);
+    else for (const e of listed) reminded.add(String(e.id));
+  }
+  for (let i = 0; i < stale.length; i += 100) await sb.from("mavis_tasks").update({ status: "cancelled" }).in("id", stale.slice(i, i + 100));
+
   let events: any[] | null = null;
 
   try {
@@ -328,7 +339,8 @@ async function checkUpcomingEvents(
     return result;
   }
 
-  if (!events || events.length === 0) return result;
+  events = (events ?? []).filter((e: any) => !reminded.has(String(e.id)));
+  if (events.length === 0) return result;
 
   const eventList = events
     .map((e: any) => {
