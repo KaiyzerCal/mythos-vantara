@@ -1642,9 +1642,9 @@ export default function MavisChat() {
         body: { actions: [{ type: result.action.type, params: payload.params ?? payload }] },
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      if (result.action.type === "deploy_page") {
+      {
         const done = data?.results?.[0];
-        const content = done?.success ? String(done.data?.note) : `The page was not published. ${done?.error ?? "The request failed."}`;
+        const content = done?.success ? String(done.data?.note ?? `Done: ${getActionLabel(result.action)}`) : `That did not go through. ${done?.error ?? "The request failed."}`;
         setChatMessages((prev) => [...prev, { id: `a-${Date.now()}`, role: "assistant" as const, content, mode: chatMode, timestamp: new Date() }]);
         if (conversationId) persistMessage({ role: "assistant", content, mode: chatMode }, conversationId).catch(() => {});
       }

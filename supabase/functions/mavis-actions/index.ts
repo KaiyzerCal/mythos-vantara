@@ -29,6 +29,7 @@ import { suggestSkillLinks } from "../_shared/skillLinker.ts";
 import { resolveSkillRefs } from "../_shared/skillRefs.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
 import { viaComposio, composioHandles } from "../_shared/googleViaComposio.ts";
+import { routeAction, needsTap, TASK_ACTIONS } from "../_shared/actionRoutes.ts";
 import {
   planSefirot, payConvergence, releaseSaturatedLimbs, pathwayRoot, applyYield, focusGroupCount, isAscensionRitual,
   isGatedLimbSequence, limbMayAdvance, dilutionWarning, withPrimaryAxis, capForLocked, parseBodyMapping, BODY_MAPPING_PROMPT, rebuildPlan, splitLimbLinks, limbProposalNote, activeTrunkSequence, swapRootsForFrontier, LIMB_CONFIRMATION_REQUIRED, limbLabels, type SefSkill, type LimbProposal,
@@ -37,6 +38,10 @@ import {
 type MavisAction = {
   type: string;
   params: Record<string, unknown>;
+  // Set by the request handler: the caller's Authorization header, and whether the operator approved (their own login, or a
+  // server caller relaying their tap).
+  auth?: string;
+  approved?: boolean;
 };
 
 const corsHeaders = {
@@ -588,6 +593,27 @@ async function createBeyonderPathway(sb: any, userId: string, p: Record<string, 
     await cleanup(); // never leave a half-built pathway behind
     throw err;
   }
+}
+
+// Actions that live in another function. Returns undefined when this type is not one of them.
+async function runRouted(sb: any, userId: string, type: string, params: Record<string, unknown>, action: MavisAction) {
+  const route = routeAction(type, params, userId);
+  if (!route && !TASK_ACTIONS.has(type)) return undefined;
+  if (needsTap(type, params) && !action.approved) throw new Error(`"${type}" needs the operator's approval. Ask them to tap Approve in the app.`);
+  const base = `${Deno.env.get("SUPABASE_URL")}/functions/v1/`;
+  const post = async (fn: string, auth: string, body: Record<string, unknown>) => {
+    const res = await fetch(base + fn, { method: "POST", headers: { "Content-Type": "application/json", Authorization: auth }, body: JSON.stringify(body), signal: AbortSignal.timeout(110_000) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.success === false || data?.error) throw new Error(`${fn}: ${data?.error ?? `HTTP ${res.status}`}`);
+    return data;
+  };
+  if (route) return { data: await post(route.fn, action.auth ?? `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, route.body) };
+
+  const { data: task, error } = await sb.from("mavis_tasks").insert({ user_id: userId, type, description: `Chat request: ${type}`, payload: params, status: "approved" }).select("id").single();
+  if (error) throw error;
+  const out = await post("mavis-task-executor", `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, { task_id: task.id });
+  if (out.errors?.length) throw new Error(String(out.errors[0].error));
+  return { data: out.executed?.[0]?.output ?? out };
 }
 
 async function executeAction(sb: any, userId: string, action: MavisAction) {
@@ -1483,6 +1509,52 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         await logActivity(sb, userId, "health_xp", `${marker}: +${due} XP`, due);
       }
       return { date, xp_paid: due, note: due > 0 ? `+${due} XP for your ${date} health entry.` : undefined };
+    }
+
+    case "add_competitor": {
+      const { error } = await sb.from("mavis_competitors").insert({ user_id: userId, name: String(p.name ?? "Competitor"), url: String(p.url ?? ""), notes: p.notes ? String(p.notes) : null });
+      if (error) throw error;
+      return { note: `Now tracking ${p.name}.` };
+    }
+    case "update_competitor": {
+      const { data, error } = await sb.from("mavis_competitors").update({ notes: String(p.notes ?? ""), updated_at: new Date().toISOString() }).eq("id", String(p.competitor_id)).eq("user_id", userId).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("No competitor with that id.");
+      return;
+    }
+    case "create_mavis_goal": {
+      const { error } = await sb.from("mavis_goals").insert({ user_id: userId, objective: String(p.objective ?? ""), context: p.context ? String(p.context) : null, status: String(p.status || "active") });
+      if (error) throw error;
+      return { note: `Goal saved: ${p.objective}` };
+    }
+    case "update_mavis_goal": {
+      const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      for (const key of ["objective", "context", "status"]) if (p[key] !== undefined) updates[key] = p[key];
+      const { data, error } = await sb.from("mavis_goals").update(updates).eq("id", String(p.goal_id)).eq("user_id", userId).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("No goal with that id.");
+      return;
+    }
+    case "log_time": {
+      const { error } = await sb.from("time_logs").insert({ user_id: userId, description: String(p.description ?? "Work"), project: p.project ? String(p.project) : null, started_at: String(p.started_at || new Date().toISOString()), ended_at: p.ended_at ? String(p.ended_at) : null, duration_seconds: Number(p.duration_seconds) || null });
+      if (error) throw error;
+      return;
+    }
+    case "complete_ritual": {
+      const id = await resolveId(sb, userId, "rituals", p.ritual_id as string, (p.ritual_name || p.name) as string);
+      const { data: ritual, error } = await sb.from("rituals").select("streak, last_completed, xp_reward, name").eq("id", id).eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      if (!ritual) throw new Error("No ritual with that id.");
+      const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const last = ritual.last_completed ? day(new Date(ritual.last_completed)) : "";
+      if (last === day(new Date())) return { note: `${ritual.name} was already done today.`, xp_paid: 0 };
+      const streak = last === day(new Date(Date.now() - 86_400_000)) ? Number(ritual.streak || 0) + 1 : 1;
+      const xp = Math.min(60, Number(ritual.xp_reward) || 20);
+      const { error: upErr } = await sb.from("rituals").update({ completed: true, streak, last_completed: new Date().toISOString() }).eq("id", id);
+      if (upErr) throw upErr;
+      await awardXP(sb, userId, xp);
+      await logActivity(sb, userId, "ritual_completed", `Ritual: ${ritual.name} (streak ${streak})`, xp);
+      return { note: `${ritual.name} done, +${xp} XP, streak ${streak}.`, xp_paid: xp };
     }
 
     // ── XP ───────────────────────────────────────────────
@@ -3482,6 +3554,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (cx !== undefined) return cx;
         throw new Error(`Google is not connected for "${action.type}". Connect the account in Settings > Integrations (Connect an app), then try again.`);
       }
+      const routed = await runRouted(sb, userId, actionType, p, action);
+      if (routed !== undefined) return routed;
       // Activepieces fallback — dispatch to a configured flow for any action type
       // not handled natively. Set ACTIVEPIECES_BASE_URL and ACTIVEPIECES_FLOWS (JSON
       // map of actionType → flow ID) in Supabase secrets to enable.
@@ -3567,7 +3641,8 @@ serve(async (req) => {
     const results: Array<{ type: string; success: boolean; error?: string; data?: Record<string, unknown> }> = [];
     for (const action of actions) {
       try {
-        const actionData = await executeAction(adminClient, userId, action);
+        const isServer = token === serviceRoleKey;
+        const actionData = await executeAction(adminClient, userId, { ...action, auth: authHeader, approved: !isServer || body.confirmed === true });
         results.push({ type: action.type, success: true, data: (actionData as Record<string, unknown>) ?? undefined });
       } catch (error) {
         console.error("mavis-actions failed:", action.type, serializeError(error));

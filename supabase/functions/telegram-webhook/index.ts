@@ -10,6 +10,7 @@
 //
 // After deploying, register the webhook by calling /telegram-setup once.
 
+import { needsTap } from "../_shared/actionRoutes.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import {
   aiComplete, hasCrudIntent, ProviderUnavailableError,
@@ -859,7 +860,7 @@ function isLargeXp(payload: Record<string, unknown>): boolean {
 // with actionExecutor.ts's classifyAction() on the web app side.
 function needsConfirm(payload: Record<string, unknown>): boolean {
   const type = String(payload.type ?? "");
-  return ALWAYS_CONFIRM.has(type) || isLargeXp(payload);
+  return ALWAYS_CONFIRM.has(type) || isLargeXp(payload) || needsTap(type, { ...payload, ...(payload.params as Record<string, unknown> | undefined) });
 }
 
 interface ParsedAction { payload: Record<string, unknown>; raw: string }
