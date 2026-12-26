@@ -85,20 +85,20 @@ serve(async (req) => {
     // Gather data in parallel
     const [tasksRes, soRes, goalsRes, revenueRes] = await Promise.all([
       sb.from("mavis_tasks")
-        .select("type, status, error, created_at, completed_at")
+        .select("type, status, error:result, created_at, completed_at")
         .eq("user_id", userId)
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(200),
 
       sb.from("standing_order_templates")
-        .select("name, slug, usage_count, success_count, last_used_at, is_active")
+        .select("name, slug, usage_count, success_count, last_used_at, status")
         .eq("user_id", userId)
         .order("usage_count", { ascending: false })
         .limit(20),
 
       sb.from("mavis_goals")
-        .select("title, status, progress, updated_at")
+        .select("title:objective, status, updated_at")
         .eq("user_id", userId)
         .in("status", ["active", "completed", "abandoned"])
         .gte("updated_at", since30)
@@ -148,10 +148,10 @@ ${Object.entries(byType)
   .join("\n")}
 
 STANDING ORDERS:
-${sos.map(s => `  ${s.name}: ${s.usage_count} runs, ${s.success_count} succeeded, active=${s.is_active}, last=${s.last_used_at?.split("T")[0] ?? "never"}`).join("\n")}
+${sos.map(s => `  ${s.name}: ${s.usage_count} runs, ${s.success_count} succeeded, status=${s.status}, last=${s.last_used_at?.split("T")[0] ?? "never"}`).join("\n")}
 
 GOALS (last 30 days):
-${goals.map(g => `  [${g.status}] ${g.title} — ${g.progress ?? 0}% complete`).join("\n")}
+${goals.map(g => `  [${g.status}] ${g.title}`).join("\n")}
 
 REVENUE:
   Last 30 days: $${revTotal.toFixed(2)}

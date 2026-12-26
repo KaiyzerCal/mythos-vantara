@@ -98,7 +98,7 @@ export async function buildSharedTruth(
     tacit,
     learned,
   ] = await Promise.all([
-    safe<any>(sb.from("profiles").select("display_name, titles, location, timezone, level, xp").eq("id", userId).maybeSingle(), null),
+    safe<any>(sb.from("profiles").select("display_name, titles, timezone, level, xp").eq("id", userId).maybeSingle(), null),
     safe<any>(sb.from("mavis_user_profile").select("profile_md, communication_style, key_context, preferences, topics_of_interest").eq("user_id", userId).maybeSingle(), null),
     safe<any[]>(sb.from("quests").select("title, type, deadline, status").eq("user_id", userId).eq("status", "active").order("deadline", { ascending: true, nullsFirst: false }).limit(8), []),
     // tasks has no priority column; energy_systems stores type/current_value/max_value —

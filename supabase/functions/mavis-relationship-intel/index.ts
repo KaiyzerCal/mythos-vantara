@@ -90,7 +90,7 @@ Return ONLY valid JSON.`;
 async function analyzeUser(userId: string): Promise<number> {
   const [contactsRes, interactionsRes] = await Promise.all([
     sb().from("contacts").select("id,name,relationship_type,notes").eq("user_id", userId).limit(100),
-    sb().from("contact_interactions").select("contact_id,created_at,type,notes").eq("user_id", userId).order("created_at", { ascending: false }).limit(500),
+    sb().from("contact_interactions").select("contact_id,created_at,type:interaction_type,notes").eq("user_id", userId).order("created_at", { ascending: false }).limit(500),
   ]);
 
   const contacts = contactsRes.data ?? [];

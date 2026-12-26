@@ -830,8 +830,7 @@ export default function VideoEditorPage() {
         platform: "twitter",
         content: clip.suggested_caption ?? clip.title,
         status: "queued",
-        source_type: "video_clip",
-        source_id: clip.id,
+        source_topic: clip.title,
         hashtags: clip.suggested_hashtags,
       });
       if (error) throw error;

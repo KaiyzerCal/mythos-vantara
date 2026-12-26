@@ -184,10 +184,10 @@ async function fetchInternalStats(clientId: string) {
 
     // Inbound messages awaiting response
     sb.from("prymal_inbound_messages")
-      .select("id, channel, created_at", { count: "exact" })
+      .select("id, channel, created_at:received_at", { count: "exact" })
       .eq("client_id", clientId)
       .eq("status", "pending")
-      .gte("created_at", sevenDaysAgo),
+      .gte("received_at", sevenDaysAgo),
 
     // Social posts published this week
     sb.from("prymal_social_posts")

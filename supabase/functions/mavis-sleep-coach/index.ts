@@ -53,10 +53,10 @@ serve(async (req) => {
     const { data: metrics, error: metricsError } = await supabase
       .from("health_metrics")
       .select(
-        "sleep_score, readiness_score, hrv_avg, resting_hr, sleep_duration_minutes, deep_sleep_minutes, rem_sleep_minutes, recorded_at"
+        "readiness_score, hrv_avg, resting_hr, sleep_duration_minutes, deep_sleep_minutes, rem_sleep_minutes, recorded_at:date"
       )
       .eq("user_id", uid)
-      .order("recorded_at", { ascending: false })
+      .order("date", { ascending: false })
       .limit(7);
 
     if (metricsError || !metrics || metrics.length === 0) {
@@ -66,7 +66,8 @@ serve(async (req) => {
       );
     }
 
-    const records: HealthMetric[] = metrics;
+    // No sleep score is stored: scale hours slept against 8.
+    const records: HealthMetric[] = metrics.map((m) => ({ ...m, sleep_score: m.sleep_duration_minutes == null ? null : Math.min(100, Math.round(m.sleep_duration_minutes / 4.8)) }));
     const today = records[0]; // Most recent
 
     // Compute 7-day averages

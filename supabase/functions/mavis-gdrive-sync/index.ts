@@ -111,7 +111,6 @@ serve(async (req) => {
               url: file.webViewLink,
               owner: file.owners?.[0]?.displayName ?? "",
             },
-            importance: 5,
           },
           { onConflict: "user_id,title" },
         );

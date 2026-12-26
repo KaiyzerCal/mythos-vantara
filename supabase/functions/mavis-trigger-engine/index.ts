@@ -194,14 +194,8 @@ async function fetchOverdueTasks(
   const now = new Date().toISOString();
   const results: TaskSummary[] = [];
 
-  const [tasksResult, questsResult] = await Promise.allSettled([
-    adminSb
-      .from("tasks")
-      .select("id, title, due_date")
-      .eq("user_id", userId)
-      .eq("status", "pending")
-      .lt("due_date", now)
-      .limit(5),
+  // Recurring tasks have no due date, so only quest deadlines can be overdue.
+  const [questsResult] = await Promise.allSettled([
     adminSb
       .from("quests")
       .select("id, title, deadline")
@@ -212,11 +206,6 @@ async function fetchOverdueTasks(
       .limit(5),
   ]);
 
-  if (tasksResult.status === "fulfilled" && tasksResult.value.data) {
-    for (const t of tasksResult.value.data as { id: string; title: string; due_date: string }[]) {
-      results.push({ id: t.id, title: t.title, due: t.due_date, source: "tasks" });
-    }
-  }
   if (questsResult.status === "fulfilled" && questsResult.value.data) {
     for (const q of questsResult.value.data as { id: string; title: string; deadline: string }[]) {
       results.push({ id: q.id, title: q.title, due: q.deadline, source: "quests" });

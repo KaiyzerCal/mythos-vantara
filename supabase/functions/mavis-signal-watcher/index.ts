@@ -110,7 +110,7 @@ async function generateAndSendBriefing(sb: any, userId: string, signalType: stri
   const [{ data: wm }, { data: plans }, { data: profile }] = await Promise.all([
     sb.from("mavis_world_model").select("summary, opportunities, risks").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     sb.from("mavis_plans").select("title, goal, current_step, steps").eq("user_id", userId).eq("status", "active").limit(3),
-    sb.from("profiles").select("telegram_chat_id, display_name").eq("id", userId).maybeSingle(),
+    sb.from("profiles").select("display_name").eq("id", userId).maybeSingle(),
   ]);
 
   const context = `Signal type: ${signalType}\nSignal name: ${signalName}\nSignal data: ${JSON.stringify(signalData).slice(0, 800)}\n\nOperator world model summary: ${(wm as any)?.summary?.slice(0, 400) ?? "N/A"}\n\nActive plans: ${(plans ?? []).map((p: any) => p.title).join(", ") || "None"}`;
@@ -122,7 +122,7 @@ async function generateAndSendBriefing(sb: any, userId: string, signalType: stri
     PROVIDER_KEYS,
   ).then(r => r.content).catch(() => "");
 
-  const chatId = (profile as any)?.telegram_chat_id;
+  const chatId = Deno.env.get("TELEGRAM_OPERATOR_CHAT_ID");
 
   if (chatId && briefing) {
     const msg = `🚨 <b>MAVIS Proactive Alert</b>\n<i>${signalName}</i>\n\n${briefing}`;

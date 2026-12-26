@@ -1,3 +1,4 @@
+import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -44,15 +45,16 @@ serve(async (req) => {
     // health_metrics is the canonical source; others are best-effort
     const { data: metrics } = await sb
       .from("health_metrics")
-      .select("metric_type, value, unit, recorded_at")
+      .select(HEALTH_COLUMNS)
       .eq("user_id", user.id)
-      .gte("recorded_at", sevenDaysAgo)
-      .order("recorded_at", { ascending: false })
+      .gte("date", sevenDaysAgo.slice(0, 10))
+      .order("date", { ascending: false })
       .limit(100);
 
-    if (metrics?.length) {
+    const readings = healthReadings(metrics);
+    if (readings.length) {
       dataSections.push(
-        `HEALTH METRICS (last 7 days):\n${metrics.map((m) =>
+        `HEALTH METRICS (last 7 days):\n${readings.map((m) =>
           `${m.metric_type}: ${m.value} ${m.unit ?? ""} (${String(m.recorded_at).slice(0, 10)})`
         ).join("\n")}`,
       );

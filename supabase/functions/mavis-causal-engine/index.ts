@@ -4,6 +4,7 @@
 // "Quest completion streaks precede revenue peaks by 3 days."
 // Runs weekly Sunday 2am. verify_jwt = false (cron + service-role).
 
+import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -83,16 +84,16 @@ async function analyzeUser(userId: string): Promise<number> {
   const ninetyDaysAgo = new Date(Date.now() - 90 * 86400000).toISOString();
 
   const [healthRes, tasksRes, revenueRes, journalRes, ritualsRes] = await Promise.all([
-    sb.from("health_metrics").select("metric_type,value,recorded_at").eq("user_id", userId).gte("recorded_at", ninetyDaysAgo).order("recorded_at", { ascending: true }),
-    sb.from("tasks").select("completed_at,type,status").eq("user_id", userId).eq("status", "completed").gte("completed_at", ninetyDaysAgo),
+    sb.from("health_metrics").select(HEALTH_COLUMNS).eq("user_id", userId).gte("date", ninetyDaysAgo.slice(0, 10)).order("date", { ascending: true }),
+    sb.from("tasks").select("completed_at:last_completed,type,status").eq("user_id", userId).gte("last_completed", ninetyDaysAgo),
     sb.from("mavis_revenue").select("amount,created_at").eq("user_id", userId).gte("created_at", ninetyDaysAgo),
     sb.from("journal_entries").select("created_at").eq("user_id", userId).gte("created_at", ninetyDaysAgo),
-    sb.from("rituals").select("completed_at").eq("user_id", userId).gte("updated_at", ninetyDaysAgo).eq("completed", true),
+    sb.from("rituals").select("completed_at:last_completed").eq("user_id", userId).gte("updated_at", ninetyDaysAgo).eq("completed", true),
   ]);
 
   const series = buildTimeSeries(
     90,
-    healthRes.data ?? [],
+    healthReadings(healthRes.data),
     tasksRes.data ?? [],
     revenueRes.data ?? [],
     journalRes.data ?? [],

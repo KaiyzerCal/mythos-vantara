@@ -1800,8 +1800,8 @@ async function resolveA2AForTelegram(text: string, uid: string): Promise<string>
 
   // Resolve name to persona or council entity
   const [pRes, cRes] = await Promise.all([
-    sb.from("personas").select("id, name, role, system_prompt, bio, archetype, model").eq("user_id", uid).ilike("name", targetName).maybeSingle(),
-    sb.from("councils").select("id, name, role, specialty, personality_prompt, notes, model").eq("user_id", uid).ilike("name", targetName).maybeSingle(),
+    sb.from("personas").select("id, name, role, system_prompt, archetype, model").eq("user_id", uid).ilike("name", targetName).maybeSingle(),
+    sb.from("councils").select("id, name, role, specialty, personality_prompt, notes").eq("user_id", uid).ilike("name", targetName).maybeSingle(),
   ]);
 
   const persona  = pRes.data as any;
@@ -3054,10 +3054,10 @@ async function resolveMultiEntityDialogue(text: string, uid: string): Promise<st
 
   // Look up both entities in parallel
   const [pA, cA, pB, cB] = await Promise.all([
-    sb.from("personas").select("id,name,role,system_prompt,bio,archetype,model").eq("user_id",uid).ilike("name",nameA).maybeSingle(),
-    sb.from("councils").select("id,name,role,specialty,personality_prompt,notes,model").eq("user_id",uid).ilike("name",nameA).maybeSingle(),
-    sb.from("personas").select("id,name,role,system_prompt,bio,archetype,model").eq("user_id",uid).ilike("name",nameB).maybeSingle(),
-    sb.from("councils").select("id,name,role,specialty,personality_prompt,notes,model").eq("user_id",uid).ilike("name",nameB).maybeSingle(),
+    sb.from("personas").select("id,name,role,system_prompt,archetype,model").eq("user_id",uid).ilike("name",nameA).maybeSingle(),
+    sb.from("councils").select("id,name,role,specialty,personality_prompt,notes").eq("user_id",uid).ilike("name",nameA).maybeSingle(),
+    sb.from("personas").select("id,name,role,system_prompt,archetype,model").eq("user_id",uid).ilike("name",nameB).maybeSingle(),
+    sb.from("councils").select("id,name,role,specialty,personality_prompt,notes").eq("user_id",uid).ilike("name",nameB).maybeSingle(),
   ]);
 
   const entityA = (pA.data ?? cA.data) as any;

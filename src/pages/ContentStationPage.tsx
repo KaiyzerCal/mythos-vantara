@@ -104,7 +104,7 @@ export function ContentStationPage() {
     setVaultLoading(true);
     const { data } = await supabase
       .from("vault_entries")
-      .select("id, title, content, body")
+      .select("id, title, content")
       .order("created_at", { ascending: false })
       .limit(20);
     setVaultEntries(data || []);

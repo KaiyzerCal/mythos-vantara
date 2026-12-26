@@ -1165,12 +1165,12 @@ async function handleTool(
         ] = await Promise.allSettled([
           supabase
             .from("profiles")
-            .select("id, full_name, email, avatar_url, created_at")
+            .select("id, display_name, inscribed_name, avatar_url, created_at")
             .eq("id", userId)
             .maybeSingle(),
           supabase
             .from("quests")
-            .select("id, title, description, status, progress, due_date")
+            .select("id, title, description, status, progress_current, progress_target, deadline")
             .eq("user_id", userId)
             .eq("status", "active")
             .order("created_at", { ascending: false })
@@ -1213,8 +1213,7 @@ async function handleTool(
         return {
           profile: profile
             ? {
-                name: profile.full_name ?? "Operator",
-                email: profile.email ?? null,
+                name: profile.display_name ?? profile.inscribed_name ?? "Operator",
               }
             : { name: "Operator", email: null },
           active_quests: quests,
@@ -1857,9 +1856,9 @@ async function handleTool(
         report.api_keys = keys;
         const { data: integrations } = await supabase
           .from("mavis_user_integrations")
-          .select("provider, connected")
+          .select("provider, status")
           .eq("user_id", userId);
-        report.connected_integrations = (integrations ?? []).filter((i: any) => i.connected).map((i: any) => i.provider);
+        report.connected_integrations = (integrations ?? []).filter((i: any) => i.status === "active").map((i: any) => i.provider);
         const since = new Date(Date.now() - 86_400_000).toISOString();
         const { data: failures } = await supabase
           .from("mavis_behavioral_signals")

@@ -44,15 +44,6 @@ export default function LeadGenPage() {
   const [filter, setFilter] = useState("all");
   const [productContext, setProductContext] = useState("");
 
-  // Pull company from profile as default product context
-  useEffect(() => {
-    if (!user?.id) return;
-    supabase.from("profiles").select("company, display_name").eq("id", user.id).single()
-      .then(({ data }: any) => {
-        if (data?.company) setProductContext(data.company);
-      });
-  }, [user?.id]);
-
   const fetchLeads = useCallback(async () => {
     if (!user?.id) return;
     const { data } = await supabase.from("mavis_leads").select("*").eq("user_id", user.id).order("score", { ascending: false }).order("created_at", { ascending: false });

@@ -54,16 +54,7 @@ async function getUserTelegramChatId(userId: string): Promise<string> {
   if (tacit?.value) return String(tacit.value);
 
   // Fall back to profiles.telegram_chat_id if the column exists
-  const { data: profile } = await adminSb
-    .from("profiles")
-    .select("telegram_chat_id")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if ((profile as any)?.telegram_chat_id) return String((profile as any).telegram_chat_id);
-
-  // Last resort: global env var
-  return GLOBAL_CHAT_ID;
+  return Deno.env.get("TELEGRAM_OPERATOR_CHAT_ID") ?? GLOBAL_CHAT_ID;
 }
 
 // ── Parse request body (JSON or form-encoded) ─────────────────

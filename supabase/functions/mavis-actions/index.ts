@@ -2555,7 +2555,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     case "list_gestures": {
       const { data } = await sb
         .from("mavis_gesture_commands")
-        .select("gesture, action_type, action_payload, enabled, hold_ms")
+        .select("gesture, action, action_payload, enabled, hold_ms")
         .eq("user_id", userId)
         .order("gesture", { ascending: true });
       return { gestures: data ?? [] };
@@ -2763,9 +2763,9 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     case "list_skills": {
       const { data } = await sb
         .from("mavis_skill_definitions")
-        .select("name, description, trigger_keywords, enabled, created_at")
+        .select("name, description, keywords, is_active, created_at")
         .eq("user_id", userId)
-        .eq("enabled", true)
+        .eq("is_active", true)
         .order("name", { ascending: true });
       return { skills: data ?? [], count: (data ?? []).length };
     }
@@ -3240,7 +3240,6 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         status: "pending",
         payload: { title: `Edit: ${path}`, requires_confirmation: true, params: { path, description, old_content: p.old_content ?? "", new_content: newContent } },
         created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
       }).catch(() => {});
 
       await logActivity(sb, userId, "edit_file_proposed", `Proposed edit to ${path}`, 5);
@@ -3261,7 +3260,6 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
           status: "pending",
           payload: { title: `Git ${operation}`, requires_confirmation: true, params: p },
           created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
         }).catch(() => {});
         return { queued: true, operation, message: `Git ${operation} queued for confirmation` };
       }

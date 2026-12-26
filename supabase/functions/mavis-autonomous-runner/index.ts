@@ -620,7 +620,6 @@ async function executeStep(
       .insert({
         user_id: task.user_id,
         action_type: "task_step_failure",
-        summary: `Task stalled: ${step.description.slice(0, 60)}`,
         source_system: "autonomous-runner",
         source_context: approvalDescription.slice(0, 2000),
         status: "pending",

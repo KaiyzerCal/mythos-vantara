@@ -1095,8 +1095,8 @@ export async function resolveActionsNative(
         if (!entityName || !question) continue;
         const adminSb = createClient(supabaseUrl, serviceKey);
         const [pRes, cRes] = await Promise.all([
-          adminSb.from("personas").select("id,name,role,system_prompt,bio,archetype,model,agent_folders").eq("user_id",userId).ilike("name",`%${entityName}%`).limit(1),
-          adminSb.from("councils").select("id,name,role,specialty,personality_prompt,notes,model,agent_folders").eq("user_id",userId).ilike("name",`%${entityName}%`).limit(1),
+          adminSb.from("personas").select("id,name,role,system_prompt,archetype,model,agent_folders").eq("user_id",userId).ilike("name",`%${entityName}%`).limit(1),
+          adminSb.from("councils").select("id,name,role,specialty,personality_prompt,notes,agent_folders").eq("user_id",userId).ilike("name",`%${entityName}%`).limit(1),
         ]);
         const persona = pRes.data?.[0] as any;
         const council = cRes.data?.[0] as any;

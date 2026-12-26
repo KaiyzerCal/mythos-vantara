@@ -288,7 +288,7 @@ async function semanticSearchMemory(userId: string, query: string): Promise<stri
   if (embedding) {
     // Semantic search over memory
     const [memResult, knowledgeResult] = await Promise.all([
-      supabase.rpc("match_memories", {
+      supabase.rpc("search_memories_semantic", {
         query_embedding: embedding,
         match_user_id: userId,
         match_count: 10,
@@ -492,7 +492,7 @@ async function handleWithTools(
   // Parallel context fetch
   const [tacit, recentMemory, profile, activeQuests, pendingCount] = await Promise.all([
     supabase.from("mavis_tacit")
-      .select("content,category")
+      .select("content:value,category")
       .eq("user_id", userId)
       .order("confidence", { ascending: false })
       .limit(8),
@@ -860,13 +860,13 @@ Respond ONLY as JSON: {"type":"<action_type>","params":{<fields>}}`,
 // --- Status summary ---
 async function handleStatus(userId: string, operatorName: string): Promise<string> {
   const [goals, pending, tasks, quests] = await Promise.all([
-    supabase.from("mavis_goals").select("objective,progress_pct,status").eq("user_id", userId).eq("status", "active").limit(5),
+    supabase.from("mavis_goals").select("objective,status").eq("user_id", userId).eq("status", "active").limit(5),
     supabase.from("mavis_action_queue").select("id").eq("user_id", userId).eq("status", "pending").eq("autonomy_tier", "approve"),
     supabase.from("mavis_tasks").select("id").eq("user_id", userId).in("status", ["pending", "running"]),
     supabase.from("quests").select("title,status").eq("user_id", userId).eq("status", "active").limit(5),
   ]);
 
-  const goalLines  = goals.data?.map((g: any) => `• ${g.objective.slice(0, 60)} — ${g.progress_pct || 0}%`).join("\n") || "_No active goals_";
+  const goalLines  = goals.data?.map((g: any) => `• ${g.objective.slice(0, 60)}`).join("\n") || "_No active goals_";
   const questLines = quests.data?.map((q: any) => `• ${q.title}`).join("\n") || "_No active quests_";
 
   return `📊 *MAVIS Status — ${operatorName}*
@@ -888,7 +888,7 @@ async function handleQuery(userId: string, message: string, operatorName: string
   // Parallel retrieval from all three memory layers + profile + quests + pending queue
   const [tacit, recentMemory, recentKnowledge, profile, activeQuests, pendingCount] = await Promise.all([
     supabase.from("mavis_tacit")
-      .select("content,category")
+      .select("content:value,category")
       .eq("user_id", userId)
       .order("confidence", { ascending: false })
       .limit(8),
@@ -1271,12 +1271,11 @@ serve(async (req) => {
       await supabase.from("mavis_action_queue").insert({
         user_id,
         action_type:   "director_route",
-        title:         `Director → ${compound.first} → ${compound.second}`,
-        description:   `"${message.slice(0, 80)}" (compound) from ${source}`,
+        source_context: `Director → ${compound.first} → ${compound.second}: "${message.slice(0, 80)}" (compound) from ${source}`,
         status:        "executed",
         autonomy_tier: "auto",
         executed_at:   new Date().toISOString(),
-        payload:       { compound: true, intents: [compound.first, compound.second], source, message: message.slice(0, 500) },
+        action_payload: { compound: true, intents: [compound.first, compound.second], source, message: message.slice(0, 500) },
       }).then(undefined, () => {});
 
     } else {
@@ -1307,12 +1306,11 @@ serve(async (req) => {
       await supabase.from("mavis_action_queue").insert({
         user_id,
         action_type:   "director_route",
-        title:         `Director → ${intent}`,
-        description:   `"${message.slice(0, 80)}" (${confidence}% confidence) from ${source}`,
+        source_context: `Director → ${intent}: "${message.slice(0, 80)}" (${confidence}% confidence) from ${source}`,
         status:        "executed",
         autonomy_tier: "auto",
         executed_at:   new Date().toISOString(),
-        payload:       { intent, confidence, target, source, message: message.slice(0, 500) },
+        action_payload: { intent, confidence, target, source, message: message.slice(0, 500) },
       }).then(undefined, () => {});
     }
 

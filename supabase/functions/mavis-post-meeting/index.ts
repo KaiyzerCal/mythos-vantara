@@ -212,7 +212,7 @@ serve(async (req) => {
             body:    draft.body,
             source:  `post-meeting:${eventId}`,
           },
-          description:  `Post-meeting follow-up: ${eventTitle}`,
+          source_context: `Post-meeting follow-up: ${eventTitle}`,
         }).then(undefined, () => {});
       }
 

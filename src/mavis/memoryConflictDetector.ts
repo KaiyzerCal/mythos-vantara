@@ -107,7 +107,7 @@ export async function resolveConflicts(
     if (conflict.conflictType === "refinement" && conflict.confidence < 0.7) continue;
     await supabase
       .from("mavis_agent_memories")
-      .update({ status: "superseded", superseded_by: newMemoryId ?? null })
+      .update({ status: "superseded" })
       .eq("id", conflict.existingId)
       .catch(() => {});
     resolved++;

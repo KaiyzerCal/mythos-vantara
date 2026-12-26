@@ -31,7 +31,7 @@ async function buildNarrative(userId: string): Promise<{
   narrative: string; identity_summary: string; themes: string[]; arc: string;
 }> {
   const [profileRes, questsRes, memoriesRes, journalRes, tacitRes, entitiesRes, prevNarrativeRes] = await Promise.all([
-    sb().from("profiles").select("display_name,rank,level,bio").eq("id", userId).maybeSingle(),
+    sb().from("profiles").select("display_name,rank,level").eq("id", userId).maybeSingle(),
     sb().from("quests").select("title,description,status,type").eq("user_id", userId).order("created_at", { ascending: false }).limit(15),
     sb().from("mavis_memory").select("content,importance_score").eq("user_id", userId).order("importance_score", { ascending: false }).limit(20),
     sb().from("journal_entries").select("content,mood,tags").eq("user_id", userId).order("created_at", { ascending: false }).limit(10),

@@ -325,7 +325,7 @@ export async function supersedeMemory(
 
   await supabase
     .from("mavis_agent_memories")
-    .update({ status: "superseded", superseded_by: newId })
+    .update({ status: "superseded" })
     .eq("id", oldMemoryId);
 
   return newId;

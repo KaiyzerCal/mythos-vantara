@@ -498,7 +498,7 @@ serve(async (req) => {
       supabase.from("calendar_events").select("id,title,description,start_at,end_at,location").eq("user_id", user_id).order("start_at", { ascending: true }).limit(8),
       supabase.from("meeting_notes").select("id,title,summary,attendees,decisions,action_items,created_at").eq("user_id", user_id).order("created_at", { ascending: false }).limit(4),
       supabase.from("health_metrics").select("id,date,source,sleep_duration_minutes,sleep_efficiency,hrv_avg,resting_hr,readiness_score").eq("user_id", user_id).order("date", { ascending: false }).limit(4),
-      supabase.from("mavis_expenses").select("id,amount,currency,category,description,date").eq("user_id", user_id).order("date", { ascending: false }).limit(5),
+      supabase.from("mavis_expenses").select("id,amount,currency,category,description,date:expense_date").eq("user_id", user_id).order("expense_date", { ascending: false }).limit(5),
       supabase.from("mavis_competitors").select("id,name,url,notes,updated_at").eq("user_id", user_id).limit(5),
       supabase.from("mavis_goals").select("id,objective,context,status,created_at").eq("user_id", user_id).order("created_at", { ascending: false }).limit(6),
       supabase.from("bpm_sessions").select("id,bpm,form,duration,mood").eq("user_id", user_id).order("created_at", { ascending: false }).limit(4),

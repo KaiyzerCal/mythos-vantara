@@ -78,7 +78,7 @@ export function CampaignsPage() {
     try {
       await (supabase as any)
         .from("mavis_campaigns")
-        .update({ status: "cancelled", completed_at: new Date().toISOString() })
+        .update({ status: "cancelled" })
         .eq("id", id);
       setCampaigns((prev) => prev.map((c) => c.id === id ? { ...c, status: "cancelled" } : c));
       toast.success("Campaign stopped");

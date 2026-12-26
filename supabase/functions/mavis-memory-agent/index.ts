@@ -136,7 +136,7 @@ serve(async (req) => {
         if (semantic && query && typeof query === "string" && OPENAI_KEY) {
           const queryEmbedding = await embedText(query);
           if (queryEmbedding) {
-            const { data: semRows, error: semErr } = await adminSb.rpc("match_mavis_memories", {
+            const { data: semRows, error: semErr } = await adminSb.rpc("search_mavis_memories", {
               query_embedding: queryEmbedding,
               match_user_id:   userId,
               match_threshold: 0.7,

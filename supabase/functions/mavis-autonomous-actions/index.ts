@@ -216,7 +216,6 @@ async function executeAction(action: Record<string, unknown>): Promise<void> {
         title: `Email Draft: ${payload.subject}`,
         content: payload.body,
         tags: ["email", "draft"],
-        importance: 7,
       });
       break;
 

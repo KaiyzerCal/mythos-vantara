@@ -4,6 +4,7 @@
 // Runs daily at 7:05am after morning brief. Also callable on-demand.
 // verify_jwt = false (cron + service-role)
 
+import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
@@ -53,11 +54,11 @@ async function computeScore(userId: string): Promise<{
     behaviorRes, scoreHistoryRes, revenueRes, habitsRes,
   ] = await Promise.all([
     // Health metrics — sleep, HRV, resting HR from wearables
-    sb.from("health_metrics").select("metric_type,value,recorded_at").eq("user_id", userId).gte("recorded_at", sevenDaysAgo).order("recorded_at", { ascending: false }).limit(30),
+    sb.from("health_metrics").select(HEALTH_COLUMNS).eq("user_id", userId).gte("date", sevenDaysAgo.slice(0, 10)).order("date", { ascending: false }).limit(7),
     // Energy system entries
-    sb.from("energy_systems").select("current_energy,max_energy,updated_at").eq("user_id", userId).maybeSingle(),
+    sb.from("energy_systems").select("current_energy:current_value,max_energy:max_value,updated_at").eq("user_id", userId).maybeSingle(),
     // Task completion yesterday
-    sb.from("tasks").select("status,completed_at,recurrence").eq("user_id", userId).gte("updated_at", yesterday + "T00:00:00Z"),
+    sb.from("tasks").select("status,completed_at:last_completed,recurrence").eq("user_id", userId).gte("updated_at", yesterday + "T00:00:00Z"),
     // Quest activity
     sb.from("quests").select("status,updated_at,type").eq("user_id", userId).gte("updated_at", sevenDaysAgo),
     // Behavioral patterns (peak hours)
@@ -70,7 +71,7 @@ async function computeScore(userId: string): Promise<{
     sb.from("tasks").select("title,streak,type").eq("user_id", userId).eq("type", "habit").eq("status", "active").order("streak", { ascending: false }).limit(10),
   ]);
 
-  const health = healthRes.data ?? [];
+  const health = healthReadings(healthRes.data);
   const energy = energyRes.data;
   const tasks = tasksRes.data ?? [];
   const quests = questsRes.data ?? [];

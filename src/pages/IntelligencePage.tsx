@@ -74,11 +74,11 @@ function IntelFeedPanel() {
           .eq("status", "executed").eq("autonomy_tier", "auto")
           .order("executed_at", { ascending: false }).limit(12),
         supabase.from("mavis_daily_briefs")
-          .select("id,brief_text,content,created_at")
+          .select("id,brief_text,created_at")
           .order("created_at", { ascending: false }).limit(3),
         supabase.from("mavis_causal_chains")
-          .select("id,summary,root_cause,confidence,created_at")
-          .eq("verified", false).order("created_at", { ascending: false }).limit(8),
+          .select("id,cause,effect,description,confidence,created_at")
+          .order("created_at", { ascending: false }).limit(8),
       ]);
 
       const merged: FeedItem[] = [
@@ -103,15 +103,15 @@ function IntelFeedPanel() {
           id: `brief_${b.id}`,
           type: "brief" as const,
           title: "Morning Brief",
-          body: (b.brief_text ?? b.content ?? "").slice(0, 500),
+          body: (b.brief_text ?? "").slice(0, 500),
           timestamp: b.created_at,
           raw_id: b.id,
         })),
-        ...(causal.data ?? []).map((c: any) => ({
+        ...(causal.data ?? []).filter((c: any) => !seenPatterns().includes(c.id)).map((c: any) => ({
           id: `causal_${c.id}`,
           type: "causal" as const,
           title: "Pattern Detected",
-          body: c.summary ?? c.root_cause ?? "",
+          body: c.description ?? (c.cause && c.effect ? `${c.cause} → ${c.effect}` : ""),
           confidence: c.confidence,
           timestamp: c.created_at,
           raw_id: c.id,
@@ -130,7 +130,7 @@ function IntelFeedPanel() {
     if (item.type === "prediction") {
       await supabase.from("mavis_predictions").update({ acted_on: true }).eq("id", item.raw_id).catch(() => {});
     } else if (item.type === "causal") {
-      await supabase.from("mavis_causal_chains").update({ verified: true }).eq("id", item.raw_id).catch(() => {});
+      markPatternsSeen([item.raw_id]);
     }
     setItems(prev => prev.filter(i => i.id !== item.id));
   }
@@ -139,7 +139,7 @@ function IntelFeedPanel() {
     const predIds = items.filter(i => i.type === "prediction").map(i => i.raw_id);
     const causalIds = items.filter(i => i.type === "causal").map(i => i.raw_id);
     if (predIds.length) await supabase.from("mavis_predictions").update({ acted_on: true }).in("id", predIds).catch(() => {});
-    if (causalIds.length) await supabase.from("mavis_causal_chains").update({ verified: true }).in("id", causalIds).catch(() => {});
+    markPatternsSeen(causalIds);
     setItems([]);
   }
 
@@ -870,6 +870,11 @@ function PolymarketPanel({ token }: { token: string }) {
     </div>
   );
 }
+
+// Dismissed patterns are remembered on this device: the table has no "seen" field.
+const SEEN_KEY = "intelligence-seen-patterns";
+const seenPatterns = (): string[] => JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
+const markPatternsSeen = (ids: string[]) => localStorage.setItem(SEEN_KEY, JSON.stringify([...seenPatterns(), ...ids].slice(-500)));
 
 export default function IntelligencePage() {
   const { session } = useAuth();

@@ -89,59 +89,39 @@ serve(async (req) => {
         { headers: { Authorization: `Bearer ${token}` } },
       );
       const gtData = await gtRes.json();
+      // tasks has no Google id column, so the two lists are matched by title.
+      const { data: mine } = await adminSb.from("tasks").select("title").eq("user_id", uid);
+      const known = new Set((mine ?? []).map((t: any) => t.title));
       for (const gt of gtData.items ?? []) {
-        await adminSb
-          .from("tasks")
-          .upsert(
-            {
-              user_id: uid,
-              title: gt.title,
-              status: gt.status === "completed" ? "completed" : "active",
-              due_date: gt.due ? gt.due.slice(0, 10) : null,
-              type: "task",
-              source: "google_tasks",
-              external_id: gt.id,
-            },
-            { onConflict: "user_id,external_id" },
-          )
-          // Postgrest builders are thenable but don't implement .catch() —
-          // calling it directly threw synchronously here, aborting the sync.
-          .then(() => {}, () => {
-            // tasks table may not have external_id — insert only if not exists
-            adminSb.from("tasks").insert({ user_id: uid, title: gt.title, status: "active", type: "task" }).then(() => {}, () => {});
-          });
-        pullCount++;
+        if (!gt.title || known.has(gt.title)) continue;
+        const { error } = await adminSb.from("tasks").insert({ user_id: uid, title: gt.title, status: "active", type: "task" });
+        if (!error) pullCount++;
       }
     }
 
     // PUSH: MAVIS → Google Tasks
     if (direction === "push" || direction === "sync") {
+      const listRes = await fetch(`https://www.googleapis.com/tasks/v1/lists/${listId}/tasks?showCompleted=true&showHidden=true&maxResults=100`,
+        { headers: { Authorization: `Bearer ${token}` } });
+      const there = new Set(((await listRes.json()).items ?? []).map((t: any) => t.title));
       const { data: mavisTasks } = await adminSb
         .from("tasks")
-        .select("id,title,due_date,status")
+        .select("title")
         .eq("user_id", uid)
         .eq("status", "active")
-        .is("external_id", null)
-        .limit(20);
+        .limit(100);
 
       for (const t of mavisTasks ?? []) {
-        const taskBody: any = { title: t.title, status: "needsAction" };
-        if (t.due_date) taskBody.due = new Date(t.due_date).toISOString();
+        if (there.has(t.title)) continue;
         const res = await fetch(
           `https://www.googleapis.com/tasks/v1/lists/${listId}/tasks`,
           {
             method: "POST",
             headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-            body: JSON.stringify(taskBody),
+            body: JSON.stringify({ title: t.title, status: "needsAction" }),
           },
         );
-        const created = await res.json();
-        if (created.id) {
-          // Postgrest builders are thenable but don't implement .catch() —
-          // calling it directly threw synchronously here, aborting the sync.
-          await adminSb.from("tasks").update({ external_id: created.id }).eq("id", t.id).then(() => {}, () => {});
-        }
-        pushCount++;
+        if (res.ok) pushCount++;
       }
     }
 
