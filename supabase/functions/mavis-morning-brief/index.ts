@@ -7,6 +7,7 @@
 import { allyNudge, sundayCouncil } from "../_shared/social.ts";
 import { unbackedNames } from "../_shared/truthCheck.ts";
 import { buildRitual, buildWeek, clock, isSunday, nyDate, nyDayBounds, ritualText, weekText } from "../_shared/system.ts";
+import { seasonCleared, seasonLine } from "../_shared/season.ts";
 import { loadSystem } from "../_shared/systemLoad.ts";
 import { followUpDrafts, offeredGate, weeklyPattern } from "../_shared/briefExtras.ts";
 import { dayForge, gateForger, goalScout, inboxScout, levelUp } from "../_shared/abilities.ts";
@@ -636,6 +637,8 @@ serve(async (req) => {
       system = ritualText(ritual);
       const offered = forged ? null : await offeredGate(supabase, uid).catch(() => null);
       if (offered) system += `\nOffered gate: ${offered}`;
+      const cleared = await seasonCleared(supabase, uid, now).catch(() => null);
+      if (cleared !== null) system += `\n${seasonLine(now, cleared)}`;
       if (isSunday(now)) system += `\n\n${weekText(buildWeek({ now, ...data }))}`;
       // Quest titles are free text, so strip what Telegram would read as broken Markdown.
       await sendTelegram(system.replace(/[*_`\[\]]/g, ""));

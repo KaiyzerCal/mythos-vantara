@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase as _supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader, HudCard } from "@/components/SharedUI";
+import SeasonCard from "@/components/SeasonCard";
 import { GATE_HOURS, GATE_RANKS, shadowGrade, shadowName } from "@/lib/gates";
 import { loadNeglectedList } from "../../supabase/functions/_shared/skillCoverageLoad";
 import { practiceFor, proposeQuest } from "../../supabase/functions/_shared/neglectQuests";
@@ -63,6 +64,8 @@ export default function GatesPage() {
   return (
     <div className="space-y-4 max-w-3xl mx-auto">
       <PageHeader title="Gates & Shadows" subtitle="Clear a gate, and what you beat rises to serve you" icon={<DoorOpen size={18} />} />
+
+      <SeasonCard onSummon={load} />
 
       <HudCard>
         {openGate ? (
