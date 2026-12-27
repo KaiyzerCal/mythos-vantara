@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, User, Target, CheckSquare, Users, Flame,
+  LayoutDashboard, User, Target, DoorOpen, CheckSquare, Users, Flame,
   Zap, Sparkles, Package, BookOpen, BookLock, ShoppingBag,
   Medal, TowerControl, Activity, Settings, ChevronRight,
   LogOut, Cpu, Shield, HeartPulse, Inbox, Network,
@@ -50,6 +50,7 @@ const PRIMARY_NAV = [
   { to: "/inbox", icon: Inbox, label: "Inbox" },
   { to: "/autonomy", icon: Radio, label: "Autonomy" },
   { to: "/quests", icon: Target, label: "Quests" },
+  { to: "/gates", icon: DoorOpen, label: "Gates" },
   { to: "/councils", icon: Users, label: "Councils" },
 ];
 
