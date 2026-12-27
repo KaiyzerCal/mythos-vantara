@@ -4,6 +4,7 @@
 // SR notes due, revenue delta, council alerts, pattern alerts, memory surfacing.
 // Also callable via /brief Telegram command.
 
+import { unbackedNames } from "../_shared/truthCheck.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
@@ -605,6 +606,12 @@ serve(async (req) => {
         }
       }
     } catch { /* non-critical, skip on error */ }
+
+    // What MAVIS said it saved in the last day but that is not anywhere.
+    const unbacked = await unbackedNames(supabase, uid, new Date(now.getTime() - 86400000).toISOString()).catch(() => []);
+    if (unbacked.length) {
+      sections.push(`🔎 *CHECK THESE* (MAVIS said it saved them, I can't find them)\n${unbacked.map((n) => `• ${n.replace(/[*_`\[\]]/g, "")}`).join("\n")}`);
+    }
 
     // What the interruption filter kept off the phone since the last brief.
     const { data: held } = await supabase.from("notification_log").select("body").eq("user_id", uid)
