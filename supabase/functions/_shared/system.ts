@@ -97,3 +97,15 @@ export function nyDayBounds(now: Date): [string, string] {
   const start = new Date(`${day}T00:00:00${offset}`);
   return [start.toISOString(), new Date(start.getTime() + DAY).toISOString()];
 }
+
+export const DEBRIEF_HEADER = "◼ THE SYSTEM — debrief";
+export const PATTERN_HEADER = "◼ THE SYSTEM — a pattern";
+
+export function debriefText(open: SysQuest[], doneToday: number): string {
+  return [
+    DEBRIEF_HEADER,
+    doneToday ? `${doneToday} quest${doneToday > 1 ? "s" : ""} already cleared today.` : "Nothing cleared yet today.",
+    open.length ? `Still open:\n${open.map((q) => `• ${q.title}`).join("\n")}` : "No open quests.",
+    "What got done? Answer in your own words, or send a voice note. Add how you slept or trained and anything for the journal.",
+  ].join("\n");
+}

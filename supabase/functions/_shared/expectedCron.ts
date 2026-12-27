@@ -22,6 +22,7 @@ export const EXPECTED_CRON_JOBS: readonly string[] = [
   "mavis-data-retention",
   "mavis-dream-nightly",
   "mavis-embed-backfill-5m",
+  "mavis-evening-debrief",
   "mavis-emotion-sweep-15m",
   "mavis-fun-beat-2h",
   "mavis-fun-boss-daily",

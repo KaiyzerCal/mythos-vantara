@@ -7,6 +7,7 @@
 import { unbackedNames } from "../_shared/truthCheck.ts";
 import { buildRitual, buildWeek, clock, isSunday, nyDayBounds, ritualText, weekText } from "../_shared/system.ts";
 import { loadSystem } from "../_shared/systemLoad.ts";
+import { followUpDrafts, offeredGate, weeklyPattern } from "../_shared/briefExtras.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
@@ -624,6 +625,8 @@ serve(async (req) => {
     try {
       const data = await loadSystem(supabase, uid, now);
       system = ritualText(buildRitual({ now, ...data, calendar: calendarEvents }));
+      const offered = await offeredGate(supabase, uid).catch(() => null);
+      if (offered) system += `\nOffered gate: ${offered}`;
       if (isSunday(now)) system += `\n\n${weekText(buildWeek({ now, ...data }))}`;
       // Quest titles are free text, so strip what Telegram would read as broken Markdown.
       await sendTelegram(system.replace(/[*_`\[\]]/g, ""));
@@ -633,6 +636,9 @@ serve(async (req) => {
 
     const briefText = sections.join("\n\n");
     await sendTelegram(briefText);
+    const failed = (what: string) => (e: unknown) => console.warn(`[morning-brief] ${what} failed:`, e instanceof Error ? e.message : e);
+    if (isSunday(now)) await weeklyPattern(supabase, uid, now).catch(failed("weekly pattern"));
+    await followUpDrafts(supabase, uid, now).catch(failed("follow-up drafts"));
     // Fire-and-forget TTS voice note (OpenJarvis pattern — brief as spoken audio)
     sendTTSVoiceBrief(briefText);
 

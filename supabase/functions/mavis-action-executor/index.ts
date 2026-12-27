@@ -6,6 +6,7 @@
 
 import { operatorServe } from "../_shared/guard.ts";
 import { viaComposio } from "../_shared/googleViaComposio.ts";
+import { writeViaComposio } from "../_shared/googleWrite.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -1336,6 +1337,8 @@ async function routeActionType(
   // connection that exists, otherwise fall through to the direct-OAuth implementations below.
   const viaCx = await viaComposio(adminSb, userId, actionType, actionPayload);
   if (viaCx !== undefined) return viaCx as Record<string, unknown>;
+  const wrote = await writeViaComposio(userId, actionType, actionPayload);
+  if (wrote !== undefined) return wrote;
   switch (actionType) {
     // ── Existing ──────────────────────────────────────────────────────────────
     case "draft_email":

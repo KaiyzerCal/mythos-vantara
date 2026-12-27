@@ -77,3 +77,16 @@ export async function composioToolInfo(toolkit: string, slug?: string): Promise<
   if (!r.ok) return { error: `${r.status} ${r.text.slice(0, 200)}` };
   return { slugs: ((r.data?.items ?? r.data?.data ?? []) as Array<{ slug: string }>).map((t) => t.slug) };
 }
+
+/** Toolkits that were connected once and no longer are: an expired or failed account with no active one beside it. */
+export async function composioBroken(uid: string): Promise<string[]> {
+  if (!key()) return [];
+  const r = await cx(`/connected_accounts?user_ids=${encodeURIComponent(uid)}&limit=100`);
+  if (!r.ok) throw new Error(`Composio accounts ${r.status}: ${r.text.slice(0, 200)}`);
+  const state = new Map<string, Set<string>>();
+  for (const c of (r.data?.items ?? r.data?.data ?? [])) {
+    const kit = String(c.toolkit?.slug ?? c.toolkit_slug ?? "").toLowerCase();
+    if (kit) state.set(kit, (state.get(kit) ?? new Set()).add(String(c.status ?? "").toUpperCase()));
+  }
+  return [...state].filter(([, s]) => !s.has("ACTIVE") && (s.has("EXPIRED") || s.has("FAILED") || s.has("INACTIVE"))).map(([kit]) => kit).sort();
+}
