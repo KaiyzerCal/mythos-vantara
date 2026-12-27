@@ -23,6 +23,8 @@ import { toOpenAIRealtimeTools } from "../_shared/voiceTools.ts";
 import { MODELS, type ModelProvider } from "../_shared/modelRegistry.ts";
 import { compareToRegistry } from "../_shared/modelCurrency.ts";
 import { BACKUP_NOTE_TITLE, BACKUP_STALE_HOURS, backupAgeHours } from "../_shared/backupPlan.ts";
+import { quietTelegram } from "../_shared/quiet.ts";
+quietTelegram();
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

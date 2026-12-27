@@ -6,6 +6,8 @@ import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
+import { quietTelegram } from "../_shared/quiet.ts";
+quietTelegram();
 
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { "Content-Type": "application/json" } });
 
