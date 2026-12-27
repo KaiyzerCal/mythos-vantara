@@ -13,10 +13,10 @@ const handler: SkillHandler = async (ctx, input) => {
   const topic = input.replace(/^(ai tutor|tutor me|teach me|explain|tutor)\s*(on\s+|about\s+)?/i, "").trim() || input;
   try {
     const { data, error } = await supabase.functions.invoke("mavis-khanmigo", {
-      body: { topic, user_id: ctx.userId, mode: "socratic" },
+      body: { action: "tutor", subject: topic, question: input.trim(), user_id: ctx.userId },
     });
     if (error) throw error;
-    const result = data?.lesson ?? data?.explanation ?? data?.output;
+    const result = data?.response ?? data?.answer ?? data?.explanation ?? data?.output;
     return { skillName: "ai-tutor", output: result ? `🎓 **AI Tutor:**\n\n${typeof result === "string" ? result : JSON.stringify(result, null, 2).slice(0, 5000)}` : JSON.stringify(data) };
   } catch (err) {
     return { skillName: "ai-tutor", output: `AI tutor error: ${err instanceof Error ? err.message : String(err)}` };

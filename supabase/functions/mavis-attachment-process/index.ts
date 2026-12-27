@@ -6,6 +6,7 @@
 // Auth: requires user JWT (we read it to confirm ownership via service-role query).
 
 import { operatorServe } from "../_shared/guard.ts";
+import { resolveOperatorUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -368,7 +369,7 @@ serve(async (req) => {
     const auth = req.headers.get("Authorization") ?? "";
     const jwt = auth.replace(/^Bearer\s+/i, "");
     const { data: userData } = await sb.auth.getUser(jwt);
-    const userId = userData?.user?.id;
+    const userId = userData?.user?.id ?? resolveOperatorUid(req);
     if (!userId) {
       return new Response(JSON.stringify({ error: "unauthorized" }), {
         status: 401,

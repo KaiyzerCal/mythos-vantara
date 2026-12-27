@@ -2,7 +2,7 @@ import { abilityLinkIds } from "../_shared/abilityLinks.ts";
 import { loadTitles } from "../_shared/titles.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
-import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
+import { avatarPostNeedsApproval, DEFAULT_TIERS, isTier } from "../_shared/autonomyTiers.ts";
 import { loadBalance } from "../_shared/balanceReportLoad.ts";
 import { commitmentQuest, summarizeCommitments, COMMITMENT_CATEGORY, type CommitmentQuest } from "../_shared/commitments.ts";
 import { ACTING_CATEGORY, ACTING_TAPER_WINDOW_HOURS, isActingQuest, planActing, taperMultiplier, taperNote, topUpCount } from "../_shared/actingQuests.ts";
@@ -482,6 +482,7 @@ const ACTION_ALIASES: Record<string, string> = {
   // Web search and browse
   "web_search": "search_web", "search": "search_web",
   "browse": "browse_url", "scrape_url": "browse_url", "fetch_url": "browse_url", "read_url": "browse_url",
+  "list_capabilities": "get_capabilities", "search_capabilities": "get_capabilities",
   "add_bpm": "log_bpm_session", "create_bpm": "log_bpm_session", "log_bpm": "log_bpm_session",
   // Domain / curse / terrain / aura / zone effects
   "add_domain_effect": "create_domain_effect", "new_domain_effect": "create_domain_effect",
@@ -3569,6 +3570,48 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       return restored.length === 1
         ? { table: restored[0].table, name: restored[0].name, restored, remaining: remaining ?? 0 }
         : { restored, count: restored.length, remaining: remaining ?? 0 };
+    }
+
+    case "schedule_post": {
+      if (!action.approved) throw new Error(`"schedule_post" publishes on your behalf, so it needs the operator's approval.`);
+      const when = new Date(String(p.scheduled_at ?? ""));
+      if (!p.content || Number.isNaN(when.getTime())) throw new Error("schedule_post needs content and scheduled_at.");
+      const { data, error } = await sb.from("mavis_social_posts").insert({ user_id: userId, platform: String(p.platform ?? "twitter"), persona: String(p.persona ?? "nora_vale"), content: String(p.content), scheduled_at: when.toISOString(), status: "scheduled" }).select("id, platform, scheduled_at").single();
+      if (error) throw error;
+      return data;
+    }
+
+    case "create_webhook": {
+      if (!action.approved) throw new Error(`"create_webhook" sends your data to an outside address, so it needs the operator's approval.`);
+      const url = String(p.endpoint_url ?? "");
+      if (!/^https:\/\//.test(url) || !Array.isArray(p.event_types) || !p.event_types.length) throw new Error("create_webhook needs an https endpoint_url and event_types.");
+      const { data, error } = await sb.from("webhook_dispatch_config").insert({ user_id: userId, name: String(p.name ?? "Webhook"), endpoint_url: url, event_types: p.event_types, active: p.active !== false }).select("id, name").single();
+      if (error) throw error;
+      return data;
+    }
+
+    case "create_workflow": {
+      if (!action.approved) throw new Error(`"create_workflow" can send messages when it runs, so it needs the operator's approval.`);
+      if (!p.name || !Array.isArray(p.steps) || !p.steps.length) throw new Error("create_workflow needs a name and steps.");
+      const { data, error } = await sb.from("workflows").insert({ user_id: userId, name: String(p.name), description: String(p.description ?? ""), trigger_type: String(p.trigger_type ?? "manual"), trigger_config: p.trigger_config ?? {}, steps: p.steps, is_active: true }).select("id, name").single();
+      if (error) throw error;
+      return data;
+    }
+
+    case "get_autonomy_settings": {
+      const { data, error } = await sb.from("mavis_autonomy_config").select("action_type, tier").eq("user_id", userId);
+      if (error) throw error;
+      return { settings: data ?? [], defaults: DEFAULT_TIERS, note: "Tiers: auto (does it and tells you), queue (ready for your tap), approve (asks first). Anything unlisted asks first." };
+    }
+
+    case "set_autonomy": {
+      if (!action.approved) throw new Error(`Changing what MAVIS may do on its own needs the operator's approval.`);
+      const tier = p.permission_level === "always" ? "auto" : p.permission_level === "never" || p.permission_level === "ask" ? "approve" : String(p.tier ?? "");
+      const actionName = String(p.action_category ?? p.action_type ?? "");
+      if (!actionName || !isTier(tier)) throw new Error("set_autonomy needs action_category and permission_level (always or ask).");
+      const { error } = await sb.from("mavis_autonomy_config").upsert({ user_id: userId, action_type: actionName, tier, updated_at: new Date().toISOString() }, { onConflict: "user_id,action_type" });
+      if (error) throw error;
+      return { action_type: actionName, tier };
     }
 
     default: {

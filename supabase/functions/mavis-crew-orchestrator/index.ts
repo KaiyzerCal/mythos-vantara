@@ -3,6 +3,7 @@
 // task_type presets bypass decomposition for known workflows (permit_roadmap, company_analysis, etc.).
 
 import { operatorServe } from "../_shared/guard.ts";
+import { resolveOperatorUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 import { reembedRow } from "../_shared/reembedRow.ts";
@@ -567,7 +568,7 @@ serve(async (req: Request): Promise<Response> => {
   }
 
   // ── Auth ────────────────────────────────────────────────────────────────────
-  const userId = await getUserId(req);
+  const userId = (await getUserId(req)) ?? resolveOperatorUid(req);
   if (!userId) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,

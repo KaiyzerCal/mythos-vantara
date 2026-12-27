@@ -10,7 +10,7 @@ describe("trimPlaybooks", () => {
     expect(full.length - small.length).toBeGreaterThan(55000);
     for (const heading of ["SOCIAL CONTENT PIPELINE", "VIDEO NARRATION", "CHILDREN'S STORY", "VISION & GESTURE SYSTEM", "STOCK ANALYSIS ENGINE",
       "BEYONDER PATHWAYS", "NEWSLETTER", "GOOGLE SHEETS", "AUTONOMY CONTROLS", "SPOTIFY MUSIC CONTROL", "WORKFLOWS & AUTOMATION",
-      "SELF-REFLECTION", "INTERNET AGENT", "PROMPT VAULT", "BACKGROUND SYSTEMS"]) {
+      "STRATEGY COUNCIL", "INTERNET AGENT", "PROMPT VAULT", "BACKGROUND SYSTEMS"]) {
       expect(small).toContain(`${heading}: available`);
     }
     expect(small).toContain("create_quest");

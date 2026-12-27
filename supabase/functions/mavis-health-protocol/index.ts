@@ -1,5 +1,6 @@
 import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
+import { resolveOperatorUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -33,8 +34,10 @@ serve(async (req) => {
   try {
     const auth = req.headers.get("Authorization") ?? "";
     const sb = createClient(SB_URL, SB_KEY);
-    const { data: { user }, error } = await sb.auth.getUser(auth.replace("Bearer ", ""));
-    if (error || !user) return json({ error: "Unauthorized" }, 401);
+    const { data: { user: signedIn }, error } = await sb.auth.getUser(auth.replace("Bearer ", ""));
+    const opId = signedIn ? null : resolveOperatorUid(req); // MAVIS calling on your behalf
+    const user = signedIn ?? (opId ? { id: opId } : null);
+    if (!user) return json({ error: "Unauthorized" }, 401);
 
     const body = await req.json().catch(() => ({}));
     const targetDate = String(body.date ?? new Date().toISOString().slice(0, 10));

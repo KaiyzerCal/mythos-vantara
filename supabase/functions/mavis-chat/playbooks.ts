@@ -14,7 +14,7 @@ const PLAYBOOKS: Array<{ start: string; end: string; about: RegExp }> = [
   { start: "CHILDREN'S STORY —", end: "IMAGES / VIDEO GENERATION:", about: /story|stories|bedtime|caliyah|\bkids?\b|child/i },
   {
     start: "VISION & GESTURE SYSTEM",
-    end: "LOCAL AI INFERENCE",
+    end: "MEMORY ENGINE",
     about: /vision|gesture|camera|biometric|vitals|ruview|\bpose\b|presence|stress|heart|breath|\bhrv\b|sleep|fall det/i,
   },
   { start: "STOCK ANALYSIS ENGINE", end: "PROMPT VAULT —", about: /stock|ticker|\bshares?\b|invest|trad(e|ing)|portfolio|market|earnings|crypto|\$[a-z]{1,5}\b/i },
@@ -25,7 +25,7 @@ const PLAYBOOKS: Array<{ start: string; end: string; about: RegExp }> = [
   { start: "SPOTIFY MUSIC CONTROL", end: "WORKFLOWS & AUTOMATION", about: /spotify|music|song|play|track|album|playlist/i },
   { start: "WORKFLOWS & AUTOMATION", end: "DEEP RESEARCH —", about: /workflow|automat|pipeline|recurr|schedul|every (day|week|morning|night)|whenever|trigger|zapier|n8n|webhook/i },
   {
-    start: "SELF-REFLECTION —",
+    start: "STRATEGY COUNCIL —",
     end: "VISION & GESTURE SYSTEM",
     about: /reflect|pattern|strateg|advis|crew|product|meeting|transcri|computer|screen|avatar|document|\bpdf\b|attach|predict|odds|polymarket|news|hacker|\brss\b|\bseo\b|design|teach|tutor|learn|fine.?tun|customer|agent/i,
   },

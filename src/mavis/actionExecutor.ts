@@ -81,6 +81,7 @@ const ACTION_ALIASES: Record<string, string> = {
   "set_aura": "update_profile", "change_aura": "update_profile",
   "set_arc": "update_profile", "change_arc": "update_profile",
   "give_xp": "award_xp", "add_xp": "award_xp",
+  "list_capabilities": "get_capabilities", "search_capabilities": "get_capabilities",
   "add_bpm": "log_bpm_session", "create_bpm": "log_bpm_session", "log_bpm": "log_bpm_session",
   "add_domain_effect": "create_domain_effect", "new_domain_effect": "create_domain_effect",
   "apply_domain": "create_domain_effect", "apply_curse": "create_domain_effect",
