@@ -24,6 +24,8 @@ describe("creative practice block", () => {
     expect(b).toMatch(/adult characters only and never sexualizes minors/);
     expect(b).toMatch(/Are you OK to continue/);
     expect(b).toMatch(/believe him/);
+    expect(b).toMatch(/CBT MODE/);
+    expect(b).toMatch(/988/);
   });
   it("states the core premise and keeps real-world accuracy", () => {
     const b = extract("supabase/functions/_shared/creativePractice.ts")!;

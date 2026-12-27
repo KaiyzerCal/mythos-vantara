@@ -16,7 +16,7 @@ const SUPABASE_URL      = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY  = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const WEBHOOK_SECRET    = Deno.env.get("RUVIEW_WEBHOOK_SECRET") ?? "";
 const TELEGRAM_TOKEN    = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
-const TELEGRAM_CHAT_ID  = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
+const TELEGRAM_CHAT_ID  = Deno.env.get("TELEGRAM_CHAT_ID") ?? Deno.env.get("TELEGRAM_OPERATOR_CHAT_ID") ?? "";
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
