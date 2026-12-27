@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, User, Target, DoorOpen, CheckSquare, Users, Flame,
+  LayoutDashboard, User, Target, DoorOpen, Cpu as SystemIcon, CheckSquare, Users, Flame,
   Zap, Sparkles, Package, BookOpen, BookLock, ShoppingBag,
   Medal, TowerControl, Activity, Settings, ChevronRight,
   LogOut, Cpu, Shield, HeartPulse, Inbox, Network,
@@ -33,6 +33,7 @@ import { SpotifyWidget } from "@/components/SpotifyWidget";
 
 const PRIMARY_NAV = [
   { to: "/", icon: LayoutDashboard, label: "Dashboard" },
+  { to: "/system", icon: SystemIcon, label: "The System" },
   { to: "/character", icon: User, label: "Character" },
   { to: "/mavis", icon: Cpu, label: "MAVIS" },
   { to: "/mavis-ui", icon: Sparkles, label: "MavisUI" },
