@@ -15,6 +15,8 @@
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveAuthedUid } from "../_shared/auth.ts";
+import { quietTelegram } from "../_shared/quiet.ts";
+quietTelegram();
 
 const SB_URL   = Deno.env.get("SUPABASE_URL")!;
 const SB_SRK   = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

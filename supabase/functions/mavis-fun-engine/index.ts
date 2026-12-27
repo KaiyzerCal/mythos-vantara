@@ -24,6 +24,8 @@ import { aiComplete } from "../_shared/providers.ts";
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
 import { resolveAuthedUid } from "../_shared/auth.ts";
 import { reembedRow } from "../_shared/reembedRow.ts";
+import { quietTelegram } from "../_shared/quiet.ts";
+quietTelegram();
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

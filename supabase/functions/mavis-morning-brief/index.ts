@@ -606,6 +606,13 @@ serve(async (req) => {
       }
     } catch { /* non-critical, skip on error */ }
 
+    // What the interruption filter kept off the phone since the last brief.
+    const { data: held } = await supabase.from("notification_log").select("body").eq("user_id", uid)
+      .eq("type", "telegram_held").gte("sent_at", new Date(now.getTime() - 86400000).toISOString()).order("sent_at", { ascending: false }).limit(12);
+    if (held?.length) {
+      sections.push(`🔕 *HELD FOR YOU* (${held.length})\n${held.map((h: any) => `• ${String(h.body ?? "").replace(/[*_`\[\]]/g, "").split("\n").filter(Boolean).slice(0, 2).join(" ").slice(0, 160)}`).join("\n")}`);
+    }
+
     const briefText = sections.join("\n\n");
     await sendTelegram(briefText);
     // Fire-and-forget TTS voice note (OpenJarvis pattern — brief as spoken audio)

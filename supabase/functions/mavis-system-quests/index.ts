@@ -13,6 +13,8 @@ import {
   readSystemSettings, isQuietHour, asSystemDaily, penaltyQuest, resetQuest, missedDayStreak,
   SYSTEM_DAILY_CATEGORY, PENALTY_CATEGORY, MAX_PENALTY_STREAK,
 } from "../_shared/systemQuests.ts";
+import { quietTelegram } from "../_shared/quiet.ts";
+quietTelegram();
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

@@ -24,6 +24,8 @@ import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
 import { compareCronJobs } from "../_shared/expectedCron.ts";
+import { quietTelegram } from "../_shared/quiet.ts";
+quietTelegram();
 
 // Defined inline: supabase-js 2.49.4 has no "/cors" export, so importing it fails to boot.
 const corsHeaders = {
