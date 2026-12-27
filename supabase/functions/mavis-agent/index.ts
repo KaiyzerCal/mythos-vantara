@@ -1193,8 +1193,8 @@ async function handleTool(
         const profile =
           profileResult.status === "fulfilled"
             ? (profileResult.value.data as {
-                full_name?: string;
-                email?: string;
+                display_name?: string;
+                inscribed_name?: string;
               } | null)
             : null;
         const quests =
