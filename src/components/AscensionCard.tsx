@@ -4,15 +4,19 @@ import { Lock, Unlock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { HudCard } from "@/components/SharedUI";
+import { EARNED_TITLES, loadTitles } from "../../supabase/functions/_shared/titles";
 import { ABILITIES, loadAscension, xpForLevel, type Ascension } from "../../supabase/functions/_shared/ascension";
 
 export default function AscensionCard() {
   const { user } = useAuth() as any;
   const [a, setA] = useState<Ascension | null>(null);
   const [error, setError] = useState("");
+  const [titles, setTitles] = useState<Awaited<ReturnType<typeof loadTitles>> | null>(null);
 
   useEffect(() => {
-    if (user?.id) loadAscension(supabase, user.id).then(setA).catch((e) => setError(e.message));
+    if (!user?.id) return;
+    loadAscension(supabase, user.id).then(setA).catch((e) => setError(e.message));
+    loadTitles(supabase, user.id).then(setTitles).catch((e) => setError(e.message));
   }, [user?.id]);
 
   if (error) return <p className="text-sm text-destructive">{error}</p>;
@@ -37,6 +41,17 @@ export default function AscensionCard() {
         })}
       </ul>
       <p className="text-xs font-mono text-muted-foreground mt-3">MAVIS earns XP from your chats, what it remembers, actions it completes and quests you clear.</p>
+      {titles && (
+        <div className="mt-4 border-t border-border/50 pt-3">
+          <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground mb-2">Titles · +{titles.pct}% quest XP</p>
+          <ul className="space-y-1 text-sm font-mono">
+            {EARNED_TITLES.map((t) => {
+              const has = titles.earned.some((e) => e.name === t.name);
+              return <li key={t.name} className={has ? "" : "text-muted-foreground"}><b>{t.name}</b> +{t.pct}%{!has && ` · ${t.need}`}</li>;
+            })}
+          </ul>
+        </div>
+      )}
     </HudCard>
   );
 }

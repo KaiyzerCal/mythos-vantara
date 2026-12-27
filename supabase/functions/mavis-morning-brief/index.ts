@@ -4,6 +4,7 @@
 // SR notes due, revenue delta, council alerts, pattern alerts, memory surfacing.
 // Also callable via /brief Telegram command.
 
+import { allyNudge, sundayCouncil } from "../_shared/social.ts";
 import { unbackedNames } from "../_shared/truthCheck.ts";
 import { buildRitual, buildWeek, clock, isSunday, nyDate, nyDayBounds, ritualText, weekText } from "../_shared/system.ts";
 import { loadSystem } from "../_shared/systemLoad.ts";
@@ -645,6 +646,9 @@ serve(async (req) => {
     const briefText = sections.join("\n\n");
     await sendTelegram(briefText);
     if (isSunday(now)) await weeklyPattern(supabase, uid, now).catch(failed("weekly pattern"));
+    if (isSunday(now)) await sundayCouncil(supabase, uid, now).catch(failed("council"));
+    // Twice a week, so one quiet bond does not become a daily nag.
+    if ([1, 5].includes(new Date(`${nyDate(now)}T12:00:00Z`).getUTCDay())) await allyNudge(supabase, uid, now).catch(failed("ally nudge"));
     await followUpDrafts(supabase, uid, now).catch(failed("follow-up drafts"));
     if (can("day_forge")) await dayForge(supabase, uid, now, todays).catch(failed("day forge"));
     if (can("inbox_scout")) await inboxScout(supabase, uid).catch(failed("inbox scout"));

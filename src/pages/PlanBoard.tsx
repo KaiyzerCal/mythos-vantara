@@ -103,9 +103,14 @@ export default function PlanBoard() {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
+      // The table says done/running and counts in done_steps; this screen says completed/in_progress.
+      const shown: Record<string, PlanStep["status"]> = { done: "completed", skipped: "completed", running: "in_progress" };
       const sorted = (data ?? []).map((p: any) => ({
         ...p,
-        steps: (p.steps ?? []).sort((a: PlanStep, b: PlanStep) => a.step_number - b.step_number),
+        completed_steps: p.done_steps ?? 0,
+        steps: (p.steps ?? [])
+          .map((s: any) => ({ ...s, status: shown[s.status] ?? s.status, step_number: (s.step_order ?? s.step_index ?? 0) + 1, result_summary: s.result }))
+          .sort((a: PlanStep, b: PlanStep) => a.step_number - b.step_number),
       }));
       setPlans(sorted);
       if (!selectedPlanId && sorted.length > 0) setSelectedPlanId(sorted[0].id);
@@ -156,7 +161,7 @@ export default function PlanBoard() {
     try {
       const { error } = await supabase
         .from("mavis_plan_steps")
-        .update({ status: "completed", completed_at: new Date().toISOString() })
+        .update({ status: "done", completed_at: new Date().toISOString() })
         .eq("id", step.id);
       if (error) throw error;
 
@@ -187,8 +192,8 @@ export default function PlanBoard() {
             <Target size={20} className="text-blue-400" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground tracking-tight">Plan Board</h1>
-            <p className="text-xs text-muted-foreground font-mono">MAVIS execution plans · {plans.length} total</p>
+            <h1 className="text-xl font-bold text-foreground tracking-tight">Missions</h1>
+            <p className="text-xs text-muted-foreground font-mono">MAVIS works one step every half hour · {plans.length} total</p>
           </div>
         </div>
         <Button
