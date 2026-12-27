@@ -106,6 +106,13 @@
       "when": 1798315834831,
       "tag": "0014_add_website_project_deploy_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798330940454,
+      "tag": "0015_add_profile_heygen_defaults",
+      "breakpoints": true
     }
   ]
 }

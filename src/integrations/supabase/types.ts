@@ -9750,6 +9750,8 @@ export type Database = {
           current_bpm: number
           current_floor: number
           current_form: string
+          default_heygen_avatar_id: string | null
+          default_heygen_voice_id: string | null
           display_name: string | null
           fatigue: number
           full_cowl_sync: number
@@ -9764,6 +9766,7 @@ export type Database = {
           operator_xp: number
           pvp_rating: number
           rank: string
+          saved_heygen_avatars: NonNullable<Json>
           species_lineage: string[]
           stat_agi: number
           stat_cha: number
@@ -9792,6 +9795,8 @@ export type Database = {
           current_bpm?: number
           current_floor?: number
           current_form?: string
+          default_heygen_avatar_id?: string | null
+          default_heygen_voice_id?: string | null
           display_name?: string | null
           fatigue?: number
           full_cowl_sync?: number
@@ -9806,6 +9811,7 @@ export type Database = {
           operator_xp?: number
           pvp_rating?: number
           rank?: string
+          saved_heygen_avatars?: NonNullable<Json>
           species_lineage?: string[]
           stat_agi?: number
           stat_cha?: number
@@ -9833,6 +9839,8 @@ export type Database = {
           current_bpm?: number
           current_floor?: number
           current_form?: string
+          default_heygen_avatar_id?: string | null
+          default_heygen_voice_id?: string | null
           display_name?: string | null
           fatigue?: number
           full_cowl_sync?: number
@@ -9847,6 +9855,7 @@ export type Database = {
           operator_xp?: number
           pvp_rating?: number
           rank?: string
+          saved_heygen_avatars?: NonNullable<Json>
           species_lineage?: string[]
           stat_agi?: number
           stat_cha?: number
