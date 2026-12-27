@@ -20,6 +20,7 @@
 // A Telegram message goes out only when something is wrong AND it differs from the last alert (or
 // the last alert is 24h old). Every run is recorded in mavis_watchdog_reports.
 
+import { composioBroken } from "../_shared/composio.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller } from "../_shared/auth.ts";
@@ -331,6 +332,15 @@ async function invariantChecks(sb: Sb): Promise<Problem[]> {
   return problems;
 }
 
+// A connection that lapsed says nothing until something fails, so look for it.
+async function connectionChecks(sb: Sb): Promise<Problem[]> {
+  const uid = await operatorId(sb);
+  if (!uid) return [];
+  return (await composioBroken(uid)).map((kit) => ({
+    id: `conn:${kit}`, kind: "connection lapsed", text: `${kit} needs reconnecting (Vantara → System Settings → Integrations)`,
+  }));
+}
+
 // ── Alerting ─────────────────────────────────────────────────────────────────
 async function sendTelegram(text: string): Promise<boolean> {
   if (!BOT_TOKEN || !CHAT_ID) return false;
@@ -368,7 +378,7 @@ serve(async (req) => {
       }
     }
     if (mode === "all" || mode === "watchdog") {
-      for (const check of [usageChecks, growthChecks, cronHttpChecks, integrityChecks]) {
+      for (const check of [usageChecks, growthChecks, cronHttpChecks, integrityChecks, connectionChecks]) {
         try { problems.push(...await check(sb)); } catch (err) { console.warn("[watchdog] check failed:", err instanceof Error ? err.message : err); }
       }
     }

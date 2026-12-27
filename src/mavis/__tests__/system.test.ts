@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRitual, buildWeek, isSunday, nyDayBounds, ritualText, weekText } from "../../../supabase/functions/_shared/system";
+import { buildRitual, buildWeek, debriefText, DEBRIEF_HEADER, isSunday, nyDayBounds, ritualText, weekText } from "../../../supabase/functions/_shared/system";
 
 const now = new Date("2026-12-27T11:00:00Z"); // Sunday, 6 AM in New York
 const q = (title: string, extra: Record<string, string> = {}) => ({ title, status: "active", type: "side", category: "side", deadline: null as string | null, updated_at: "2026-12-26T12:00:00Z", ...extra });
@@ -29,5 +29,12 @@ describe("the System", () => {
     expect(weekText(w)).toContain("Sleep average: not logged");
     expect(isSunday(now)).toBe(true);
     expect(nyDayBounds(now)).toEqual(["2026-12-27T05:00:00.000Z", "2026-12-28T05:00:00.000Z"]);
+  });
+
+  it("asks about what is still open in the debrief", () => {
+    const text = debriefText([q("Ship it")], 2);
+    expect(text.startsWith(DEBRIEF_HEADER)).toBe(true);
+    expect(text).toContain("2 quests already cleared");
+    expect(text).toContain("• Ship it");
   });
 });

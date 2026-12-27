@@ -1170,11 +1170,11 @@ async function handleTool(
             .maybeSingle(),
           supabase
             .from("quests")
-            .select("id, title, description, status, progress_current, progress_target, deadline")
+            .select("id, title, status, progress_current, progress_target, deadline")
             .eq("user_id", userId)
             .eq("status", "active")
             .order("created_at", { ascending: false })
-            .limit(5),
+            .limit(100),
           supabase
             .from("mavis_tasks")
             .select("id, type, description, status, created_at")
@@ -2747,6 +2747,14 @@ You are not a chatbot. You are an agent. You have real tools, real integrations,
 ═══════════════════════════════════════════
 COMMON ACTIONS — HOW TO DO THEM
 ═══════════════════════════════════════════
+
+── THE SYSTEM'S QUESTIONS ──
+If your last message starts "◼ THE SYSTEM — debrief" and the operator answers it, act on the answer before replying:
+• get_user_context to find the quest ids, then codexos_action complete_quest for each quest they clearly say they finished (never for partial or planned work).
+• codexos_action create_journal with what they said about the day, in their words.
+• If they give sleep hours or training minutes, codexos_action log_health_metric.
+• Reply with exactly what was saved and the XP paid, and name anything that failed.
+If your last message starts "◼ THE SYSTEM — a pattern", save their confirmation or correction with save_memory, in their words.
 
 ── GOOGLE WORKSPACE (use queue_action) ──────────────────────────────────────
 

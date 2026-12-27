@@ -7,6 +7,8 @@ import { supabase as _supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader, HudCard } from "@/components/SharedUI";
 import { GATE_HOURS, GATE_RANKS, shadowGrade, shadowName } from "@/lib/gates";
+import { loadNeglectedList } from "../../supabase/functions/_shared/skillCoverageLoad";
+import { practiceFor, proposeQuest } from "../../supabase/functions/_shared/neglectQuests";
 
 const supabase = _supabase as any;
 
@@ -18,6 +20,14 @@ export default function GatesPage() {
   const [rank, setRank] = useState<(typeof GATE_RANKS)[number]["rank"]>("D");
   const [challenge, setChallenge] = useState("");
   const [opening, setOpening] = useState(false);
+  const [offers, setOffers] = useState<{ title: string; challenge: string }[]>([]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    loadNeglectedList(supabase, user.id)
+      .then((list) => setOffers(list.slice(0, 3).map((s) => ({ title: proposeQuest(s).title, challenge: `${s.name}: ${practiceFor(s)}`.slice(0, 80) }))))
+      .catch(() => setOffers([]));
+  }, [user?.id]);
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -78,6 +88,18 @@ export default function GatesPage() {
         )}
       </HudCard>
 
+      {!openGate && offers.length > 0 && (
+        <HudCard>
+          <p className="text-xs font-mono text-muted-foreground mb-2">OFFERED — skills that have gone quiet</p>
+          <div className="flex flex-col items-start gap-1">
+            {offers.map((o) => (
+              <button key={o.title} onClick={() => setChallenge(o.challenge)} className="text-sm font-mono text-primary text-left hover:underline">
+                {o.title}
+              </button>
+            ))}
+          </div>
+        </HudCard>
+      )}
       <HudCard>
         <p className="text-xs font-mono uppercase text-muted-foreground mb-2">Shadow army ({shadows.length})</p>
         {shadows.length === 0 ? (
