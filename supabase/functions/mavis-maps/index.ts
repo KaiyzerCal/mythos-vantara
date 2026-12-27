@@ -25,12 +25,23 @@ async function getUser(authHeader: string) {
   return { user, error };
 }
 
+// OpenStreetMap's own search refuses some cloud servers, so fall back to Photon (same map data, no key).
+async function searchPlaces(query: string): Promise<any[]> {
+  const res = await fetch(`${NOMINATIM}/search?${query}`, { headers: { "User-Agent": UA } });
+  if (res.ok) return await res.json();
+  const params = new URLSearchParams(query);
+  const alt = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(params.get("q") ?? "")}&limit=${params.get("limit") ?? 3}`, { headers: { "User-Agent": UA } });
+  if (!alt.ok) throw new Error(`Map search is unavailable (HTTP ${alt.status}).`);
+  const data = await alt.json();
+  return (data.features ?? []).map((f: any) => {
+    const p = f.properties ?? {};
+    const parts = [p.name, [p.housenumber, p.street].filter(Boolean).join(" "), p.city, p.state, p.country].filter(Boolean);
+    return { lat: String(f.geometry.coordinates[1]), lon: String(f.geometry.coordinates[0]), display_name: parts.join(", "), name: p.name, type: p.osm_value, class: p.osm_key, address: p };
+  });
+}
+
 async function geocodeAddress(address: string): Promise<{ lat: number; lon: number } | null> {
-  const res = await fetch(
-    `${NOMINATIM}/search?q=${encodeURIComponent(address)}&format=json&limit=1`,
-    { headers: { "User-Agent": UA } },
-  );
-  const results = await res.json();
+  const results = await searchPlaces(`q=${encodeURIComponent(address)}&format=json&limit=1`);
   if (!results.length) return null;
   return { lat: parseFloat(results[0].lat), lon: parseFloat(results[0].lon) };
 }
@@ -60,11 +71,7 @@ serve(async (req) => {
         });
       }
 
-      const res = await fetch(
-        `${NOMINATIM}/search?q=${encodeURIComponent(address)}&format=json&limit=3&addressdetails=1`,
-        { headers: { "User-Agent": UA } },
-      );
-      const results = await res.json();
+      const results = await searchPlaces(`q=${encodeURIComponent(address)}&format=json&limit=3&addressdetails=1`);
       if (!results.length) {
         return new Response(JSON.stringify({ ok: true, found: false }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -234,8 +241,7 @@ serve(async (req) => {
         addressdetails: "1",
       });
 
-      const res = await fetch(`${NOMINATIM}/search?${params}`, { headers: { "User-Agent": UA } });
-      const results = await res.json();
+      const results = await searchPlaces(String(params));
 
       return new Response(JSON.stringify({
         ok: true,
