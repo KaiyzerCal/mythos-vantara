@@ -9,6 +9,7 @@
 // Falls back to Gemini translate as last resort.
 
 import { operatorServe } from "../_shared/guard.ts";
+import { resolveOperatorUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -98,8 +99,10 @@ serve(async (req) => {
   try {
     const auth = req.headers.get("Authorization") ?? "";
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const { data: { user }, error } = await sb.auth.getUser(auth.replace("Bearer ", ""));
-    if (error || !user) {
+    const { data: { user: signedIn }, error } = await sb.auth.getUser(auth.replace("Bearer ", ""));
+    const opId = signedIn ? null : resolveOperatorUid(req); // MAVIS calling on your behalf
+    const user = signedIn ?? (opId ? { id: opId } : null);
+    if (!user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

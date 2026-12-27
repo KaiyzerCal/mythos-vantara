@@ -3,6 +3,7 @@
 // Actions: geocode | reverse | nearby | route | search
 
 import { operatorServe } from "../_shared/guard.ts";
+import { resolveOperatorUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
@@ -41,7 +42,7 @@ serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     const { user, error: authErr } = await getUser(authHeader);
-    if (authErr || !user) {
+    if ((authErr || !user) && !resolveOperatorUid(req)) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

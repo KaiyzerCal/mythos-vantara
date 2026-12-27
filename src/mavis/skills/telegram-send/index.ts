@@ -14,8 +14,8 @@ const handler: SkillHandler = async (_ctx, input) => {
   const chatId = chatMatch?.[1] ?? null;
   const message = input.replace(/^(send\s+)?(telegram|tg)\s+([-\d]+:\s*)?/i, "").trim() || input;
   try {
-    const { data, error } = await supabase.functions.invoke("mavis-telegram-bot", {
-      body: { action: "send_message", chat_id: chatId, text: message },
+    const { data, error } = await supabase.functions.invoke("telegram-sender", {
+      body: { ...(chatId ? { chat_id: chatId } : {}), text: message, parse_mode: "" },
     });
     if (error) throw error;
     const success = data?.ok ?? data?.success ?? !data?.error;

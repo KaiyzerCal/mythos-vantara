@@ -3773,9 +3773,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "category": "Telegram",
     "purpose": "Alternative Telegram bot handler (streaming path)",
     "status": "ACTIVE",
-    "calledFromFrontend": [
-      "src/mavis/skills/telegram-send/index.ts"
-    ],
+    "calledFromFrontend": [],
     "calledFromBackend": [
       "telegram-setup"
     ],
@@ -4586,7 +4584,9 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "category": "Telegram",
     "purpose": "Sends outbound Telegram messages without handling inbound",
     "status": "ACTIVE",
-    "calledFromFrontend": [],
+    "calledFromFrontend": [
+      "src/mavis/skills/telegram-send/index.ts"
+    ],
     "calledFromBackend": [
       "mavis-director"
     ],

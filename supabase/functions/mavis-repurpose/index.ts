@@ -4,6 +4,7 @@
 // Optionally saves the first tweet to mavis_social_posts as 'queued'.
 
 import { operatorServe } from "../_shared/guard.ts";
+import { resolveOperatorUid } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
 
@@ -76,8 +77,10 @@ serve(async (req) => {
 
   // Get user from JWT
   const jwt = authHeader.slice(7);
-  const { data: { user }, error: authErr } = await supabase.auth.getUser(jwt);
-  if (authErr || !user) {
+  const { data: { user: signedIn } } = await supabase.auth.getUser(jwt);
+  const opId = signedIn ? null : resolveOperatorUid(req); // MAVIS calling on your behalf
+  const user = signedIn ?? (opId ? { id: opId } : null);
+  if (!user) {
     return new Response(
       JSON.stringify({ error: "Unauthorized" }),
       { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },

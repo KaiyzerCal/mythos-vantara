@@ -16,9 +16,8 @@ const handler: SkillHandler = async (ctx, input) => {
     const { data, error } = await supabase.functions.invoke("mavis-strategy-council", {
       body: {
         userId: ctx.userId,
-        topic: input.trim(),
-        mode: "debate",
-        rounds: 2,
+        question: input.trim(),
+        user_id: ctx.userId,
       },
     });
     if (error) throw error;
