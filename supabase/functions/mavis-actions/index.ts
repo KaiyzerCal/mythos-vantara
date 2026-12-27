@@ -15,6 +15,7 @@ import { parseDeadline } from "../_shared/questDeadline.ts";
 import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
 import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, healthXp, workoutXp } from "../_shared/progression.ts";
+import { keepForUndo } from "../_shared/undo.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { deployMicrosite } from "../_shared/cloudflarePages.ts";
 import { manifestStore, micrositeProject, pagesDeps } from "../_shared/hosting.ts";
@@ -976,6 +977,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const completing = String(updates.status ?? "").toLowerCase() === "completed";
       if (completing) delete updates.status;
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "quests", questId, updates);
       const { data: updated, error } = await sb.from("quests").update(updates).eq("id", questId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`quests: update matched no row for id "${questId}"`);
@@ -1148,6 +1150,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "skills", skillId, updates);
       const { data: updated, error } = await sb.from("skills").update(updates).eq("id", skillId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`skills: update matched no row for id "${skillId}"`);
@@ -1204,6 +1207,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = key === "tags" ? asStringArray(p[key]) : p[key];
       }
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "journal_entries", entryId, updates);
       const { data: updated, error } = await sb.from("journal_entries").update(updates).eq("id", entryId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`journal_entries: update matched no row for id "${entryId}"`);
@@ -1247,6 +1251,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "vault_entries", entryId, updates);
       const { data: updated, error: updErr } = await sb.from("vault_entries").update(updates).eq("id", entryId).eq("user_id", userId).select("id");
       if (updErr) throw updErr;
       if (!updated || updated.length === 0) throw new Error(`vault_entries: update matched no row for id "${entryId}"`);
@@ -1285,6 +1290,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "councils", memberId, updates);
       const { data: updated, error } = await sb.from("councils").update(updates).eq("id", memberId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`councils: update matched no row for id "${memberId}"`);
@@ -1328,6 +1334,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       if (p.item_type !== undefined && updates.type === undefined) updates.type = p.item_type;
+      await keepForUndo(sb, userId, "inventory", itemId, updates);
       const { data: updated, error } = await sb.from("inventory").update(updates).eq("id", itemId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`inventory: update matched no row for id "${itemId}"`);
@@ -1354,6 +1361,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       // energy_type is the flat-dispatch-safe alternate name for "type".
       if (p.energy_type !== undefined && updates.type === undefined) updates.type = p.energy_type;
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "energy_systems", energyId, updates);
       const { data: updated, error } = await sb.from("energy_systems").update(updates).eq("id", energyId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`energy_systems: update matched no row for id "${energyId}"`);
@@ -1405,6 +1413,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       for (const key of ["name", "relationship", "level", "specialty", "affinity", "notes"]) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
+      await keepForUndo(sb, userId, "allies", allyId, updates);
       const { data: updated, error } = await sb.from("allies").update(updates).eq("id", allyId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`allies: update matched no row for id "${allyId}"`);
@@ -1453,6 +1462,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       if (p.ritual_type !== undefined && updates.type === undefined) updates.type = p.ritual_type;
+      await keepForUndo(sb, userId, "rituals", ritualId, updates);
       const { data: updated, error } = await sb.from("rituals").update(updates).eq("id", ritualId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`rituals: update matched no row for id "${ritualId}"`);
@@ -1531,6 +1541,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
     case "update_mavis_goal": {
       const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
       for (const key of ["objective", "context", "status"]) if (p[key] !== undefined) updates[key] = p[key];
+      await keepForUndo(sb, userId, "mavis_goals", String(p.goal_id), updates);
       const { data, error } = await sb.from("mavis_goals").update(updates).eq("id", String(p.goal_id)).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!data?.length) throw new Error("No goal with that id.");
@@ -1595,6 +1606,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       for (const key of ["name", "tier", "form_order", "bpm_range", "energy", "jjk_grade", "op_tier", "description", "category", "unlocked", "active_buffs", "passive_buffs", "abilities"]) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
+      await keepForUndo(sb, userId, "transformations", transformId, updates);
       const { data: updated, error } = await sb.from("transformations").update(updates).eq("id", transformId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`transformations: update matched no row for id "${transformId}"`);
@@ -1641,6 +1653,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "store_items", itemId, updates);
       const { data: updated, error } = await sb.from("store_items").update(updates).eq("id", itemId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`store_items: update matched no row for id "${itemId}"`);
@@ -1688,6 +1701,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       }
       if (p.name !== undefined && !updates.display_name) updates.display_name = p.name;
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "rankings_profiles", rankingId, updates);
       const { data: updated, error } = await sb.from("rankings_profiles").update(updates).eq("id", rankingId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`rankings_profiles: update matched no row for id "${rankingId}"`);
@@ -1894,6 +1908,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       if (p.tags !== undefined) updates.tags = asStringArray(p.tags);
       if (p.aliases !== undefined) updates.aliases = asStringArray(p.aliases);
       if (p.properties !== undefined && typeof p.properties === "object") updates.properties = p.properties;
+      await keepForUndo(sb, userId, "mavis_notes", noteId, updates);
       const { data: updated, error: updErr } = await sb.from("mavis_notes").update(updates).eq("id", noteId).eq("user_id", userId).select("id");
       if (updErr) throw updErr;
       if (!updated || updated.length === 0) throw new Error(`mavis_notes: update matched no row for id "${noteId}"`);
@@ -1992,6 +2007,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       for (const key of ["name", "relationship_type", "last_contact_at", "follow_up_date", "notes", "tags", "profile"]) {
         if (p[key] !== undefined) updates[key] = key === "tags" ? asStringArray(p[key]) : p[key];
       }
+      await keepForUndo(sb, userId, "contacts", contactId, updates);
       const { data: updated, error } = await sb.from("contacts").update(updates).eq("id", contactId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`contacts: update matched no row for id "${contactId}"`);
@@ -2821,6 +2837,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       for (const key of ["title", "description", "location", "start_at", "end_at"]) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
+      await keepForUndo(sb, userId, "calendar_events", id, updates);
       const { data, error } = await sb.from("calendar_events").update(updates).eq("id", id).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!data || data.length === 0) throw new Error(`calendar_events: update matched no row for id "${id}"`);
@@ -2861,6 +2878,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       for (const key of ["attendees", "key_points", "decisions"]) {
         if (p[key] !== undefined) updates[key] = asStringArray(p[key]);
       }
+      await keepForUndo(sb, userId, "meeting_notes", id, updates);
       const { data, error } = await sb.from("meeting_notes").update(updates).eq("id", id).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!data || data.length === 0) throw new Error(`meeting_notes: update matched no row for id "${id}"`);
@@ -2897,6 +2915,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
       updates.updated_at = new Date().toISOString();
+      await keepForUndo(sb, userId, "mavis_goals", id, updates);
       const { data, error } = await sb.from("mavis_goals").update(updates).eq("id", id).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!data || data.length === 0) throw new Error(`mavis_goals: update matched no row for id "${id}"`);
@@ -3393,6 +3412,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       for (const key of ["name", "description", "effect_type", "stat_modifiers", "area_effects", "is_active", "expires_at", "source"]) {
         if (p[key] !== undefined) updates[key] = p[key];
       }
+      await keepForUndo(sb, userId, "mavis_domain_effects", effectId, updates);
       const { data: updated, error } = await sb.from("mavis_domain_effects").update(updates).eq("id", effectId).eq("user_id", userId).select("id");
       if (error) throw error;
       if (!updated || updated.length === 0) throw new Error(`mavis_domain_effects: update matched no row for id "${effectId}"`);
@@ -3517,11 +3537,14 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         // vector/tsvector values don't round-trip reliably through jsonb, and
         // every write path in this codebase already treats re-embedding as a
         // separate async step rather than something inserts carry inline.
-        const row = { ...(entry.row_data as Record<string, unknown>) };
+        const row = { ...(entry.row_data as Record<string, any>) };
         delete row.embedding;
         delete row.fts;
 
-        const { error: insErr } = await sb.from(entry.table_name as string).insert(row);
+        // An edit puts the old values back; a delete puts the row back.
+        const { error: insErr } = row.__edit
+          ? await sb.from(entry.table_name as string).update(row.__edit).eq("id", row.row_id).eq("user_id", userId)
+          : await sb.from(entry.table_name as string).insert(row);
         if (insErr) throw insErr;
 
         await sb.from("action_undo_log").update({ undone_at: new Date().toISOString() }).eq("id", entry.id);
@@ -3531,7 +3554,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         restored.push({ table: entry.table_name as string, name: label });
       }
 
-      if (restored.length === 0) throw new Error("Nothing to undo — no recent deletions found.");
+      if (restored.length === 0) throw new Error("Nothing to undo — no recent edits or deletions found.");
 
       const { count: remaining } = await sb.from("action_undo_log")
         .select("id", { count: "exact", head: true })

@@ -338,7 +338,7 @@ export function MavisPageControl() {
                 onClick={(e) => undoLast(e.shiftKey ? 3 : 1)}
                 disabled={busy || undoing}
                 className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
-                title="Undo last deletion (Shift+click: undo last 3)"
+                title="Undo last edit or deletion (Shift+click: undo last 3)"
               >
                 {undoing ? <Loader2 size={12} className="animate-spin" /> : <Undo2 size={12} />}
               </button>
