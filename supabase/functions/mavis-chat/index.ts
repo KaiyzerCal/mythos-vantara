@@ -1,4 +1,5 @@
 import { isImageRequest } from "../_shared/imageIntent.ts";
+import { ascensionLine, loadAscension } from "../_shared/ascension.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 
@@ -1061,6 +1062,11 @@ ${telosData
         }
       } catch { /* non-critical — proceed without custom orders */ }
     }
+
+    // MAVIS's own level and unlocked abilities, so it can speak about them truthfully.
+    try {
+      dynamicSOBlock += `\n\n${ascensionLine(await loadAscension(sb, user.id))}`;
+    } catch { /* non-critical */ }
 
     // ── MAVIS Agent Config (living constitution) ──────────────────────────────
     // Per-user sections (soul, voice, operator_context, memory_governance…) are

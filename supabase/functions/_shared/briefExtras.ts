@@ -5,7 +5,7 @@ import { loadNeglectedList } from "./skillCoverageLoad.ts";
 import { PATTERN_HEADER, nyDate } from "./system.ts";
 import { remember } from "./thread.ts";
 
-const keys = () => ({
+export const keys = () => ({
   openai: Deno.env.get("OPENAI_API") ?? Deno.env.get("OPENAI_API_KEY") ?? "",
   claude: Deno.env.get("ANTHROPIC_API_KEY") ?? "",
   grok: Deno.env.get("GROK_API_KEY") ?? Deno.env.get("XAI_API_KEY") ?? "",
@@ -13,7 +13,7 @@ const keys = () => ({
   groq: Deno.env.get("GROQ_API_KEY") ?? "",
 });
 
-async function telegram(body: Record<string, unknown>): Promise<boolean> {
+export async function telegram(body: Record<string, unknown>): Promise<boolean> {
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN"), chat = Deno.env.get("TELEGRAM_OPERATOR_CHAT_ID");
   if (!token || !chat) return false;
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -23,6 +23,21 @@ async function telegram(body: Record<string, unknown>): Promise<boolean> {
     signal: AbortSignal.timeout(10_000),
   });
   return res.ok;
+}
+
+/** Queues an action behind an Approve button, once per marker. Nothing runs until it is tapped. */
+export async function queueForApproval(sb: any, uid: string, a: { type: string; marker: string; payload: Record<string, unknown>; text: string; yes: string; no: string }): Promise<boolean> {
+  const { data: seen } = await sb.from("mavis_action_queue").select("id").eq("user_id", uid).eq("source_context", a.marker).limit(1);
+  if (seen?.length) return false;
+  const { data: row, error } = await sb.from("mavis_action_queue").insert({
+    user_id: uid, action_type: a.type, action_payload: a.payload, source_context: a.marker,
+    source_system: "morning-brief", autonomy_tier: "approve", status: "pending", priority: 5,
+  }).select("id").single();
+  if (error) throw new Error(error.message);
+  return await telegram({
+    text: a.text,
+    reply_markup: { inline_keyboard: [[{ text: a.yes, callback_data: `approve:${row.id}` }, { text: a.no, callback_data: `reject:${row.id}` }]] },
+  });
 }
 
 /** A skill that has gone quiet, offered as today's gate. */
@@ -75,14 +90,9 @@ export async function followUpDrafts(sb: any, uid: string, now: Date, max = 3): 
     const m = raw.match(/^SUBJECT:\s*(.+)\n+([\s\S]+)$/i);
     if (!m) continue;
     const payload = { to: c.email, subject: m[1].trim(), body: m[2].trim().slice(0, 2500) };
-    const { data: row, error: insertError } = await sb.from("mavis_action_queue").insert({
-      user_id: uid, action_type: "draft_email", action_payload: payload, source_context: marker,
-      source_system: "morning-brief", autonomy_tier: "approve", status: "pending", priority: 5,
-    }).select("id").single();
-    if (insertError) throw new Error(insertError.message);
-    await telegram({
-      text: `Follow-up ready for ${c.name}\nTo: ${payload.to}\nSubject: ${payload.subject}\n\n${payload.body}`,
-      reply_markup: { inline_keyboard: [[{ text: "✅ Send", callback_data: `approve:${row.id}` }, { text: "❌ Discard", callback_data: `reject:${row.id}` }]] },
+    await queueForApproval(sb, uid, {
+      type: "draft_email", marker, payload,
+      text: `Follow-up ready for ${c.name}\nTo: ${payload.to}\nSubject: ${payload.subject}\n\n${payload.body}`, yes: "✅ Send", no: "❌ Discard",
     });
     made++;
   }

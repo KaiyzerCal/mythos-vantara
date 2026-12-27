@@ -2,6 +2,7 @@ import { needsTap } from "../_shared/actionRoutes.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { viaComposio } from "../_shared/googleViaComposio.ts";
+import { ascensionLine, loadAscension } from "../_shared/ascension.ts";
 import { buildSharedTruth } from "../_shared/context.ts";
 import { searchAppData, formatSearchBlock } from "../_shared/appSearch.ts";
 import { buildRecallBlock } from "../_shared/recallBlock.ts";
@@ -1219,6 +1220,7 @@ async function handleTool(
           active_quests: quests,
           pending_tasks: tasks,
           recent_memory: memory,
+          mavis: await loadAscension(supabase, userId).then(ascensionLine).catch(() => null),
           summary: `Operator has ${quests.length} active quest(s), ${tasks.length} pending task(s), and ${memory.length} recent memory item(s).`,
         };
       }
