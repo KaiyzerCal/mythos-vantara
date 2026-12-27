@@ -884,6 +884,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "status": "ACTIVE",
     "calledFromFrontend": [
       "src/mavis/useMavisActionHandlers.ts",
+      "src/pages/ConnectionsPage.tsx",
       "src/pages/SystemSettingsPage.tsx"
     ],
     "calledFromBackend": [],
@@ -911,6 +912,19 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "status": "ACTIVE",
     "calledFromFrontend": [
       "src/mavis/skills/computer-use/index.ts"
+    ],
+    "calledFromBackend": [],
+    "isCronTarget": false,
+    "requiresJwt": true,
+    "autonomyPathway": null
+  },
+  {
+    "name": "mavis-connections",
+    "category": "Uncategorized",
+    "purpose": null,
+    "status": "ACTIVE",
+    "calledFromFrontend": [
+      "src/pages/ConnectionsPage.tsx"
     ],
     "calledFromBackend": [],
     "isCronTarget": false,
@@ -1781,9 +1795,11 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "name": "mavis-health-ingest",
     "category": "Uncategorized",
     "purpose": null,
-    "status": "WEBHOOK",
+    "status": "ACTIVE",
     "calledFromFrontend": [],
-    "calledFromBackend": [],
+    "calledFromBackend": [
+      "mavis-connections"
+    ],
     "isCronTarget": false,
     "requiresJwt": false,
     "autonomyPathway": null
