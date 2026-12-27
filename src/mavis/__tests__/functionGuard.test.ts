@@ -6,7 +6,7 @@ import { callerStatus, type CallerDeps } from "../../../supabase/functions/_shar
 // Adding a name here opens that function to the internet.
 const PUBLIC = [
   "agent-telegram-gateway", "mavis-agent-serve", "mavis-api-gateway", "mavis-email-inbound", "mavis-form-submit",
-  "mavis-gmail-webhook", "mavis-gumroad-webhook", "mavis-mcp-server", "mavis-receptionist-inbound", "mavis-slack-bot",
+  "mavis-gmail-webhook", "mavis-health-ingest", "mavis-gumroad-webhook", "mavis-mcp-server", "mavis-receptionist-inbound", "mavis-slack-bot",
   "mavis-stripe-webhook", "mavis-telegram-bot", "mavis-vapi-webhook", "mavis-webhook", "mavis-widget-api",
   "mavis-widget-plugin", "mcp", "prymal-widget-loader", "stripe-widget-webhook", "telegram-webhook",
 ];

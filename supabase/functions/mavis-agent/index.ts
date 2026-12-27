@@ -1851,7 +1851,7 @@ async function handleTool(
           lovable: !!Deno.env.get("LOVABLE_API_KEY"),
           promptchan: !!Deno.env.get("PROMPTCHAN_API_KEY"),
           modelslab: !!Deno.env.get("MODELSLAB_API_KEY"),
-          fal: !!Deno.env.get("FAL_API_KEY"),
+          fal: !!(Deno.env.get("FAL_AI_API_KEY") ?? Deno.env.get("FAL_API_KEY")),
         };
         report.api_keys = keys;
         const { data: integrations } = await supabase

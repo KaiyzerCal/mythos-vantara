@@ -682,3 +682,6 @@ verify_jwt = false
 
 [functions.mavis-home]
 verify_jwt = true
+
+[functions.mavis-health-ingest]
+verify_jwt = false

@@ -1,3 +1,4 @@
+import { getWeather } from "../_shared/weather.ts";
 import { healthReadings, HEALTH_COLUMNS } from "../_shared/healthRows.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -104,22 +105,7 @@ serve(async (req) => {
       .limit(5),
 
     // h) Weather (optional, graceful)
-    (async () => {
-      const weatherKey = Deno.env.get("OPENWEATHERMAP_API_KEY");
-      if (!weatherKey) return null;
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(
-          `https://api.openweathermap.org/data/2.5/weather?q=New+York&units=imperial&appid=${weatherKey}`,
-          { signal: controller.signal },
-        );
-        clearTimeout(timeout);
-        return await res.json();
-      } catch {
-        return null;
-      }
-    })(),
+    getWeather("New York").catch(() => null),
   ]);
 
   const quests       = questsRes.data ?? [];
@@ -131,9 +117,9 @@ serve(async (req) => {
   const habits       = habitsRes.data ?? [];
 
   let weatherSummary = "unavailable";
-  if (weatherResult && weatherResult.main) {
-    const w = weatherResult as any;
-    weatherSummary = `${w.weather?.[0]?.description ?? ""}, ${Math.round(w.main.temp)}°F (${w.name})`.trim();
+  if (weatherResult) {
+    const w = weatherResult.current;
+    weatherSummary = `${w.description}, ${w.temp}°F (${w.location})`;
   }
 
   // Step 3 — Fetch recent MAVIS intel notes

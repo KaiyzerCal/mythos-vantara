@@ -14,7 +14,7 @@ import { collectEvidence, applyEvidenceBonus, describeEvidence, type EvidenceIte
 import { parseDeadline } from "../_shared/questDeadline.ts";
 import { loadPlayerState } from "../_shared/playerStateLoad.ts";
 import { readSystemSettings } from "../_shared/systemQuests.ts";
-import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, healthXp } from "../_shared/progression.ts";
+import { weightedXp, DIGESTION_GATE_ENABLED, ascensionRitualQuest, SKILL_TIER_PROMOTION, promoteSkill, abilityDividends, healthXp, workoutXp } from "../_shared/progression.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { deployMicrosite } from "../_shared/cloudflarePages.ts";
 import { manifestStore, micrositeProject, pagesDeps } from "../_shared/hosting.ts";
@@ -1496,14 +1496,15 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
         const { error } = await sb.from("health_metrics").upsert(entry, { onConflict: "user_id,date,source" });
         if (error) throw error;
       }
-      const { data: rows, error: readErr } = await sb.from("health_metrics").select("sleep_duration_minutes").eq("user_id", userId).eq("date", date);
+      const { data: rows, error: readErr } = await sb.from("health_metrics").select("sleep_duration_minutes, raw_data").eq("user_id", userId).eq("date", date);
       if (readErr) throw readErr;
       if (!rows?.length) throw new Error(`No health entry for ${date}.`);
       const marker = `Health log ${date}`;
       const { data: paid } = await sb.from("activity_log").select("xp_amount").eq("user_id", userId).eq("event_type", "health_xp").like("description", `${marker}%`);
       const already = (paid ?? []).reduce((sum: number, r: any) => sum + Number(r.xp_amount || 0), 0);
       // A later entry with more sleep tops the day up to the higher amount.
-      const due = Math.max(0, healthXp(Math.max(...rows.map((r: any) => Number(r.sleep_duration_minutes) || 0))) - already);
+      const due = Math.max(0, healthXp(Math.max(...rows.map((r: any) => Number(r.sleep_duration_minutes) || 0)))
+        + workoutXp(Math.max(...rows.map((r: any) => Number(r.raw_data?.workout_minutes) || 0))) - already);
       if (due > 0) {
         await awardXP(sb, userId, due);
         await logActivity(sb, userId, "health_xp", `${marker}: +${due} XP`, due);

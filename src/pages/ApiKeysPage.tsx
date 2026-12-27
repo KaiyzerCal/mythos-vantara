@@ -23,6 +23,7 @@ const PERMISSION_OPTS = [
   { id: "memory", label: "Memory" },
   { id: "task", label: "Tasks" },
   { id: "sms", label: "SMS" },
+  { id: "health", label: "Phone health" },
 ];
 
 function genKey(): string {
