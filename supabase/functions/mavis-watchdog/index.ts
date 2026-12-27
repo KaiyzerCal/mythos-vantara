@@ -34,7 +34,7 @@ const corsHeaders = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") ?? "";
-const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID") ?? "";
+const CHAT_ID = Deno.env.get("TELEGRAM_CHAT_ID") ?? Deno.env.get("TELEGRAM_OPERATOR_CHAT_ID") ?? "";
 
 // Tuning knobs.
 const CALLS_PER_JOB_PER_DAY = 150;
