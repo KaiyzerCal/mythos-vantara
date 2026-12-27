@@ -1,4 +1,4 @@
-// Every 5 minutes: look at new unread mail in the operator's Composio Gmail and speak up only for mail that
+// Every 30 minutes: look at new unread mail in the operator's Composio Gmail and speak up only for mail that
 // needs them today, or from a contact they asked MAVIS to watch. Nothing is sent to anyone else.
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
@@ -78,7 +78,7 @@ serve(async (req) => {
   const beat = async (status: "ok" | "error", error: string | null) => {
     const { error: failed } = await sb.from("mavis_function_health").upsert({
       function_name: "mavis-trigger-engine", last_completed_at: new Date().toISOString(), last_status: status,
-      last_error: error, expected_interval_min: 5, updated_at: new Date().toISOString(),
+      last_error: error, expected_interval_min: 30, updated_at: new Date().toISOString(),
     }, { onConflict: "function_name" });
     if (failed) console.warn("[trigger-engine] heartbeat failed:", failed.message);
   };
