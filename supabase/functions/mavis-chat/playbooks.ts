@@ -18,6 +18,20 @@ const PLAYBOOKS: Array<{ start: string; end: string; about: RegExp }> = [
     about: /vision|gesture|camera|biometric|vitals|ruview|\bpose\b|presence|stress|heart|breath|\bhrv\b|sleep|fall det/i,
   },
   { start: "STOCK ANALYSIS ENGINE", end: "PROMPT VAULT —", about: /stock|ticker|\bshares?\b|invest|trad(e|ing)|portfolio|market|earnings|crypto|\$[a-z]{1,5}\b/i },
+  { start: "BEYONDER PATHWAYS —", end: "INVENTORY:", about: /pathway|sequence|beyonder|limb|potion|digest/i },
+  { start: "NEWSLETTER —", end: "GOOGLE SHEETS —", about: /newsletter|beehiiv|webhook|linear|vercel|sentry|deploy|issue|ticket|subscriber/i },
+  { start: "GOOGLE SHEETS —", end: "VIDEO NARRATION", about: /sheet|spreadsheet|gmail|e-?mail|inbox|\bcrm\b|\blead|follow.?up|client|drive|calendar/i },
+  { start: "AUTONOMY CONTROLS —", end: "TIME TRACKING:", about: /autonom|permission|event|route|secur|\bscan|vulnerab|website|\bsite\b/i },
+  { start: "SPOTIFY MUSIC CONTROL", end: "WORKFLOWS & AUTOMATION", about: /spotify|music|song|play|track|album|playlist/i },
+  { start: "WORKFLOWS & AUTOMATION", end: "DEEP RESEARCH —", about: /workflow|automat|pipeline|recurr|schedul|every (day|week|morning|night)|whenever|trigger|zapier|n8n|webhook/i },
+  {
+    start: "SELF-REFLECTION —",
+    end: "VISION & GESTURE SYSTEM",
+    about: /reflect|pattern|strateg|advis|crew|product|meeting|transcri|computer|screen|avatar|document|\bpdf\b|attach|predict|odds|polymarket|news|hacker|\brss\b|\bseo\b|design|teach|tutor|learn|fine.?tun|customer|agent/i,
+  },
+  { start: "INTERNET AGENT —", end: "STOCK ANALYSIS ENGINE", about: /reddit|github|youtube|search|research|look up|voice|world|news|geopolit|internet|online/i },
+  { start: "PROMPT VAULT —", end: "YOUTUBE VIDEOS:", about: /prompt/i },
+  { start: "BACKGROUND SYSTEMS —", end: "MEMORY GOVERNANCE", about: /heartbeat|background|overnight|\ba2a\b|\bmcp\b|identity|evaluat|signal|watch|alert|notif|are you (running|doing)|consolidat|self.?improv/i },
 ];
 
 export function trimPlaybooks(prompt: string, recentText: string): string {
