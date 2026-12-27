@@ -250,7 +250,7 @@ export function HealthPage() {
               value={ouraToken}
               onChange={(e) => setOuraToken(e.target.value)}
               placeholder="Oura Personal Access Token..."
-              className="flex-1 bg-muted/30 border border-border rounded px-3 py-1.5 text-sm font-mono focus:outline-none focus:border-primary/40"
+              className="flex-1 min-w-0 bg-muted/30 border border-border rounded px-3 py-1.5 text-sm font-mono focus:outline-none focus:border-primary/40"
             />
             <button
               onClick={handleOuraSync}
@@ -336,7 +336,7 @@ export function HealthPage() {
               value={icalUrl}
               onChange={(e) => setIcalUrl(e.target.value)}
               placeholder="https://calendar.google.com/calendar/ical/..."
-              className="flex-1 bg-muted/30 border border-border rounded px-3 py-1.5 text-sm focus:outline-none focus:border-primary/40"
+              className="flex-1 min-w-0 bg-muted/30 border border-border rounded px-3 py-1.5 text-sm focus:outline-none focus:border-primary/40"
             />
             <button
               onClick={handleCalendarSync}

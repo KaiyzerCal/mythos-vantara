@@ -1,27 +1,5 @@
-import { NavLink, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard, User, Target, DoorOpen, Cpu as SystemIcon, CheckSquare, Users, Flame,
-  Zap, Sparkles, Package, BookOpen, BookLock, ShoppingBag,
-  Medal, TowerControl, Activity, Settings, ChevronRight,
-  LogOut, Cpu, Shield, HeartPulse, Inbox, Network,
-  UserCheck, BarChart2, Repeat2, Heart, DollarSign, Calendar,
-  Crosshair, GraduationCap, Clock, Video, BookMarked,
-  TrendingUp, Mail, Webhook, KeyRound, Archive,
-  Clapperboard, Globe, Radio, Mic, LayoutTemplate, Workflow, Kanban, UserSquare2, Palette, Wand2,
-  Users2, LayoutGrid, Trophy, Gauge, Bell, CreditCard, Upload,
-  BrainCircuit, Brain, SlidersHorizontal, Phone, MessageSquare, Key, Users2 as UserGroup, Shield as ShieldIcon, PhoneCall,
-  PanelLeftClose,
-  Factory,
-  Library,
-  Building2,
-  Database,
-  Rss,
-  Bot,
-  Stethoscope,
-  Code2,
-  Terminal,
-  Dna,
-} from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
 import { useState, useContext, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,140 +8,29 @@ import { RANK_COLORS } from "@/types/rpg";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SpotifyWidget } from "@/components/SpotifyWidget";
+import { HUBS, hubOf, hubTarget, type Hub } from "@/lib/navHubs";
+import { lastTabKey, useHiddenTabs } from "@/hooks/useHiddenTabs";
 
-const PRIMARY_NAV = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/system", icon: SystemIcon, label: "The System" },
-  { to: "/character", icon: User, label: "Character" },
-  { to: "/mavis", icon: Cpu, label: "MAVIS" },
-  { to: "/mavis-ui", icon: Sparkles, label: "MavisUI" },
-  { to: "/agents", icon: BrainCircuit, label: "Agent Dashboard" },
-  { to: "/my-agents", icon: Bot, label: "My Agents" },
-  { to: "/agency", icon: Building2, label: "The Agency" },
-  { to: "/providers", icon: Cpu, label: "AI Providers" },
-  { to: "/intelligence", icon: Brain, label: "Intelligence" },
-  { to: "/world-monitor", icon: Radio, label: "World Monitor" },
-  { to: "/voice-lab", icon: Mic, label: "Voice Lab" },
-  { to: "/reach", icon: Globe, label: "Internet Agent" },
-  { to: "/phone", icon: Phone, label: "AI Phone Calls" },
-  { to: "/receptionist", icon: PhoneCall, label: "AI Receptionist" },
-  { to: "/sms", icon: MessageSquare, label: "SMS & WhatsApp" },
-  { to: "/inbox", icon: Inbox, label: "Inbox" },
-  { to: "/autonomy", icon: Radio, label: "Autonomy" },
-  { to: "/quests", icon: Target, label: "Quests" },
-  { to: "/gates", icon: DoorOpen, label: "Gates" },
-  { to: "/councils", icon: Users, label: "Councils" },
-];
-
-const SECONDARY_NAV = [
-  { to: "/notebook", icon: Library, label: "Open Notebook" },
-  { to: "/knowledge", icon: Network, label: "Knowledge" },
-  { to: "/forms", icon: Flame, label: "Forms" },
-  { to: "/energy", icon: Zap, label: "Energy" },
-  { to: "/skills", icon: Sparkles, label: "Skills" },
-  { to: "/inventory", icon: Package, label: "Inventory" },
-  { to: "/domain", icon: Shield, label: "Domain Effects" },
-  { to: "/journal", icon: BookOpen, label: "Journal" },
-  { to: "/vault", icon: BookLock, label: "Vault Codex" },
-  { to: "/rss-reader", icon: Rss, label: "RSS Reader" },
-  { to: "/behavioral-model", icon: Brain, label: "Behavioral Model" },
-];
-
-const INTEL_NAV = [
-  { to: "/contacts", icon: UserCheck, label: "Contacts" },
-  { to: "/analytics", icon: BarChart2, label: "Analytics" },
-  { to: "/content-station", icon: Repeat2, label: "Content Station" },
-  { to: "/health", icon: Heart, label: "Health" },
-  { to: "/stock-analysis", icon: TrendingUp, label: "Stock Analysis" },
-  { to: "/prompt-vault", icon: Library, label: "Prompt Vault" },
-  { to: "/finance", icon: DollarSign, label: "Finance" },
-  { to: "/calendar", icon: Calendar, label: "Calendar" },
-  { to: "/goals", icon: Crosshair, label: "Goals" },
-  { to: "/memory", icon: Brain, label: "MAVIS Memory" },
-  { to: "/playbooks", icon: BookOpen, label: "Playbooks" },
-  { to: "/so-templates", icon: BookMarked, label: "SO Templates" },
-  { to: "/study", icon: GraduationCap, label: "Study" },
-  { to: "/time", icon: Clock, label: "Time Tracker" },
-  { to: "/meetings", icon: Video, label: "Meetings" },
-  { to: "/highlights", icon: BookMarked, label: "Highlights" },
-  { to: "/social-analytics", icon: TrendingUp, label: "Social Analytics" },
-  { to: "/email", icon: Mail, label: "Email" },
-  { to: "/leads", icon: UserGroup, label: "Lead Generation" },
-  { to: "/competitors", icon: ShieldIcon, label: "Competitor Intel" },
-  { to: "/api-keys", icon: Key, label: "API Keys" },
-  { to: "/webhooks", icon: Webhook, label: "Webhooks" },
-  { to: "/integrations", icon: KeyRound, label: "Integrations" },
-  { to: "/export", icon: Archive, label: "Export Data" },
-  { to: "/airtable", icon: Database, label: "Airtable" },
-];
-
-const CREATOR_NAV = [
-  { to: "/agent-console", icon: Terminal, label: "Agent Console" },
-  { to: "/code-studio", icon: Code2, label: "Code Studio" },
-  { to: "/self-evolve", icon: Dna, label: "Self-Evolution" },
-  { to: "/creator", icon: Clapperboard, label: "Content Creator" },
-  { to: "/avatar-studio", icon: UserSquare2, label: "Avatar Studio" },
-  { to: "/gallery", icon: LayoutGrid, label: "Creative Gallery" },
-  { to: "/campaigns", icon: Zap, label: "Campaigns" },
-  { to: "/production-intel", icon: Wand2, label: "Production Intel" },
-  { to: "/websites", icon: Globe, label: "Website Builder" },
-  { to: "/widgets", icon: LayoutTemplate, label: "Widgets" },
-  { to: "/design-studio", icon: Palette, label: "Design Studio" },
-  { to: "/workflows", icon: Workflow, label: "Workflows" },
-  { to: "/plans", icon: Kanban, label: "Plan Board" },
-];
-
-const UTILITY_NAV = [
-  { to: "/allies", icon: Users2, label: "Allies" },
-  { to: "/council-board", icon: LayoutGrid, label: "Council Board" },
-  { to: "/achievements", icon: Trophy, label: "Achievements" },
-  { to: "/forecast", icon: Gauge, label: "Forecast" },
-  { to: "/notifications", icon: Bell, label: "Notifications" },
-  { to: "/personas", icon: HeartPulse, label: "Personas" },
-  { to: "/persona-relationships", icon: HeartPulse, label: "Relationships" },
-  { to: "/rankings", icon: Medal, label: "Rankings" },
-  { to: "/tower", icon: TowerControl, label: "Tower" },
-  { to: "/scouter", icon: Shield, label: "Scouter" },
-  { to: "/factory", icon: Factory, label: "Factory Floor" },
-  { to: "/bpm", icon: Activity, label: "BPM" },
-  { to: "/store", icon: ShoppingBag, label: "Store" },
-  { to: "/activity", icon: CheckSquare, label: "Activity Log" },
-  { to: "/stripe", icon: CreditCard, label: "Stripe" },
-  { to: "/import", icon: Upload, label: "Import Data" },
-  { to: "/system-health", icon: Stethoscope, label: "System Health" },
-  { to: "/capabilities", icon: Zap, label: "Capabilities Hub" },
-  { to: "/system-settings", icon: SlidersHorizontal, label: "System Settings" },
-  { to: "/settings", icon: Settings, label: "Settings" },
-];
-
-function NavItem({ to, icon: Icon, label }: { to: string; icon: any; label: string }) {
-  const location = useLocation();
-  const isActive = location.pathname === to;
-
+function HubItem({ hub, hidden }: { hub: Hub; hidden: string[] }) {
+  const { pathname } = useLocation();
+  const isActive = hubOf(pathname)?.id === hub.id;
+  const Icon = hub.icon;
   return (
-    <NavLink
-      to={to}
-      className={`flex items-center gap-3 px-3 py-2 rounded text-sm font-medium transition-all ${
+    <Link
+      to={isActive ? pathname : hubTarget(hub, hidden, localStorage.getItem(lastTabKey(hub.id)))}
+      className={`flex items-center gap-3 px-3 py-3 rounded text-sm font-medium transition-all ${
         isActive
           ? "bg-primary/10 text-primary border border-primary/20 glow-subtle"
           : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground border border-transparent"
       }`}
     >
       <Icon size={16} className={`shrink-0 ${isActive ? "text-primary" : ""}`} />
-      <span className="whitespace-nowrap font-body">{label}</span>
-    </NavLink>
+      <span className="whitespace-nowrap font-body">{hub.label}</span>
+    </Link>
   );
 }
 
-function SectionLabel({ label }: { label: string }) {
-  return (
-    <p className="px-3 pt-3 pb-1 text-xs font-mono text-muted-foreground tracking-widest uppercase">
-      {label}
-    </p>
-  );
-}
-
-const TOGGLE_Y_KEY = "vantara-sidebar-toggle-y";
+const TOGGLE_Y_KEY = "vantara-sidebar-toggle-y2";
 const TOGGLE_SIZE = 32; // px — matches w-8 h-8
 
 function useDraggableY(storageKey: string, defaultY: number) {
@@ -226,12 +93,20 @@ export default function AppSidebar() {
   const [open, setOpen] = useState(true);
   const { signOut } = useAuth();
 
-  // Auto-collapse on mobile screens
+  const { hidden } = useHiddenTabs();
+  const { pathname } = useLocation();
+
+  // Collapsed on phones, and closes again once a section is picked.
   useEffect(() => {
     if (isMobile) setOpen(false);
-  }, [isMobile]);
+  }, [isMobile, pathname]);
   const appData = useContext(AppDataContext);
-  const { y, didMove, onPointerDown, onPointerMove, onPointerUp } = useDraggableY(TOGGLE_Y_KEY, 64);
+  const { y, didMove, onPointerDown, onPointerMove, onPointerUp } = useDraggableY(TOGGLE_Y_KEY, 8);
+
+  // The tab row makes room for the floating button while the menu is closed.
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-nav-closed", !open);
+  }, [open]);
 
   if (!appData) return null;
   const { profile } = appData;
@@ -331,20 +206,7 @@ export default function AppSidebar() {
 
             {/* Nav */}
             <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto scrollbar-thin">
-              <SectionLabel label="Core" />
-              {PRIMARY_NAV.map((item) => <NavItem key={item.to} {...item} />)}
-
-              <SectionLabel label="Systems" />
-              {SECONDARY_NAV.map((item) => <NavItem key={item.to} {...item} />)}
-
-              <SectionLabel label="Intel" />
-              {INTEL_NAV.map((item) => <NavItem key={item.to} {...item} />)}
-
-              <SectionLabel label="Creator" />
-              {CREATOR_NAV.map((item) => <NavItem key={item.to} {...item} />)}
-
-              <SectionLabel label="Utilities" />
-              {UTILITY_NAV.map((item) => <NavItem key={item.to} {...item} />)}
+              {HUBS.map((hub) => <HubItem key={hub.id} hub={hub} hidden={hidden} />)}
             </nav>
 
             {/* Spotify now-playing */}

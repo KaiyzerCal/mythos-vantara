@@ -10,11 +10,18 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { AppDataProvider } from "@/contexts/AppDataContext";
 import { VoiceProvider, useVoice } from "@/contexts/VoiceContext";
 import AppSidebar from "@/components/AppSidebar";
+import HubTabs from "@/components/HubTabs";
+import { CommandPalette, useCommandPalette } from "@/components/CommandPalette";
 import RankCeremony from "@/components/RankCeremony";
 import { Loader2 } from "lucide-react";
 import { useMavisNotifications } from "@/hooks/useMavisNotifications";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
+
+function PageSearch() {
+  const { open, setOpen } = useCommandPalette();
+  return <CommandPalette open={open} onOpenChange={setOpen} />;
+}
 
 /** Sync browser chrome color + ensure <html> has the correct class on every theme change. */
 function ThemeColorSync(): null {
@@ -187,9 +194,12 @@ function AppContent() {
     <AppDataProvider>
       <div className="h-dvh flex overflow-hidden bg-background">
         <AppSidebar />
+        <PageSearch />
         <RankCeremony />
 
-        <main className={`flex-1 min-w-0 h-full ${["/mavis", "/mavis-ui", "/demo", "/factory", "/world-monitor", "/voice-lab", "/prompt-vault", "/agency", "/notebook", "/code-studio", "/agent-console"].includes(location.pathname) ? "overflow-hidden" : "overflow-y-auto p-5"}`}>
+        <main className="flex-1 min-w-0 h-full flex flex-col">
+          <HubTabs />
+          <div className={`flex-1 min-h-0 ${["/mavis", "/mavis-ui", "/demo", "/factory", "/world-monitor", "/voice-lab", "/prompt-vault", "/agency", "/notebook", "/code-studio", "/agent-console"].includes(location.pathname) ? "overflow-hidden" : "overflow-y-auto p-5"}`}>
           {/* Keyed by pathname so navigating to a different page after a crash
               remounts a fresh boundary instead of staying stuck on the fallback —
               the sidebar/nav shell (siblings of this <main>) is unaffected either way. */}
@@ -295,6 +305,7 @@ function AppContent() {
             </Routes>
           </Suspense>
           </ErrorBoundary>
+          </div>
         </main>
         <Suspense fallback={null}><MavisPageControl /></Suspense>
       </div>
