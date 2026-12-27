@@ -103,6 +103,7 @@ export const HUBS: Hub[] = [
     { to: "/stripe", icon: CreditCard, label: "Stripe" },
   ] },
   { id: "system", label: "System", icon: Settings, pages: [
+    { to: "/connections", icon: Webhook, label: "Connections" },
     { to: "/settings", icon: Settings, label: "Settings" },
     { to: "/system-settings", icon: SlidersHorizontal, label: "System Settings" },
     { to: "/integrations", icon: KeyRound, label: "Integrations" },
