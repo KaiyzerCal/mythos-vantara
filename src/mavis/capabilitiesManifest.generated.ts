@@ -122,6 +122,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/pages/HealthPage.tsx",
       "src/pages/Inbox.tsx",
       "src/pages/MavisChat.tsx",
+      "src/pages/QuickLogPage.tsx",
       "src/pages/ReceiptsPage.tsx"
     ],
     "calledFromBackend": [

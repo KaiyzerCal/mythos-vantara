@@ -127,7 +127,7 @@ async function creditCurrency(sb: any, userId: string, name: string, amount: num
 // Same formula FeaturePages.tsx's handleComplete used to compute client-side
 // before quest completion moved server-side — restored here so harder
 // quests still teach skills faster, now from the one place that awards it.
-const DIFFICULTY_MULTIPLIER: Record<string, number> = { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Impossible: 8 };
+const DIFFICULTY_MULTIPLIER: Record<string, number> = { Easy: 1, Normal: 2, Hard: 3, Extreme: 5, Elite: 6, Impossible: 8, Legendary: 12 };
 function computeProficiencyGain(xpReward: number, difficulty: string): number {
   const mult = DIFFICULTY_MULTIPLIER[difficulty] ?? 2;
   const xpScale = Math.max(1, Math.floor(xpReward / 50));

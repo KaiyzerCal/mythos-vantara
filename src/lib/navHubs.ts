@@ -8,6 +8,7 @@ export const HUBS: Hub[] = [
   { id: "today", label: "Today", icon: LayoutDashboard, pages: [
     { to: "/", icon: LayoutDashboard, label: "Dashboard" },
     { to: "/system", icon: SystemIcon, label: "The System" },
+    { to: "/log", icon: Zap, label: "Quick log" },
     { to: "/calendar", icon: Calendar, label: "Calendar" },
     { to: "/inbox", icon: Inbox, label: "Inbox" },
     { to: "/notifications", icon: Bell, label: "Notifications" },
