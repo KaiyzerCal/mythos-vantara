@@ -119,12 +119,6 @@ export const HUBS: Hub[] = [
 export const hubOf = (path: string): Hub | undefined =>
   HUBS.find((h) => h.pages.some((p) => p.to === path)) ?? (path === "/index" ? HUBS[0] : undefined);
 
-/** The tabs shown for a hub: hidden ones drop out, except the page you are on. */
+/** The pages listed under a hub: hidden ones drop out, except the page you are on. */
 export const visiblePages = (hub: Hub, hidden: string[], path: string) =>
   hub.pages.filter((p) => p.to === path || !hidden.includes(p.to));
-
-/** Where a hub opens: the tab last used there, else its first visible one. */
-export const hubTarget = (hub: Hub, hidden: string[], last: string | null) => {
-  const shown = visiblePages(hub, hidden, "");
-  return (shown.find((p) => p.to === last) ?? shown[0] ?? hub.pages[0]).to;
-};

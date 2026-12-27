@@ -3,8 +3,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
-export const lastTabKey = (hubId: string) => `vantara.tab.${hubId}`;
-
 export function useHiddenTabs() {
   const { user } = useAuth() as any;
   const hidden: string[] = user?.user_metadata?.hidden_tabs ?? [];

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { ChevronRight, LogOut, PanelLeftClose } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Eye, EyeOff, LogOut, PanelLeftClose, SlidersHorizontal } from "lucide-react";
 import { useState, useContext, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
@@ -8,25 +8,67 @@ import { RANK_COLORS } from "@/types/rpg";
 import { NotificationBell } from "@/components/NotificationBell";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { SpotifyWidget } from "@/components/SpotifyWidget";
-import { HUBS, hubOf, hubTarget, type Hub } from "@/lib/navHubs";
-import { lastTabKey, useHiddenTabs } from "@/hooks/useHiddenTabs";
+import { HUBS, hubOf, visiblePages, type Hub } from "@/lib/navHubs";
+import { useHiddenTabs } from "@/hooks/useHiddenTabs";
 
-function HubItem({ hub, hidden }: { hub: Hub; hidden: string[] }) {
+// One section of the menu: its name opens a list of its pages, with a switch to hide or bring back any of them.
+function HubMenu({ hub, open, onToggle }: { hub: Hub; open: boolean; onToggle: () => void }) {
   const { pathname } = useLocation();
+  const { hidden, toggle } = useHiddenTabs();
+  const [editing, setEditing] = useState(false);
+  const current = useRef<HTMLAnchorElement>(null);
   const isActive = hubOf(pathname)?.id === hub.id;
   const Icon = hub.icon;
+  const row = "w-full flex items-center gap-2 pl-9 pr-3 py-2 rounded text-xs font-mono transition-colors";
+
+  useEffect(() => {
+    if (open) current.current?.scrollIntoView({ block: "nearest" });
+    else setEditing(false);
+  }, [open, pathname]);
+
   return (
-    <Link
-      to={isActive ? pathname : hubTarget(hub, hidden, localStorage.getItem(lastTabKey(hub.id)))}
-      className={`flex items-center gap-3 px-3 py-3 rounded text-sm font-medium transition-all ${
-        isActive
-          ? "bg-primary/10 text-primary border border-primary/20 glow-subtle"
-          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground border border-transparent"
-      }`}
-    >
-      <Icon size={16} className={`shrink-0 ${isActive ? "text-primary" : ""}`} />
-      <span className="whitespace-nowrap font-body">{hub.label}</span>
-    </Link>
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className={`w-full flex items-center gap-3 px-3 py-3 rounded text-sm font-medium transition-all border ${
+          isActive
+            ? "bg-primary/10 text-primary border-primary/20 glow-subtle"
+            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground border-transparent"
+        }`}
+      >
+        <Icon size={16} className={`shrink-0 ${isActive ? "text-primary" : ""}`} />
+        <span className="whitespace-nowrap font-body flex-1 text-left">{hub.label}</span>
+        <ChevronDown size={14} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="py-0.5">
+          {editing
+            ? hub.pages.map((p) => {
+                const off = hidden.includes(p.to);
+                return (
+                  <button key={p.to} type="button" onClick={() => toggle(p.to)} aria-pressed={!off}
+                    className={`${row} ${off ? "text-muted-foreground opacity-50" : "text-primary"}`}>
+                    {off ? <EyeOff size={12} /> : <Eye size={12} />}{p.label}
+                  </button>
+                );
+              })
+            : visiblePages(hub, hidden, pathname).map((p) => {
+                const here = p.to === pathname;
+                return (
+                  <Link key={p.to} to={p.to} ref={here ? current : undefined} aria-current={here ? "page" : undefined}
+                    className={`${row} ${here ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-primary hover:bg-sidebar-accent"}`}>
+                    <p.icon size={12} className="shrink-0" />{p.label}
+                  </Link>
+                );
+              })}
+          <button type="button" onClick={() => setEditing((e) => !e)} className={`${row} text-muted-foreground/70 hover:text-primary`}>
+            {editing ? <Check size={12} /> : <SlidersHorizontal size={12} />}{editing ? "Done" : "Hide or show pages"}
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -93,8 +135,10 @@ export default function AppSidebar() {
   const [open, setOpen] = useState(true);
   const { signOut } = useAuth();
 
-  const { hidden } = useHiddenTabs();
   const { pathname } = useLocation();
+  // The section you are in starts open; tapping another opens it instead.
+  const [openHub, setOpenHub] = useState<string | null>(hubOf(pathname)?.id ?? null);
+  useEffect(() => { setOpenHub(hubOf(pathname)?.id ?? null); }, [pathname]);
 
   // Collapsed on phones, and closes again once a section is picked.
   useEffect(() => {
@@ -103,7 +147,7 @@ export default function AppSidebar() {
   const appData = useContext(AppDataContext);
   const { y, didMove, onPointerDown, onPointerMove, onPointerUp } = useDraggableY(TOGGLE_Y_KEY, 8);
 
-  // The tab row makes room for the floating button while the menu is closed.
+  // The page makes room for the floating button while the menu is closed.
   useEffect(() => {
     document.documentElement.toggleAttribute("data-nav-closed", !open);
   }, [open]);
@@ -206,7 +250,9 @@ export default function AppSidebar() {
 
             {/* Nav */}
             <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto scrollbar-thin">
-              {HUBS.map((hub) => <HubItem key={hub.id} hub={hub} hidden={hidden} />)}
+              {HUBS.map((hub) => (
+                <HubMenu key={hub.id} hub={hub} open={openHub === hub.id} onToggle={() => setOpenHub(openHub === hub.id ? null : hub.id)} />
+              ))}
             </nav>
 
             {/* Spotify now-playing */}
