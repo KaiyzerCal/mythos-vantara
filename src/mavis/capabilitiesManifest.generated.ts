@@ -168,7 +168,6 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "mavis-mcp-server",
       "mavis-orchestrator",
       "mavis-telegram-bot",
-      "mavis-trigger-engine",
       "prymal-widget-loader",
       "telegram-webhook"
     ],

@@ -141,7 +141,6 @@
       "mavis-mcp-server",
       "mavis-orchestrator",
       "mavis-telegram-bot",
-      "mavis-trigger-engine",
       "prymal-widget-loader",
       "telegram-webhook"
     ],
