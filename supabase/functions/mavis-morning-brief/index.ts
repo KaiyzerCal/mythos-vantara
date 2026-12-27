@@ -565,7 +565,7 @@ serve(async (req) => {
     // ── Proactive memory surfacing ──────────────────────────────
     // Find a past note semantically related to the operator's current focus
     try {
-      const openaiKey = Deno.env.get("OPENAI_API");
+      const openaiKey = Deno.env.get("OPENAI_API") ?? Deno.env.get("OPENAI_API_KEY");
       if (openaiKey) {
         // Build a query from active quest titles + goal objectives
         const focusTerms = [

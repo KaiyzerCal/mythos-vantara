@@ -20,7 +20,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const FAL_KEY       = Deno.env.get("FAL_API_KEY")       ?? "";
+const FAL_KEY       = Deno.env.get("FAL_AI_API_KEY") ?? Deno.env.get("FAL_API_KEY")       ?? "";
 const HEYGEN_KEY    = Deno.env.get("HEYGEN_API_KEY")    ?? "";
 const ELEVENLABS_KEY = Deno.env.get("ELEVENLABS_API_KEY") ?? "";
 const SUPABASE_URL  = Deno.env.get("SUPABASE_URL")      ?? "";

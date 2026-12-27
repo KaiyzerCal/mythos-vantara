@@ -1,6 +1,7 @@
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
+import { getWeather } from "../_shared/weather.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,62 +52,7 @@ serve(async (req) => {
       location = integration.config.location;
     }
 
-    const key = Deno.env.get("OPENWEATHERMAP_API_KEY");
-    if (!key) {
-      return new Response(JSON.stringify({ error: "OPENWEATHERMAP_API_KEY not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Fetch current weather and forecast in parallel
-    const [weatherRes, forecastRes] = await Promise.all([
-      fetch(
-        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(location)}&units=imperial&appid=${key}`,
-        { signal: AbortSignal.timeout(10000) },
-      ),
-      fetch(
-        `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(location)}&units=imperial&cnt=4&appid=${key}`,
-        { signal: AbortSignal.timeout(10000) },
-      ),
-    ]);
-
-    if (!weatherRes.ok) {
-      const err = await weatherRes.text();
-      return new Response(JSON.stringify({ error: "Weather API error", detail: err }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (!forecastRes.ok) {
-      const err = await forecastRes.text();
-      return new Response(JSON.stringify({ error: "Forecast API error", detail: err }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const w = await weatherRes.json();
-    const f = await forecastRes.json();
-
-    const current = {
-      temp: Math.round(w.main.temp),
-      feels_like: Math.round(w.main.feels_like),
-      humidity: w.main.humidity,
-      description: w.weather[0]?.description ?? "",
-      wind_mph: Math.round(w.wind.speed),
-      location: w.name,
-    };
-
-    const forecast = f.list.map((item: any) => ({
-      time: new Date(item.dt * 1000).toLocaleTimeString("en-US", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "UTC",
-      }),
-      temp: Math.round(item.main.temp),
-      description: item.weather[0]?.description ?? "",
-    }));
+    const { current, forecast } = await getWeather(location);
 
     // Upsert into mavis_notes (one note per day, updated)
     await adminSb.from("mavis_notes").upsert({
@@ -115,7 +61,7 @@ serve(async (req) => {
       content: `${current.location}: ${current.temp}°F, ${current.description}. Humidity ${current.humidity}%. Wind ${current.wind_mph}mph. Forecast: ${forecast.map((f: any) => `${f.time} ${f.temp}°F ${f.description}`).join(", ")}`,
       tags: ["weather", "intel", "auto"],
       properties: {
-        source: "openweathermap",
+        source: "open-meteo",
         current,
         forecast,
         updated_at: new Date().toISOString(),

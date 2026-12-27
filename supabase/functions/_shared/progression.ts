@@ -102,3 +102,11 @@ export function healthXp(sleepMinutes: unknown): number {
   if (mins >= 6 * 60) return 20;
   return 10;
 }
+
+/** XP for a day's training, on top of the health entry itself. */
+export function workoutXp(workoutMinutes: unknown): number {
+  const mins = Number(workoutMinutes) || 0;
+  if (mins >= 45) return 40;
+  if (mins >= 20) return 20;
+  return 0;
+}

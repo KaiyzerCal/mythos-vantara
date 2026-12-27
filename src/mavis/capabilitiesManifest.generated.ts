@@ -130,6 +130,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "mavis-chat",
       "mavis-council-heartbeat",
       "mavis-director",
+      "mavis-health-ingest",
       "mavis-heartbeat",
       "mavis-persona-router",
       "mavis-system-quests",
@@ -1761,6 +1762,17 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromBackend": [],
     "isCronTarget": false,
     "requiresJwt": true,
+    "autonomyPathway": null
+  },
+  {
+    "name": "mavis-health-ingest",
+    "category": "Uncategorized",
+    "purpose": null,
+    "status": "WEBHOOK",
+    "calledFromFrontend": [],
+    "calledFromBackend": [],
+    "isCronTarget": false,
+    "requiresJwt": false,
     "autonomyPathway": null
   },
   {
