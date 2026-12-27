@@ -38,6 +38,22 @@ async function callClaude(system: string, user: string): Promise<string> {
   return (await callWithFallback("claude", [{ role: "user", content: user }], system, PROVIDER_KEYS)).content.trim();
 }
 
+// The plan executor runs mavis_plan_steps rows; a plan with only the jsonb list never moved.
+async function saveSteps(sb: any, plan: { id: string; user_id: string; steps: any[] }) {
+  const rows = (plan.steps ?? []).map((s: any, i: number) => ({
+    plan_id: plan.id, user_id: plan.user_id, step_index: i, step_order: i,
+    title: String(s.step ?? `Step ${i + 1}`).slice(0, 200), description: String(s.notes ?? "").slice(0, 1000),
+    type: ["research", "write", "execute", "wait"].includes(s.type) ? s.type : "write", status: "pending",
+  }));
+  if (!rows.length) return;
+  const { error } = await sb.from("mavis_plan_steps").insert(rows);
+  if (error) {
+    await sb.from("mavis_plans").delete().eq("id", plan.id);
+    throw new Error(`Could not save plan steps: ${error.message}`);
+  }
+  await sb.from("mavis_plans").update({ total_steps: rows.length }).eq("id", plan.id);
+}
+
 const serve = operatorServe();
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -63,7 +79,7 @@ serve(async (req) => {
 
         const raw = await callClaude(
           `You are an expert life and business planning AI. Decompose a high-level goal into a clear, ordered sequence of concrete action steps. Each step should be specific, actionable, and completable in 1-7 days. Reply ONLY with valid JSON. No prose.`,
-          `Goal: ${goal}${context ? `\nContext: ${context}` : ""}${timeframe ? `\nTimeframe: ${timeframe}` : ""}\n\nReturn JSON:\n{"title":"short plan title","steps":[{"step":"concrete action","notes":"optional detail","estimated_days":3}]}\n\nRules:\n- 3-12 steps\n- Each step is a clear action verb phrase\n- Order from first to last\n- Be specific to this goal`
+          `Goal: ${goal}${context ? `\nContext: ${context}` : ""}${timeframe ? `\nTimeframe: ${timeframe}` : ""}\n\nReturn JSON:\n{"title":"short plan title","steps":[{"step":"concrete action","notes":"optional detail","type":"research|write|execute","estimated_days":3}]}\n\nRules:\n- 3-12 steps\n- Each step is a clear action verb phrase\n- Order from first to last\n- Be specific to this goal\n- type: research (find out), write (draft something), execute (add quests, journal or notes in the app)`
         );
 
         const jsonMatch = raw.match(/\{[\s\S]*\}/);
@@ -81,6 +97,7 @@ serve(async (req) => {
         }).select("*").single();
 
         if (error) throw new Error(error.message);
+        await saveSteps(sb, planRow);
         result = planRow;
         if (planRow?.id) reembedRow(sb, "mavis_plans", String(planRow.id), userId as string);
         break;
@@ -98,6 +115,7 @@ serve(async (req) => {
           status:   "active",
         }).select("*").single();
         if (error) throw new Error(error.message);
+        await saveSteps(sb, planRow);
         result = planRow;
         if (planRow?.id) reembedRow(sb, "mavis_plans", String(planRow.id), userId as string);
         break;

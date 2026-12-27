@@ -1,4 +1,5 @@
 import { abilityLinkIds } from "../_shared/abilityLinks.ts";
+import { loadTitles } from "../_shared/titles.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
 import { avatarPostNeedsApproval } from "../_shared/autonomyTiers.ts";
@@ -1021,6 +1022,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       }
       const afterEvidence = effXp;
       if (st.xp_multiplier !== 1) effXp = Math.round(effXp * st.xp_multiplier);
+      const titles = await loadTitles(sb, userId).catch(() => ({ earned: [] as ReadonlyArray<{ name: string }>, pct: 0 }));
+      if (titles.pct) effXp = Math.round(effXp * (1 + titles.pct / 100));
       // Acting-quest taper (8 full, 8 at half, then a quarter, per rolling 24 hours). Soft cap: it never blocks a completion.
       let taper: string | null = null;
       if (isActingQuest(quest as { category?: unknown; title?: unknown; description?: unknown })) {
@@ -1034,7 +1037,7 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       }
       const [, , sefirot] = await Promise.all([
         awardXP(sb, userId, effXp),
-        logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${afterEvidence - baseXp} XP evidence bonus` : ""}${st.states.length ? ` [${st.states.map((x) => x.name).join(", ")} x${st.xp_multiplier}]` : ""}`, effXp),
+        logActivity(sb, userId, "quest_completed", `Quest completed: ${quest.title}${effXp !== Number(quest.xp_reward || 0) ? ` (xp weighted ${quest.xp_reward} -> ${baseXp})` : ""}${proofCount > 0 ? ` +${afterEvidence - baseXp} XP evidence bonus` : ""}${st.states.length ? ` [${st.states.map((x) => x.name).join(", ")} x${st.xp_multiplier}]` : ""}${titles.pct ? ` [titles +${titles.pct}%]` : ""}`, effXp),
         bumpLinkedSkillProficiency(sb, userId, asStringArray(quest.linked_skill_ids), effXp, String(quest.difficulty || "Normal"), { category: (quest as any).category, title: quest.title, description: (quest as any).description }),
         applyQuestCompletionRewards(sb, userId, quest),
       ]);

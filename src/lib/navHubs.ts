@@ -1,5 +1,5 @@
 // Every page in the app, grouped into the eight hubs the side menu shows. A new page goes in one hub here.
-import { Activity, Archive, BarChart2, Bell, BookLock, BookMarked, BookOpen, Bot, Brain, BrainCircuit, Building2, Calendar, CheckSquare, Clapperboard, Clock, Code2, Cpu, CreditCard, Crosshair, Database, Dna, DollarSign, DoorOpen, Factory, Flame, Gauge, Globe, GraduationCap, Heart, HeartPulse, Inbox, Kanban, Key, KeyRound, LayoutDashboard, LayoutGrid, LayoutTemplate, Library, Mail, Medal, MessageSquare, Mic, Network, Package, Palette, Phone, PhoneCall, Radio, Repeat2, Rss, Settings, Shield, Shield as ShieldIcon, ShoppingBag, SlidersHorizontal, Sparkles, Stethoscope, Cpu as SystemIcon, Target, Terminal, TowerControl, TrendingUp, Trophy, Upload, User, UserCheck, Users2 as UserGroup, UserSquare2, Users, Users2, Video, Wand2, Webhook, Workflow, Zap, type LucideIcon } from "lucide-react";
+import { Activity, Archive, BarChart2, Bell, BookLock, BookMarked, BookOpen, Bot, Brain, BrainCircuit, Building2, Calendar, CheckSquare, Clapperboard, Clock, Code2, Cpu, CreditCard, Crosshair, Database, Dna, DollarSign, DoorOpen, Factory, Flame, Gauge, Globe, GraduationCap, Heart, HeartPulse, Inbox, Kanban, Key, KeyRound, LayoutDashboard, LayoutGrid, LayoutTemplate, Library, Mail, Medal, MessageSquare, Mic, Network, Package, Palette, Phone, PhoneCall, Radio, Receipt, Repeat2, Rss, Settings, Shield, Shield as ShieldIcon, ShoppingBag, SlidersHorizontal, Sparkles, Stethoscope, Cpu as SystemIcon, Target, Terminal, TowerControl, TrendingUp, Trophy, Upload, User, UserCheck, Users2 as UserGroup, UserSquare2, Users, Users2, Video, Wand2, Webhook, Workflow, Zap, type LucideIcon } from "lucide-react";
 
 export interface NavPage { to: string; icon: LucideIcon; label: string }
 export interface Hub { id: string; label: string; icon: LucideIcon; pages: NavPage[] }
@@ -31,7 +31,7 @@ export const HUBS: Hub[] = [
     { to: "/gates", icon: DoorOpen, label: "Gates" },
     { to: "/goals", icon: Crosshair, label: "Goals" },
     { to: "/tower", icon: TowerControl, label: "Tower" },
-    { to: "/plans", icon: Kanban, label: "Plan Board" },
+    { to: "/plans", icon: Kanban, label: "Missions" },
     { to: "/activity", icon: CheckSquare, label: "Activity Log" },
   ] },
   { id: "mavis", label: "MAVIS", icon: Cpu, pages: [
@@ -45,6 +45,7 @@ export const HUBS: Hub[] = [
     { to: "/councils", icon: Users, label: "Councils" },
     { to: "/council-board", icon: LayoutGrid, label: "Council Board" },
     { to: "/autonomy", icon: Radio, label: "Autonomy" },
+    { to: "/receipts", icon: Receipt, label: "Receipts" },
     { to: "/intelligence", icon: Brain, label: "Intelligence" },
     { to: "/memory", icon: Brain, label: "MAVIS Memory" },
     { to: "/voice-lab", icon: Mic, label: "Voice Lab" },

@@ -2756,6 +2756,8 @@ If your last message starts "◼ THE SYSTEM — debrief" and the operator answer
 • codexos_action create_journal with what they said about the day, in their words.
 • If they give sleep hours or training minutes, codexos_action log_health_metric.
 • Reply with exactly what was saved and the XP paid, and name anything that failed.
+If they say they reached out to, saw or talked with an ally: codexos_action update_ally with the name and affinity 3 higher (100 at most).
+MISSIONS: when they hand you a multi-step goal to work on ("make this a mission"), codexos_action generate_plan with {goal}. It runs one step every half hour; tell them it is on the Missions page.
 If your last message starts "◼ THE SYSTEM — a pattern", save their confirmation or correction with save_memory, in their words.
 
 ── GOOGLE WORKSPACE (use queue_action) ──────────────────────────────────────

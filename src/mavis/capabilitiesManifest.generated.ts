@@ -121,7 +121,8 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
       "src/pages/GoalsPage.tsx",
       "src/pages/HealthPage.tsx",
       "src/pages/Inbox.tsx",
-      "src/pages/MavisChat.tsx"
+      "src/pages/MavisChat.tsx",
+      "src/pages/ReceiptsPage.tsx"
     ],
     "calledFromBackend": [
       "mavis-a2a",

@@ -166,6 +166,8 @@ export function AlliesPage() {
           }
           return (
           <HudCard key={ally.id}>
+            <button onClick={() => { adjustAffinity(ally.id, ally.affinity ?? 0, 3); toast.success(`Logged: you reached out to ${ally.name}`); }}
+              className="float-right text-[10px] font-mono uppercase px-2 py-1 rounded border border-primary/30 text-primary">Reached out</button>
             <div className="flex items-start gap-3">
               <AvatarUploader
                 value={ally.avatar ?? null}

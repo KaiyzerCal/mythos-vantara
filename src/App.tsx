@@ -65,6 +65,7 @@ const FormsPage = lazy(() => import("@/pages/FormsPage"));
 const BpmPage = lazy(() => import("@/pages/BpmPage"));
 const RankingsPage = lazy(() => import("@/pages/RankingsPage"));
 const TowerPage = lazy(() => import("@/pages/TowerPage"));
+const ReceiptsPage = lazy(() => import("@/pages/ReceiptsPage"));
 const AlliesPage = lazy(() => import("@/pages/AlliesAndStore").then(m => ({ default: m.AlliesPage })));
 const StorePage = lazy(() => import("@/pages/AlliesAndStore").then(m => ({ default: m.StorePage })));
 const ScouterPage = lazy(() => import("@/pages/ScouterPage"));
@@ -228,6 +229,7 @@ function AppContent() {
               <Route path="/rankings" element={<RankingsPage />} />
               <Route path="/tower" element={<TowerPage />} />
               <Route path="/allies" element={<AlliesPage />} />
+              <Route path="/receipts" element={<ReceiptsPage />} />
               <Route path="/scouter" element={<ScouterPage />} />
               <Route path="/factory" element={<FactoryPage />} />
               <Route path="/world-monitor" element={<WorldMonitorPage />} />
