@@ -5,6 +5,7 @@ import { Cpu } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader, HudCard } from "@/components/SharedUI";
+import AscensionCard from "@/components/AscensionCard";
 import { buildRitual, buildWeek, clock, nyDate, type SysCalendar } from "../../supabase/functions/_shared/system";
 import { loadSystem } from "../../supabase/functions/_shared/systemLoad";
 
@@ -39,6 +40,7 @@ export default function SystemPage() {
     <div className="space-y-4">
       <PageHeader title="The System" subtitle="Today and the last seven days" icon={<Cpu size={20} />} />
       {error && <p className="text-sm text-destructive">{error}</p>}
+      <AscensionCard />
       {!state && !error && <p className="text-sm font-mono text-muted-foreground">Reading…</p>}
       {state && (
         <>
