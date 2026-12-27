@@ -92,6 +92,7 @@ const LeadGenPage = lazy(() => import("@/pages/LeadGenPage"));
 const CompetitorIntelPage = lazy(() => import("@/pages/CompetitorIntelPage"));
 const ApiKeysPage = lazy(() => import("@/pages/ApiKeysPage"));
 const GatesPage = lazy(() => import("@/pages/GatesPage"));
+const SystemPage = lazy(() => import("@/pages/SystemPage"));
 const WebhookConfigPage = lazy(() => import("@/pages/WebhookConfigPage").then(m => ({ default: m.WebhookConfigPage })));
 const IntegrationsPage = lazy(() => import("@/pages/IntegrationsPage").then(m => ({ default: m.IntegrationsPage })));
 const ExportPage = lazy(() => import("@/pages/ExportPage").then(m => ({ default: m.ExportPage })));
@@ -204,6 +205,7 @@ function AppContent() {
               <Route path="/mavis" element={<MavisChat />} />
               <Route path="/quests" element={<QuestsPage />} />
               <Route path="/gates" element={<GatesPage />} />
+              <Route path="/system" element={<SystemPage />} />
 
               <Route path="/councils" element={<CouncilsPage />} />
               <Route path="/forms" element={<FormsPage />} />

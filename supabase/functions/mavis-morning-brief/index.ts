@@ -5,6 +5,8 @@
 // Also callable via /brief Telegram command.
 
 import { unbackedNames } from "../_shared/truthCheck.ts";
+import { buildRitual, buildWeek, clock, isSunday, nyDayBounds, ritualText, weekText } from "../_shared/system.ts";
+import { loadSystem } from "../_shared/systemLoad.ts";
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { isServiceRoleCaller, resolveOperatorUid } from "../_shared/auth.ts";
@@ -137,8 +139,7 @@ serve(async (req) => {
         .eq("user_id", uid).eq("provider", "google_calendar").maybeSingle();
       if (calInt?.config) {
         const token = await refreshGoogleToken(calInt.config as Record<string, unknown>, "google_calendar");
-        const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-        const dayEnd   = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString();
+        const [dayStart, dayEnd] = nyDayBounds(now);
         const calRes = await fetch(
           `https://www.googleapis.com/calendar/v3/calendars/primary/events?${new URLSearchParams({ timeMin: dayStart, timeMax: dayEnd, maxResults: "10", singleEvents: "true", orderBy: "startTime" })}`,
           { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) },
@@ -191,8 +192,7 @@ serve(async (req) => {
     // ── Same two lookups through Composio, when Google is authorized there and the direct path gave nothing ──
     if (calendarEvents.length === 0 && (await composioReady(uid, "googlecalendar"))) {
       try {
-        const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-        const dayEnd   = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString();
+        const [dayStart, dayEnd] = nyDayBounds(now);
         const data = await composioRun(uid, "GOOGLECALENDAR_EVENTS_LIST", {
           calendarId: "primary", timeMin: dayStart, timeMax: dayEnd, singleEvents: true, orderBy: "startTime", maxResults: 10,
         });
@@ -407,9 +407,8 @@ serve(async (req) => {
     if (calendarEvents.length > 0) {
       const evLines = calendarEvents.map((e) => {
         if (!e.start) return `• ${e.title}`;
-        const d = new Date(e.start);
         const isAllDay = e.start.length === 10; // date-only string, no time
-        const timeStr = isAllDay ? "All day" : d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true, timeZone: "UTC" });
+        const timeStr = isAllDay ? "All day" : clock(e.start);
         return `• ${timeStr} — ${e.title}`;
       });
       sections.push(`📅 *TODAY'S CALENDAR* (${calendarEvents.length})\n${evLines.join("\n")}`);
@@ -620,6 +619,18 @@ serve(async (req) => {
       sections.push(`🔕 *HELD FOR YOU* (${held.length})\n${held.map((h: any) => `• ${String(h.body ?? "").replace(/[*_`\[\]]/g, "").split("\n").filter(Boolean).slice(0, 2).join(" ").slice(0, 160)}`).join("\n")}`);
     }
 
+    // The one-screen ritual goes first as its own message; on Sundays the weekly review follows it.
+    let system = "";
+    try {
+      const data = await loadSystem(supabase, uid, now);
+      system = ritualText(buildRitual({ now, ...data, calendar: calendarEvents }));
+      if (isSunday(now)) system += `\n\n${weekText(buildWeek({ now, ...data }))}`;
+      // Quest titles are free text, so strip what Telegram would read as broken Markdown.
+      await sendTelegram(system.replace(/[*_`\[\]]/g, ""));
+    } catch (e) {
+      console.warn("[morning-brief] system ritual unavailable:", e instanceof Error ? e.message : e);
+    }
+
     const briefText = sections.join("\n\n");
     await sendTelegram(briefText);
     // Fire-and-forget TTS voice note (OpenJarvis pattern — brief as spoken audio)
@@ -629,6 +640,8 @@ serve(async (req) => {
     try {
       const sectionsData: Record<string, unknown> = {
         pending_approvals: approvals.length,
+        calendar: calendarEvents.slice(0, 6).map((e) => ({ title: e.title, start: e.start })),
+        system,
         overdue_quests: overdue.length,
         tasks_today: tasks.slice(0, 5).map((t: any) => t.title),
         sr_notes_due: srNotes.length,
