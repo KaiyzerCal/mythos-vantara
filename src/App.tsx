@@ -10,6 +10,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { AppDataProvider } from "@/contexts/AppDataContext";
 import { VoiceProvider, useVoice } from "@/contexts/VoiceContext";
 import AppSidebar from "@/components/AppSidebar";
+import RankCeremony from "@/components/RankCeremony";
 import { Loader2 } from "lucide-react";
 import { useMavisNotifications } from "@/hooks/useMavisNotifications";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -90,6 +91,7 @@ const EmailPage = lazy(() => import("@/pages/EmailPage").then(m => ({ default: m
 const LeadGenPage = lazy(() => import("@/pages/LeadGenPage"));
 const CompetitorIntelPage = lazy(() => import("@/pages/CompetitorIntelPage"));
 const ApiKeysPage = lazy(() => import("@/pages/ApiKeysPage"));
+const GatesPage = lazy(() => import("@/pages/GatesPage"));
 const WebhookConfigPage = lazy(() => import("@/pages/WebhookConfigPage").then(m => ({ default: m.WebhookConfigPage })));
 const IntegrationsPage = lazy(() => import("@/pages/IntegrationsPage").then(m => ({ default: m.IntegrationsPage })));
 const ExportPage = lazy(() => import("@/pages/ExportPage").then(m => ({ default: m.ExportPage })));
@@ -184,6 +186,7 @@ function AppContent() {
     <AppDataProvider>
       <div className="h-dvh flex overflow-hidden bg-background">
         <AppSidebar />
+        <RankCeremony />
 
         <main className={`flex-1 min-w-0 h-full ${["/mavis", "/mavis-ui", "/demo", "/factory", "/world-monitor", "/voice-lab", "/prompt-vault", "/agency", "/notebook", "/code-studio", "/agent-console"].includes(location.pathname) ? "overflow-hidden" : "overflow-y-auto p-5"}`}>
           {/* Keyed by pathname so navigating to a different page after a crash
@@ -200,6 +203,7 @@ function AppContent() {
               <Route path="/demo" element={<MavisDemo />} />
               <Route path="/mavis" element={<MavisChat />} />
               <Route path="/quests" element={<QuestsPage />} />
+              <Route path="/gates" element={<GatesPage />} />
 
               <Route path="/councils" element={<CouncilsPage />} />
               <Route path="/forms" element={<FormsPage />} />
