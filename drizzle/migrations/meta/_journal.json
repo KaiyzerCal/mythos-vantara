@@ -113,6 +113,13 @@
       "when": 1798330940454,
       "tag": "0015_add_profile_heygen_defaults",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798495232617,
+      "tag": "0016_oasis_world_tables",
+      "breakpoints": true
     }
   ]
 }
