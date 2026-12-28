@@ -1,9 +1,10 @@
 // The isometric city. Drawn on one canvas: drag to pan, pinch or scroll to zoom, tap a building or a resident.
 import { useEffect, useRef } from "react";
-import { BUILDINGS, type Building, type Npc } from "@/lib/world";
+import { type Building, type Npc } from "@/lib/world";
 
 const TW = 64, TH = 32;
-const SIZE = 17; // 4 blocks of 3 tiles, with a road around each
+/** Tiles across: blocks of 3 tiles, each with a road around it. The city starts 4 blocks wide. */
+const sizeFor = (list: Building[]) => Math.max(3, ...list.flatMap((b) => b.at)) * 4 + 5;
 const isRoad = (i: number) => i % 4 === 0;
 const iso = (x: number, y: number) => ({ x: (x - y) * (TW / 2), y: (x + y) * (TH / 2) });
 const origin = (b: Building) => ({ x: b.at[0] * 4 + 1, y: b.at[1] * 4 + 1 });
@@ -36,6 +37,22 @@ function drawBuilding(c: CanvasRenderingContext2D, b: Building, level: number, t
     c.setLineDash([4, 4]);
     poly(c, [corner(lo, lo, h), corner(hi, lo, h), corner(hi, hi, h), corner(lo, hi, h)], "transparent", b.color);
     c.setLineDash([]);
+  } else if (b.roof === "garden") {
+    for (let i = 0; i < 2 + level; i++) {
+      const p = corner(0.6 + (i % 3) * 0.9, 0.6 + Math.floor(i / 3) * 0.9);
+      c.fillStyle = "#4a2f1b"; c.fillRect(p.x - 1.5, p.y - 8, 3, 8);
+      c.fillStyle = shade(b.color, i % 2 ? 0.75 : 0.55);
+      c.beginPath(); c.arc(p.x, p.y - 14, 8 + level, 0, Math.PI * 2); c.fill();
+    }
+  } else if (b.roof === "water") {
+    poly(c, [corner(0.4, 0.4), corner(2.6, 0.4), corner(2.6, 2.6), corner(0.4, 2.6)], shade(b.color, 0.35), b.color);
+    const mid = corner(1.5, 1.5);
+    c.strokeStyle = b.color; c.lineWidth = 1;
+    for (let i = 0; i < level + 1; i++) {
+      const r = ((t / 40 + i * 14) % 40) + 4;
+      c.globalAlpha = 1 - r / 45; c.beginPath(); c.ellipse(mid.x, mid.y, r, r / 2, 0, 0, Math.PI * 2); c.stroke();
+    }
+    c.globalAlpha = 1;
   } else if (b.roof === "portal") {
     const base = corner(1.5, 1.5);
     c.lineWidth = 7; c.strokeStyle = shade(b.color, 0.45);
@@ -106,27 +123,28 @@ function drawWalker(c: CanvasRenderingContext2D, w: Walker, t: number, selected:
 }
 
 /** Head for the next crossing in a random direction, staying on the roads. */
-function turn(w: Walker) {
+function turn(w: Walker, size: number) {
   const options = [[4, 0], [-4, 0], [0, 4], [0, -4]]
     .map(([dx, dy]) => [w.tx + dx, w.ty + dy])
-    .filter(([x, y]) => x >= 0 && y >= 0 && x < SIZE && y < SIZE);
+    .filter(([x, y]) => x >= 0 && y >= 0 && x < size && y < size);
   [w.tx, w.ty] = options[Math.floor(Math.random() * options.length)];
 }
 
-export default function WorldMap({ levels, npcs, selected, onPick }: {
-  levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; onPick: (p: Pick | null) => void;
+export default function WorldMap({ buildings, levels, npcs, selected, onPick }: {
+  buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; onPick: (p: Pick | null) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ levels, selected, onPick });
-  live.current = { levels, selected, onPick };
+  const live = useRef({ buildings, levels, selected, onPick });
+  live.current = { buildings, levels, selected, onPick };
   const walkers = useRef<Walker[]>([]);
   const cam = useRef<{ x: number; y: number; zoom: number } | null>(null);
 
   useEffect(() => {
     walkers.current = npcs.map((npc, i) => {
-      const x = (i * 4) % SIZE, y = (Math.floor(i / 5) * 4) % SIZE;
+      const size = sizeFor(live.current.buildings);
+      const x = (i * 4) % 17, y = (Math.floor(i / 5) * 4) % 17;
       const w = { npc, x, y, tx: x, ty: y, speed: 0.5 + (i % 4) * 0.12 };
-      turn(w);
+      turn(w, size);
       return w;
     });
   }, [npcs]);
@@ -140,7 +158,7 @@ export default function WorldMap({ levels, npcs, selected, onPick }: {
       width = canvas.clientWidth; height = canvas.clientHeight;
       canvas.width = width * dpr; canvas.height = height * dpr;
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cam.current ??= { x: 0, y: iso(SIZE / 2, SIZE / 2).y, zoom: Math.max(0.45, Math.min(1.1, width / 900)) };
+      cam.current ??= { x: 0, y: iso(8.5, 8.5).y, zoom: Math.max(0.45, Math.min(1.1, width / 900)) };
     };
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
@@ -152,33 +170,34 @@ export default function WorldMap({ levels, npcs, selected, onPick }: {
       c.fillStyle = "#050712"; c.fillRect(0, 0, width, height);
       c.save();
       c.translate(width / 2, height / 2); c.scale(zoom, zoom); c.translate(-x, -y);
-      for (let i = 0; i < SIZE; i++) {
-        for (let j = 0; j < SIZE; j++) {
+      const city = live.current.buildings, size = sizeFor(city);
+      for (let i = 0; i < size; i++) {
+        for (let j = 0; j < size; j++) {
           const road = isRoad(i) || isRoad(j);
           poly(c, [iso(i, j), iso(i + 1, j), iso(i + 1, j + 1), iso(i, j + 1)], road ? "#232a4d" : (i + j) % 2 ? "#0e1a1c" : "#101f20", "#0a0f1f");
         }
       }
       // data pulses running along the streets into the citadel
       c.fillStyle = "#7dd3fc";
-      for (let k = 0; k < SIZE; k += 4) {
-        const s = (t / 700 + k) % SIZE;
-        for (const p of [iso(s, k + 0.5), iso(k + 0.5, SIZE - s)]) { c.beginPath(); c.arc(p.x, p.y, 2, 0, Math.PI * 2); c.fill(); }
+      for (let k = 0; k < size; k += 4) {
+        const s = (t / 700 + k) % size;
+        for (const p of [iso(s, k + 0.5), iso(k + 0.5, size - s)]) { c.beginPath(); c.arc(p.x, p.y, 2, 0, Math.PI * 2); c.fill(); }
       }
       const items: Array<{ depth: number; paint: () => void }> = [];
       const sel = live.current.selected;
-      for (const b of BUILDINGS) {
+      for (const b of city) {
         const o = origin(b);
         items.push({ depth: o.x + o.y + 3, paint: () => drawBuilding(c, b, live.current.levels[b.id] ?? 1, t, sel?.id === b.id) });
       }
       for (const w of walkers.current) {
         const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy), step = w.speed * dt;
-        if (d <= step) { w.x = w.tx; w.y = w.ty; turn(w); } else { w.x += (dx / d) * step; w.y += (dy / d) * step; }
+        if (d <= step) { w.x = w.tx; w.y = w.ty; turn(w, size); } else { w.x += (dx / d) * step; w.y += (dy / d) * step; }
         // feet sit in the middle of the road tile
         const at = { ...w, x: w.x + 0.5, y: w.y + 0.5 };
         items.push({ depth: at.x + at.y, paint: () => drawWalker(c, at, t, sel?.id === w.npc.id) });
       }
       items.sort((a, b) => a.depth - b.depth).forEach((i) => i.paint());
-      for (const b of BUILDINGS) drawLabel(c, b, live.current.levels[b.id] ?? 1);
+      for (const b of city) drawLabel(c, b, live.current.levels[b.id] ?? 1);
       c.restore();
       frame = requestAnimationFrame(draw);
     };
@@ -214,7 +233,7 @@ export default function WorldMap({ levels, npcs, selected, onPick }: {
       const wx = (cx - rect.left - width / 2) / zoom + x, wy = (cy - rect.top - height / 2) / zoom + y;
       const walker = walkers.current.find((w) => { const p = iso(w.x + 0.5, w.y + 0.5); return Math.abs(wx - p.x) < 16 && wy > p.y - 36 && wy < p.y + 6; });
       if (walker) return { kind: "npc", id: walker.npc.id };
-      const front = [...BUILDINGS].sort((a, b) => b.at[0] + b.at[1] - a.at[0] - a.at[1]);
+      const front = [...live.current.buildings].sort((a, b) => b.at[0] + b.at[1] - a.at[0] - a.at[1]);
       const found = front.find((b) => {
         const o = origin(b), mid = iso(o.x + 1.5, o.y + 1.5);
         const h = heightOf(live.current.levels[b.id] ?? 1) + 24;

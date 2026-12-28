@@ -10,6 +10,7 @@ import { truncateAtWord } from "../_shared/truncateAtWord.ts";
 import { formatPathwayStatus } from "../_shared/pathwayStatus.ts";
 import { tavilySearch, needsWebSearch, buildMavisPrompt, formatBeyonderTree } from "./promptBuilder.ts";
 import { trimPlaybooks } from "./playbooks.ts";
+import { loadWorld, OASIS_KINDS, worldText } from "../_shared/oasis.ts";
 import { needsTap } from "../_shared/actionRoutes.ts";
 import { buildSharedTruth } from "../_shared/context.ts";
 import { searchAppData, formatSearchBlock, type AppSearchHit } from "../_shared/appSearch.ts";
@@ -1213,9 +1214,18 @@ ${telosData
         }
       } catch { /* non-critical */ }
     }
-    const systemWithPersonaMemory = personaMemoryBlock
+    // MAVIS co-creates the Oasis: the city is only loaded when the recent talk is about it.
+    let oasisBlock = "";
+    if (!isCouncilMode && /\boasis\b/i.test((messages ?? []).slice(-4).map((m: any) => String(m?.content ?? "")).join("\n"))) {
+      const world = await loadWorld(sb, user.id).catch(() => null);
+      if (world) {
+        oasisBlock = `\n\nTHE OASIS: the city inside Vantara that you, the personas and the operator are building together. You live there.\n${worldText(world)}\nTo put your own idea in the plans: :::ACTION{"type":"oasis_propose","params":{"name":"...","kind":"${OASIS_KINDS.join("|")}","about":"one sentence"}}:::  The operator approves it on the Oasis page before it is built.`;
+      }
+    }
+
+    const systemWithPersonaMemory = (personaMemoryBlock
       ? baseSystem + personaMemoryBlock + dynamicSOBlock
-      : baseSystem + dynamicSOBlock;
+      : baseSystem + dynamicSOBlock) + oasisBlock;
 
     // ── Cross-relationship awareness (MAVIS knows what user discusses elsewhere) ──
     // Reads from all sources: persona memory, 1-on-1 conversations, group council

@@ -8819,6 +8819,69 @@ export type Database = {
           },
         ]
       }
+      oasis_events: {
+        Row: {
+          actor: string
+          created_at: string
+          id: string
+          text: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          created_at?: string
+          id?: string
+          text?: string
+          user_id?: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          id?: string
+          text?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      oasis_places: {
+        Row: {
+          about: string
+          built_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          level: number
+          name: string
+          proposed_by: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          about?: string
+          built_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          level?: number
+          name?: string
+          proposed_by?: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          about?: string
+          built_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          level?: number
+          name?: string
+          proposed_by?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       nora_content_queue: {
         Row: {
           ai_generated: boolean | null

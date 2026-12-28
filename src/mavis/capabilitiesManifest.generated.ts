@@ -2573,6 +2573,19 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "autonomyPathway": null
   },
   {
+    "name": "mavis-oasis",
+    "category": "Uncategorized",
+    "purpose": null,
+    "status": "ACTIVE",
+    "calledFromFrontend": [
+      "src/pages/WorldPage.tsx"
+    ],
+    "calledFromBackend": [],
+    "isCronTarget": true,
+    "requiresJwt": true,
+    "autonomyPathway": null
+  },
+  {
     "name": "mavis-obsidian-export",
     "category": "Notes & Knowledge Management",
     "purpose": "Exports knowledge to Obsidian vault",

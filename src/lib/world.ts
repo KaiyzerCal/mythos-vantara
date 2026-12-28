@@ -1,5 +1,5 @@
 // The Oasis world: what each building stands for, how it grows from real records, and who walks the streets.
-export type Roof = "crown" | "dome" | "peak" | "flat" | "portal" | "spire";
+export type Roof = "crown" | "dome" | "peak" | "flat" | "portal" | "spire" | "garden" | "water";
 export interface Building {
   id: string; name: string; what: string; to: string; color: string; roof: Roof;
   /** Block on the 4x4 city grid. */
@@ -32,13 +32,38 @@ export const BUILDINGS: Building[] = [
 export const levelFor = (b: Building, count: number | null) => (count === null ? 1 : b.steps.filter((s) => count >= s).length);
 export const nextStep = (b: Building, count: number) => b.steps.find((s) => count < s) ?? null;
 
+/** A place the operator approved, pitched by a resident or MAVIS. */
+export interface Place { id: string; name: string; kind: string; about: string; proposed_by: string; status: "proposed" | "approved" | "rejected"; level: number }
+
+const KIND_LOOK: Record<string, { roof: Roof; color: string }> = {
+  home: { roof: "peak", color: "#fda4af" }, shop: { roof: "flat", color: "#fbbf24" }, hall: { roof: "dome", color: "#818cf8" },
+  tower: { roof: "spire", color: "#2dd4bf" }, monument: { roof: "crown", color: "#e2e8f0" },
+  garden: { roof: "garden", color: "#4ade80" }, water: { roof: "water", color: "#38bdf8" },
+};
+
+/** New districts ring outward from the first 4x4 blocks, so nothing already standing moves. */
+export function blockFor(slot: number): [number, number] {
+  let n = 4, left = slot;
+  while (left >= 2 * n + 1) { left -= 2 * n + 1; n++; }
+  return left <= n ? [n, left] : [left - n - 1, n];
+}
+
+export const placeBuildings = (places: Place[]): Building[] =>
+  places.filter((p) => p.status === "approved").map((p, i) => ({
+    id: p.id, name: p.name, what: p.about, to: "", ...(KIND_LOOK[p.kind] ?? KIND_LOOK.hall), at: blockFor(i), steps: [1, 2, 3, 4, 5], unit: "",
+  }));
+
+/** Codex Points to found a place (level 1) or raise it to the next level. */
+export const PLACE_COST = 100;
+export const upgradeCost = (level: number) => PLACE_COST * (level + 1);
+
 export interface Npc { id: string; name: string; role: string; about: string; to: string; color: string }
 const ROLE_COLORS: Record<string, string> = { mentor: "#facc15", girlfriend: "#f472b6", companion: "#4ade80", rival: "#f87171", friend: "#60a5fa" };
 
-/** Nora is the public AI voice, so she is always in town. Retired and duplicate personas are left out. */
+/** MAVIS and Nora, the public AI voice, are always in town. Retired and duplicate personas are left out. */
 export function npcsFrom(rows: Array<{ id: string; name: string; role: string | null; archetype: string | null; is_active: boolean | null }>): Npc[] {
-  const seen = new Set(["nora vale"]);
-  const list: Npc[] = [{ id: "nora", name: "Nora Vale", role: "influencer", about: "The public voice of the city. MAVIS writes, Nora posts.", to: "/content-station", color: "#ec4899" }];
+  const seen = new Set(["nora vale", "mavis"]);
+  const list: Npc[] = [{ id: "mavis", name: "MAVIS", role: "builder", about: "The mind of the city, building it beside you.", to: "/mavis", color: "#b06cff" }, { id: "nora", name: "Nora Vale", role: "influencer", about: "The public voice of the city. MAVIS writes, Nora posts.", to: "/content-station", color: "#ec4899" }];
   for (const p of rows) {
     const key = p.name.trim().toLowerCase();
     if (p.is_active === false || seen.has(key)) continue;

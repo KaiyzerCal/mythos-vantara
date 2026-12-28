@@ -23,6 +23,7 @@ import {
 } from "../_shared/providers.ts";
 
 import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
+import { personaWorldBlock, savePitches, takePitches } from "../_shared/oasis.ts";
 import { tavilySearch, needsWebSearch } from "../_shared/webSearch.ts";
 import { getTavilyKey } from "../_shared/tavilyKey.ts";
 import { unbackedSaveClaim } from "../_shared/claimGuard.ts";
@@ -764,9 +765,10 @@ ${(vaultMediaRes.data || []).map((v: any) => `  • ${v.file_name} [${v.file_typ
       embedText, isVoice ? 5000 : 9000,
     );
 
-    const systemPrompt = isVoice
+    const oasisBlock = await personaWorldBlock(supabase, user_id).catch(() => "");
+    const systemPrompt = (isVoice
       ? buildSystemPrompt(persona, relState, memoryContext, channel) + timeBlock + settingsBlock + webBlock + recallBlock + attBlock + CREATIVE_PRACTICE_BLOCK
-      : buildSystemPrompt(persona, relState, memoryContext, channel) + timeBlock + appCtx + settingsBlock + webBlock + recallBlock + attBlock + archivedBlock + CREATIVE_PRACTICE_BLOCK;
+      : buildSystemPrompt(persona, relState, memoryContext, channel) + timeBlock + appCtx + settingsBlock + webBlock + recallBlock + attBlock + archivedBlock + CREATIVE_PRACTICE_BLOCK) + oasisBlock;
 
     // Voice also carries far less history — 50 turns of transcript is both
     // unnecessary for a spoken exchange and a large share of the token count.
@@ -922,7 +924,10 @@ ${(vaultMediaRes.data || []).map((v: any) => `  • ${v.file_name} [${v.file_typ
 
     // Save messages and update relationship state in parallel.
     // Store the clean response (action blocks stripped) so history stays readable.
-    const baseResponse = cleanResponse || rawResponse;
+    const { text: spoken, pitches } = takePitches(cleanResponse || rawResponse, persona.name);
+    const planned = await savePitches(supabase, user_id, pitches).catch(() => []);
+    const plannedNote = planned.length ? `\n\n(Added to the Oasis plans: ${planned.map((p) => p.name).join(", ")}. Approve it on the Oasis page.)` : "";
+    const baseResponse = (spoken || "I have an idea for the city.") + plannedNote;
     // Flag "saved/created" claims when no action actually ran this turn.
     const claimNote = unbackedSaveClaim(baseResponse, actionsExecuted > 0 || proposalsQueued > 0 ? ["write"] : []);
     const response = claimNote ? `${baseResponse}\n\n${claimNote}` : baseResponse;
