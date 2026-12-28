@@ -1060,7 +1060,7 @@ export default function FactoryPage() {
   return (
     <div
       className="relative w-full overflow-hidden bg-[#1e1c0e]"
-      style={{ height: "calc(100vh - 64px)", cursor }}
+      style={{ height: "100%", cursor }}
     >
       <canvas
         ref={canvasRef}

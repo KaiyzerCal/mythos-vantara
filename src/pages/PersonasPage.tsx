@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Users, Loader2, AlertCircle, Wand2, PhoneCall, Edit2, X, Save, Download, Upload, ChevronDown, ChevronUp, Send } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -476,6 +477,15 @@ export default function PersonasPage() {
     loadPersonas();
     loadNotifications();
   }, [loadPersonas, loadNotifications]);
+
+  // /personas?chat=<id> opens that persona's chat, e.g. when tapped in the Oasis city.
+  const [params, setParams] = useSearchParams();
+  useEffect(() => {
+    const wanted = personas.find((p) => p.id === params.get("chat"));
+    if (!wanted) return;
+    setActiveChat(wanted);
+    setParams({}, { replace: true });
+  }, [personas, params, setParams]);
 
   // Realtime subscription — new heartbeat messages arrive instantly
   useEffect(() => {

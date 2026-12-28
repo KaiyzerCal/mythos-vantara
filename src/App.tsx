@@ -120,7 +120,7 @@ const WorkflowsPage = lazy(() => import("@/pages/WorkflowsPage").then(m => ({ de
 const ImportPage = lazy(() => import("@/pages/ImportPage").then(m => ({ default: m.ImportPage })));
 const AgentDashboardPage = lazy(() => import("@/pages/AgentDashboardPage").then(m => ({ default: m.AgentDashboardPage })));
 const SystemSettingsPage = lazy(() => import("@/pages/SystemSettingsPage").then(m => ({ default: m.SystemSettingsPage })));
-const FactoryPage = lazy(() => import("@/pages/FactoryPage"));
+const WorldPage = lazy(() => import("@/pages/WorldPage"));
 const WorldMonitorPage = lazy(() => import("@/pages/WorldMonitorPage"));
 const VoiceLabPage = lazy(() => import("@/pages/VoiceLabPage"));
 const AgentReachPage = lazy(() => import("@/pages/AgentReachPage"));
@@ -233,7 +233,7 @@ function AppContent() {
               <Route path="/log" element={<QuickLogPage />} />
               <Route path="/connections" element={<ConnectionsPage />} />
               <Route path="/scouter" element={<ScouterPage />} />
-              <Route path="/factory" element={<FactoryPage />} />
+              <Route path="/factory" element={<WorldPage />} />
               <Route path="/world-monitor" element={<WorldMonitorPage />} />
               <Route path="/voice-lab" element={<VoiceLabPage />} />
               <Route path="/reach" element={<AgentReachPage />} />
