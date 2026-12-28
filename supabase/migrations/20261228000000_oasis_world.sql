@@ -34,11 +34,3 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.oasis_places, public.oasis_events TO authenticated;
 GRANT ALL ON public.oasis_places, public.oasis_events TO service_role;
-
--- Residents live a moment at about 10am, 2pm, 6pm and 8pm Eastern.
-SELECT cron.schedule('mavis-oasis-life', '20 1,15,19,23 * * *', $cron$
-  SELECT net.http_post(
-    url := (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'supabase_url') || '/functions/v1/mavis-oasis',
-    headers := jsonb_build_object('Content-Type','application/json','Authorization','Bearer ' || (SELECT decrypted_secret FROM vault.decrypted_secrets WHERE name = 'service_role_key')),
-    body := '{}'::jsonb, timeout_milliseconds := 60000);
-$cron$);
