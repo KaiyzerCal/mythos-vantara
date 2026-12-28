@@ -87,6 +87,13 @@ serve(async (req) => {
     if (!uid) return json({ ok: false, error: "No operator id set" }, 500);
     const result = await check(uid, sb);
     await beat("ok", null);
+    // The Oasis residents share this timer. A quiet or failed visit never fails the trigger run.
+    await fetch(`${env("SUPABASE_URL")}/functions/v1/mavis-oasis`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${env("SUPABASE_SERVICE_ROLE_KEY")}` },
+      body: JSON.stringify({ auto: true }),
+      signal: AbortSignal.timeout(45_000),
+    }).catch((e) => console.warn("[trigger-engine] oasis visit failed:", String(e)));
     return json({ ok: true, ...result });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

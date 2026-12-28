@@ -11,6 +11,8 @@ const CORS = {
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const GAP_MINUTES = 20;
+// The half-hourly trigger engine knocks every time; the city only moves every few hours, in daytime (ET).
+const AUTO_GAP_MINUTES = 240;
 
 const serve = operatorServe();
 serve(async (req) => {
@@ -20,10 +22,12 @@ serve(async (req) => {
   const userId = body.user_id ?? Deno.env.get("TELEGRAM_OPERATOR_USER_ID") ?? Deno.env.get("MAVIS_OPERATOR_MAIN_ID");
   if (!userId) return json({ error: "No operator configured" }, 500);
 
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  if (body.auto && (hour < 9 || hour >= 22)) return json({ ok: true, quiet: true });
   const world = await loadWorld(sb, userId);
   if (!world) return json({ error: "The Oasis tables are not there yet" }, 500);
   const last = world.events.at(-1)?.created_at;
-  if (last && Date.now() - Date.parse(last) < GAP_MINUTES * 60_000) return json({ ok: true, quiet: true });
+  if (last && Date.now() - Date.parse(last) < (body.auto ? AUTO_GAP_MINUTES : GAP_MINUTES) * 60_000) return json({ ok: true, quiet: true });
 
   const { data: rows } = await sb.from("personas").select("name,role,archetype,is_active").eq("user_id", userId);
   const seen = new Set<string>(["mavis", "nora vale"]);
