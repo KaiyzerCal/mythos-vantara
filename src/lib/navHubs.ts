@@ -52,7 +52,7 @@ export const HUBS: Hub[] = [
     { to: "/voice-lab", icon: Mic, label: "Voice Lab" },
     { to: "/reach", icon: Globe, label: "Internet Agent" },
     { to: "/world-monitor", icon: Radio, label: "World Monitor" },
-    { to: "/factory", icon: Factory, label: "Factory Floor" },
+    { to: "/factory", icon: Factory, label: "Factory · Oasis" },
     { to: "/agent-console", icon: Terminal, label: "Agent Console" },
     { to: "/code-studio", icon: Code2, label: "Code Studio" },
     { to: "/self-evolve", icon: Dna, label: "Self-Evolution" },
