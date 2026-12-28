@@ -1,4 +1,5 @@
 import { abilityLinkIds } from "../_shared/abilityLinks.ts";
+import { savePitches, toPitch } from "../_shared/oasis.ts";
 import { loadTitles } from "../_shared/titles.ts";
 import { buildProgressSummary } from "../_shared/progressSummary.ts";
 import { loadNeglected } from "../_shared/skillCoverageLoad.ts";
@@ -1868,6 +1869,14 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       });
       if (error) throw error;
       await logActivity(sb, userId, "product_proposed", `Product proposed: ${title}`, 0);
+      return;
+    }
+
+    // ── THE OASIS ────────────────────────────────────────
+    case "oasis_propose": {
+      const pitch = toPitch(p.name ?? p.title, p.kind, p.about ?? p.description, "MAVIS");
+      if (!pitch) throw new Error("A name is required");
+      if (!(await savePitches(sb, userId, [pitch])).length) throw new Error("That place is already in the plans, or too many ideas are waiting");
       return;
     }
 
