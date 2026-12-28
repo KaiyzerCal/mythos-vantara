@@ -2580,8 +2580,10 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "calledFromFrontend": [
       "src/pages/WorldPage.tsx"
     ],
-    "calledFromBackend": [],
-    "isCronTarget": true,
+    "calledFromBackend": [
+      "mavis-trigger-engine"
+    ],
+    "isCronTarget": false,
     "requiresJwt": true,
     "autonomyPathway": null
   },
