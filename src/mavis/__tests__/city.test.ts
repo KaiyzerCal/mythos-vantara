@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILDINGS } from "../../lib/world";
-import { arrange, eraFor, frontier, happiness, hoursLeft, key, newCity, openLand, requestDone, startJob, waiting } from "../../lib/city";
+import { arrange, eraFor, frontier, happiness, hoursLeft, key, newCity, openLand, requestDone, startJob, waiting, earned } from "../../lib/city";
 
 const now = new Date("2026-12-29T12:00:00Z");
 
@@ -33,5 +33,14 @@ describe("oasis city rules", () => {
     const facts: { explored: string | null; questTimes: string[] } = { explored: null, questTimes: [] };
     expect(requestDone(request, { ...facts, places: [{ kind: "garden", built_at: "2026-12-28T00:00:00Z" }] })).toBe(false);
     expect(requestDone(request, { ...facts, places: [{ kind: "garden", built_at: "2026-12-29T13:00:00Z" }] })).toBe(true);
+  });
+
+  it("pays essence once for quests, sleep and training", () => {
+    const city = newCity(now);
+    const at = now.toISOString();
+    const day = [{ date: at.slice(0, 10), sleep_duration_minutes: 420, raw_data: { workout_minutes: 45 } }];
+    const first = earned(city, [{ created_at: at, xp_amount: 120 }, { created_at: "2020-01-01T00:00:00Z", xp_amount: 500 }], day);
+    expect(first.amount).toBe(60 + 150 + 200);
+    expect(earned({ ...city, ...first }, [{ created_at: at, xp_amount: 120 }], day).amount).toBe(0);
   });
 });
