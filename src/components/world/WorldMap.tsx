@@ -25,7 +25,17 @@ export interface Scene {
   raids: Array<{ id: string; title: string }>;
   /** Set while moving or placing: every free open block lights up. */
   placing: boolean;
+  /** Which overlay is switched on. */
+  layer: Layer;
+  /** Tint per building for the happiness layer, and essence an hour for the income layer. */
+  moods: Record<string, number>;
+  incomes: Record<string, number>;
+  /** Ids of buildings and residents that want attention. */
+  markers: Set<string>;
 }
+export type Layer = "none" | "happiness" | "income" | "raids" | "residents";
+/** A building or resident for the camera to fly to; a new n flies again. */
+export interface Focus { id: string; n: number }
 interface Walker { npc: Npc; x: number; y: number; tx: number; ty: number; speed: number }
 
 function shade(hex: string, f: number) {
@@ -171,14 +181,25 @@ function drawRaid(c: CanvasRenderingContext2D, i: number, t: number) {
   c.fillStyle = "#ef4444"; c.fillRect(p.x - 5, p.y - 13, 3, 3); c.fillRect(p.x + 2, p.y - 13, 3, 3);
 }
 
-export default function WorldMap({ scene, buildings, levels, npcs, selected, onPick }: {
-  scene: Scene; buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; onPick: (p: Pick | null) => void;
+/** A pulsing beacon over something that wants you. */
+function drawMarker(c: CanvasRenderingContext2D, x: number, y: number, t: number, color: string) {
+  const r = (t / 25) % 22;
+  c.strokeStyle = color; c.lineWidth = 2; c.globalAlpha = 1 - r / 24;
+  c.beginPath(); c.arc(x, y, 7 + r, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1;
+  c.fillStyle = color; c.beginPath(); c.arc(x, y, 8, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#050712"; c.font = "700 12px ui-monospace, monospace"; c.textAlign = "center"; c.fillText("!", x, y + 4);
+}
+
+export default function WorldMap({ scene, buildings, levels, npcs, selected, focus, onPick }: {
+  scene: Scene; buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; focus: Focus | null; onPick: (p: Pick | null) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const live = useRef({ scene, buildings, levels, selected, onPick });
   live.current = { scene, buildings, levels, selected, onPick };
   const walkers = useRef<Walker[]>([]);
   const cam = useRef<{ x: number; y: number; zoom: number } | null>(null);
+  const flight = useRef<string | null>(null);
+  useEffect(() => { flight.current = focus?.id ?? null; }, [focus]);
 
   useEffect(() => {
     walkers.current = npcs.map((npc, i) => {
@@ -207,6 +228,18 @@ export default function WorldMap({ scene, buildings, levels, npcs, selected, onP
 
     const draw = (t: number) => {
       const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      // glide towards whatever was asked for, following a resident as they walk
+      if (flight.current) {
+        const walker = walkers.current.find((w) => w.npc.id === flight.current);
+        const b = live.current.buildings.find((v) => v.id === flight.current);
+        const to = walker ? iso(walker.x + 0.5, walker.y + 0.5) : b ? iso(origin(b).x + 1.5, origin(b).y + 1.5) : null;
+        const k = Math.min(1, dt * 5);
+        if (to) {
+          cam.current!.x += (to.x - cam.current!.x) * k;
+          cam.current!.y += (to.y - cam.current!.y) * k;
+          cam.current!.zoom += (1.2 - cam.current!.zoom) * k;
+        }
+      }
       const { x, y, zoom } = cam.current!;
       c.fillStyle = "#050712"; c.fillRect(0, 0, width, height);
       c.save();
@@ -276,6 +309,27 @@ export default function WorldMap({ scene, buildings, levels, npcs, selected, onP
       else if (hour >= 17 || hour < 8) { c.fillStyle = "rgba(251,146,60,0.08)"; c.fillRect(x - width / zoom, y - height / zoom, (2 * width) / zoom, (2 * height) / zoom); }
       scene.raids.slice(0, 5).forEach((_, i) => drawRaid(c, i, t));
       for (const b of city) drawLabel(c, b, live.current.levels[b.id] ?? 1);
+      for (const b of city) {
+        const o = origin(b), mid = iso(o.x + 1.5, o.y + 1.5);
+        const ground = [iso(o.x, o.y), iso(o.x + 3, o.y), iso(o.x + 3, o.y + 3), iso(o.x, o.y + 3)];
+        if (scene.layer === "happiness") {
+          const mood = scene.moods[b.id] ?? 60;
+          c.globalAlpha = 0.38; poly(c, ground, mood >= 75 ? "#22c55e" : mood >= 45 ? "#f59e0b" : "#ef4444"); c.globalAlpha = 1;
+        }
+        if (scene.layer === "income" && scene.incomes[b.id]) {
+          const text = `+${scene.incomes[b.id]}/h`;
+          c.font = "700 13px ui-monospace, monospace"; c.textAlign = "center";
+          c.lineWidth = 4; c.strokeStyle = "#050712"; c.strokeText(text, mid.x, mid.y - 40);
+          c.fillStyle = "#fde68a"; c.fillText(text, mid.x, mid.y - 40);
+        }
+        if (scene.markers.has(b.id)) drawMarker(c, mid.x, mid.y - heightOf(live.current.levels[b.id] ?? 1) - 45, t, "#22d3ee");
+      }
+      if (scene.layer === "raids") scene.raids.slice(0, 5).forEach((_, i) => { const p = raidSpot(i, t); drawMarker(c, p.x, p.y - 42, t, "#ef4444"); });
+      for (const w of walkers.current) {
+        const p = iso(w.x + 0.5, w.y + 0.5);
+        if (scene.layer === "residents") { c.strokeStyle = w.npc.color; c.lineWidth = 3; c.beginPath(); c.ellipse(p.x, p.y, 18, 9, 0, 0, Math.PI * 2); c.stroke(); }
+        if (scene.markers.has(w.npc.id)) drawMarker(c, p.x, p.y - 46, t, w.npc.color);
+      }
       c.restore();
       frame = requestAnimationFrame(draw);
     };
@@ -286,6 +340,7 @@ export default function WorldMap({ scene, buildings, levels, npcs, selected, onP
     const zoomBy = (f: number) => { cam.current!.zoom = Math.max(0.35, Math.min(2.5, cam.current!.zoom * f)); };
     const down = (e: PointerEvent) => {
       if (!pointers.size) moved = 0;
+      flight.current = null;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       canvas.setPointerCapture(e.pointerId);
     };
@@ -329,7 +384,7 @@ export default function WorldMap({ scene, buildings, levels, npcs, selected, onP
     const up = (e: PointerEvent) => {
       if (pointers.delete(e.pointerId) && !pointers.size && moved < 8 && e.type === "pointerup") live.current.onPick(hit(e.clientX, e.clientY));
     };
-    const wheel = (e: WheelEvent) => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.1 : 0.9); };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); flight.current = null; zoomBy(e.deltaY < 0 ? 1.1 : 0.9); };
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerup", up);
