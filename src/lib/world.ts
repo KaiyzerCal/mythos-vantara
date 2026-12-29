@@ -33,7 +33,7 @@ export const levelFor = (b: Building, count: number | null) => (count === null ?
 export const nextStep = (b: Building, count: number) => b.steps.find((s) => count < s) ?? null;
 
 /** A place the operator approved, pitched by a resident or MAVIS. */
-export interface Place { id: string; name: string; kind: string; about: string; proposed_by: string; status: "proposed" | "approved" | "rejected"; level: number }
+export interface Place { id: string; name: string; kind: string; about: string; proposed_by: string; status: "proposed" | "approved" | "rejected"; level: number; built_at?: string | null }
 
 const KIND_LOOK: Record<string, { roof: Roof; color: string }> = {
   home: { roof: "peak", color: "#fda4af" }, shop: { roof: "flat", color: "#fbbf24" }, hall: { roof: "dome", color: "#818cf8" },
@@ -48,14 +48,10 @@ export function blockFor(slot: number): [number, number] {
   return left <= n ? [n, left] : [left - n - 1, n];
 }
 
-export const placeBuildings = (places: Place[]): Building[] =>
+export const placeBuildings = (places: Place[]): Array<Building & { kind: string }> =>
   places.filter((p) => p.status === "approved").map((p, i) => ({
-    id: p.id, name: p.name, what: p.about, to: "", ...(KIND_LOOK[p.kind] ?? KIND_LOOK.hall), at: blockFor(i), steps: [1, 2, 3, 4, 5], unit: "",
+    id: p.id, name: p.name, what: p.about, kind: p.kind, to: "", ...(KIND_LOOK[p.kind] ?? KIND_LOOK.hall), at: blockFor(i), steps: [1, 2, 3, 4, 5], unit: "",
   }));
-
-/** Codex Points to found a place (level 1) or raise it to the next level. */
-export const PLACE_COST = 100;
-export const upgradeCost = (level: number) => PLACE_COST * (level + 1);
 
 export interface Npc { id: string; name: string; role: string; about: string; to: string; color: string }
 const ROLE_COLORS: Record<string, string> = { mentor: "#facc15", girlfriend: "#f472b6", companion: "#4ade80", rival: "#f87171", friend: "#60a5fa" };

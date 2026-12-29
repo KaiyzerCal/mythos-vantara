@@ -1,16 +1,31 @@
 // The isometric city. Drawn on one canvas: drag to pan, pinch or scroll to zoom, tap a building or a resident.
 import { useEffect, useRef } from "react";
 import { type Building, type Npc } from "@/lib/world";
+import { ERAS, MAP_BLOCKS, key } from "@/lib/city";
 
 const TW = 64, TH = 32;
 /** Tiles across: blocks of 3 tiles, each with a road around it. The city starts 4 blocks wide. */
 const sizeFor = (list: Building[]) => Math.max(3, ...list.flatMap((b) => b.at)) * 4 + 5;
+const FULL = MAP_BLOCKS * 4 + 1;
 const isRoad = (i: number) => i % 4 === 0;
 const iso = (x: number, y: number) => ({ x: (x - y) * (TW / 2), y: (x + y) * (TH / 2) });
 const origin = (b: Building) => ({ x: b.at[0] * 4 + 1, y: b.at[1] * 4 + 1 });
 const heightOf = (level: number) => (level === 0 ? 6 : 14 + level * 7);
 
-export type Pick = { kind: "building"; id: string } | { kind: "npc"; id: string };
+export type Pick = { kind: "building"; id: string } | { kind: "npc"; id: string } | { kind: "block"; id: string } | { kind: "raid"; id: string };
+export interface Scene {
+  era: number;
+  /** Explored blocks, as "x,y". */
+  open: Set<string>;
+  /** Fog blocks that can be explored next. */
+  edge: Set<string>;
+  /** Progress 0 to 1 of buildings under construction. */
+  progress: Record<string, number>;
+  /** Overdue quests, shown as shadows at the gates. */
+  raids: Array<{ id: string; title: string }>;
+  /** Set while moving or placing: every free open block lights up. */
+  placing: boolean;
+}
 interface Walker { npc: Npc; x: number; y: number; tx: number; ty: number; speed: number }
 
 function shade(hex: string, f: number) {
@@ -65,6 +80,8 @@ function drawBuilding(c: CanvasRenderingContext2D, b: Building, level: number, t
     poly(c, [l, f, corner(hi, hi), corner(lo, hi)], shade(b.color, 0.34));
     poly(c, [f, r, corner(hi, lo), corner(hi, hi)], shade(b.color, 0.5));
     poly(c, [a, r, f, l], shade(b.color, 0.72), b.color);
+    // a soft shadow on the ground
+    c.globalAlpha = 0.18; poly(c, [corner(hi, lo), corner(hi + 0.5, lo + 0.3), corner(hi + 0.5, hi + 0.3), corner(hi, hi)], "#000"); c.globalAlpha = 1;
     // lit windows, one row per level
     c.fillStyle = "#fde68a";
     for (let row = 0; row < level; row++) {
@@ -130,12 +147,36 @@ function turn(w: Walker, size: number) {
   [w.tx, w.ty] = options[Math.floor(Math.random() * options.length)];
 }
 
-export default function WorldMap({ buildings, levels, npcs, selected, onPick }: {
-  buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; onPick: (p: Pick | null) => void;
+/** Scaffolding and a progress bar over a plot where a builder is at work. */
+function drawWorks(c: CanvasRenderingContext2D, b: Building, progress: number, t: number) {
+  const o = origin(b);
+  const at = (dx: number, dy: number, up = 0) => { const p = iso(o.x + dx, o.y + dy); return { x: p.x, y: p.y - up }; };
+  const h = 20 + progress * 30;
+  c.strokeStyle = "#f59e0b"; c.lineWidth = 2;
+  for (const [x, y] of [[0.5, 0.5], [2.5, 0.5], [2.5, 2.5], [0.5, 2.5]]) { c.beginPath(); c.moveTo(at(x, y).x, at(x, y).y); c.lineTo(at(x, y, h).x, at(x, y, h).y); c.stroke(); }
+  for (const up of [h / 2, h]) poly(c, [at(0.5, 0.5, up), at(2.5, 0.5, up), at(2.5, 2.5, up), at(0.5, 2.5, up)], "transparent", "#f59e0b");
+  const top = at(1.5, 1.5, h + 26);
+  c.fillStyle = "#050712"; c.fillRect(top.x - 26, top.y, 52, 7);
+  c.fillStyle = "#f59e0b"; c.fillRect(top.x - 25, top.y + 1, 50 * progress, 5);
+  const hammer = at(1.5, 2.5, h / 2);
+  c.fillStyle = "#fde68a"; c.beginPath(); c.arc(hammer.x + Math.sin(t / 120) * 8, hammer.y - Math.abs(Math.cos(t / 120)) * 8, 3, 0, Math.PI * 2); c.fill();
+}
+
+/** A shadow creature for an overdue quest, pacing at the city's south edge. */
+const raidSpot = (i: number, t: number) => iso(3 + i * 2.5 + Math.sin(t / 900 + i) * 0.8, 17.6);
+function drawRaid(c: CanvasRenderingContext2D, i: number, t: number) {
+  const p = raidSpot(i, t);
+  c.fillStyle = "rgba(127,29,29,0.5)"; c.beginPath(); c.ellipse(p.x, p.y, 12, 6, 0, 0, Math.PI * 2); c.fill();
+  poly(c, [{ x: p.x - 10, y: p.y }, { x: p.x + 10, y: p.y }, { x: p.x + 4, y: p.y - 26 }, { x: p.x, y: p.y - 18 }, { x: p.x - 4, y: p.y - 26 }], "#1f0a14", "#ef4444");
+  c.fillStyle = "#ef4444"; c.fillRect(p.x - 5, p.y - 13, 3, 3); c.fillRect(p.x + 2, p.y - 13, 3, 3);
+}
+
+export default function WorldMap({ scene, buildings, levels, npcs, selected, onPick }: {
+  scene: Scene; buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; onPick: (p: Pick | null) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ buildings, levels, selected, onPick });
-  live.current = { buildings, levels, selected, onPick };
+  const live = useRef({ scene, buildings, levels, selected, onPick });
+  live.current = { scene, buildings, levels, selected, onPick };
   const walkers = useRef<Walker[]>([]);
   const cam = useRef<{ x: number; y: number; zoom: number } | null>(null);
 
@@ -171,10 +212,38 @@ export default function WorldMap({ buildings, levels, npcs, selected, onPick }: 
       c.save();
       c.translate(width / 2, height / 2); c.scale(zoom, zoom); c.translate(-x, -y);
       const city = live.current.buildings, size = sizeFor(city);
-      for (let i = 0; i < size; i++) {
-        for (let j = 0; j < size; j++) {
+      const { scene } = live.current;
+      const era = ERAS[scene.era];
+      const used = new Set(city.map((x) => key(x.at)));
+      const extent = Math.min(FULL, Math.max(size, ...[...scene.open, ...scene.edge].map((k) => Math.max(...k.split(",").map(Number)) * 4 + 5)));
+      for (let i = 0; i < extent; i++) {
+        for (let j = 0; j < extent; j++) {
+          const block = `${Math.floor(i / 4)},${Math.floor(j / 4)}`;
           const road = isRoad(i) || isRoad(j);
-          poly(c, [iso(i, j), iso(i + 1, j), iso(i + 1, j + 1), iso(i, j + 1)], road ? "#232a4d" : (i + j) % 2 ? "#0e1a1c" : "#101f20", "#0a0f1f");
+          const open = scene.open.has(block) || (road && (scene.open.has(`${Math.floor((i - 1) / 4)},${Math.floor(j / 4)}`) || scene.open.has(`${Math.floor(i / 4)},${Math.floor((j - 1) / 4)}`)));
+          const tile = [iso(i, j), iso(i + 1, j), iso(i + 1, j + 1), iso(i, j + 1)];
+          if (!open) { if (!road) poly(c, tile, scene.edge.has(block) ? "#1b2036" : "#0a0d1a"); continue; }
+          poly(c, tile, road ? era.road : era.ground[(i + j) % 2], "#0a0f1f");
+          // empty land grows a few trees until something is built on it
+          if (!road && !used.has(block) && (i * 7 + j * 13) % 5 === 0) {
+            const p = iso(i + 0.5, j + 0.5);
+            poly(c, [{ x: p.x - 6, y: p.y - 3 }, { x: p.x + 6, y: p.y - 3 }, { x: p.x, y: p.y - 18 }], "#14532d", "#166534");
+          }
+        }
+      }
+      for (const k of scene.edge) {
+        const [bx, by] = k.split(",").map(Number);
+        const p = iso(bx * 4 + 2.5, by * 4 + 2.5);
+        c.fillStyle = "#94a3b8"; c.font = "600 18px ui-monospace, monospace"; c.textAlign = "center"; c.fillText("?", p.x, p.y + 5);
+      }
+      if (scene.placing) {
+        for (const k of scene.open) {
+          if (used.has(k)) continue;
+          const [bx, by] = k.split(",").map(Number);
+          const x = bx * 4 + 1, y = by * 4 + 1;
+          c.globalAlpha = 0.25 + 0.15 * Math.sin(t / 250);
+          poly(c, [iso(x, y), iso(x + 3, y), iso(x + 3, y + 3), iso(x, y + 3)], "#22d3ee", "#22d3ee");
+          c.globalAlpha = 1;
         }
       }
       // data pulses running along the streets into the citadel
@@ -187,7 +256,11 @@ export default function WorldMap({ buildings, levels, npcs, selected, onPick }: 
       const sel = live.current.selected;
       for (const b of city) {
         const o = origin(b);
-        items.push({ depth: o.x + o.y + 3, paint: () => drawBuilding(c, b, live.current.levels[b.id] ?? 1, t, sel?.id === b.id) });
+        const progress = scene.progress[b.id];
+        items.push({ depth: o.x + o.y + 3, paint: () => {
+          drawBuilding(c, b, live.current.levels[b.id] ?? 1, t, sel?.id === b.id);
+          if (progress !== undefined) drawWorks(c, b, progress, t);
+        } });
       }
       for (const w of walkers.current) {
         const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy), step = w.speed * dt;
@@ -197,6 +270,11 @@ export default function WorldMap({ buildings, levels, npcs, selected, onPick }: 
         items.push({ depth: at.x + at.y, paint: () => drawWalker(c, at, t, sel?.id === w.npc.id) });
       }
       items.sort((a, b) => a.depth - b.depth).forEach((i) => i.paint());
+      // night falls with the real clock; labels and raiders stay bright above it
+      const hour = new Date().getHours();
+      if (hour >= 19 || hour < 6) { c.fillStyle = "rgba(10,8,45,0.32)"; c.fillRect(x - width / zoom, y - height / zoom, (2 * width) / zoom, (2 * height) / zoom); }
+      else if (hour >= 17 || hour < 8) { c.fillStyle = "rgba(251,146,60,0.08)"; c.fillRect(x - width / zoom, y - height / zoom, (2 * width) / zoom, (2 * height) / zoom); }
+      scene.raids.slice(0, 5).forEach((_, i) => drawRaid(c, i, t));
       for (const b of city) drawLabel(c, b, live.current.levels[b.id] ?? 1);
       c.restore();
       frame = requestAnimationFrame(draw);
@@ -231,6 +309,13 @@ export default function WorldMap({ buildings, levels, npcs, selected, onPick }: 
       const rect = canvas.getBoundingClientRect();
       const { x, y, zoom } = cam.current!;
       const wx = (cx - rect.left - width / 2) / zoom + x, wy = (cy - rect.top - height / 2) / zoom + y;
+      const { scene } = live.current;
+      const raid = scene.raids.slice(0, 5).find((_, i) => { const p = raidSpot(i, performance.now()); return Math.abs(wx - p.x) < 18 && wy > p.y - 32 && wy < p.y + 8; });
+      if (raid) return { kind: "raid", id: raid.id };
+      // the tile under the tap, as a block
+      const tx = (wx / (TW / 2) + wy / (TH / 2)) / 2, ty = (wy / (TH / 2) - wx / (TW / 2)) / 2;
+      const block = tx >= 0 && ty >= 0 ? `${Math.floor(tx / 4)},${Math.floor(ty / 4)}` : "";
+      if (scene.placing || scene.edge.has(block)) return block && (scene.open.has(block) || scene.edge.has(block)) ? { kind: "block", id: block } : null;
       const walker = walkers.current.find((w) => { const p = iso(w.x + 0.5, w.y + 0.5); return Math.abs(wx - p.x) < 16 && wy > p.y - 36 && wy < p.y + 6; });
       if (walker) return { kind: "npc", id: walker.npc.id };
       const front = [...live.current.buildings].sort((a, b) => b.at[0] + b.at[1] - a.at[0] - a.at[1]);
