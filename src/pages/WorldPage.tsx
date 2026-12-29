@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { supabase as _supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppData } from "@/contexts/AppDataContext";
-import WorldMap, { type Pick, type Scene } from "@/components/world/WorldMap";
+import WorldMap, { type Focus, type Layer, type Pick, type Scene } from "@/components/world/WorldMap";
 import { BUILDINGS, levelFor, npcsFrom, placeBuildings, type Npc, type Place } from "@/lib/world";
 import {
   BUILD_COST, BUILD_HOURS, ERAS, REQUEST_REWARD, STORE_HOURS, arrange, discovery, eraFor, exploreCost, frontier, happiness,
@@ -53,6 +53,9 @@ export default function WorldPage() {
   const [panel, setPanel] = useState<Panel>(null);
   const [placing, setPlacing] = useState<Placing>(null);
   const [busy, setBusy] = useState(false);
+  const [command, setCommand] = useState(false);
+  const [layer, setLayer] = useState<Layer>("none");
+  const [focus, setFocus] = useState<Focus | null>(null);
   const [now, setNow] = useState(() => new Date());
   const cityRef = useRef<CityState | null>(null);
   const points = currencies.find((c) => c.name.toLowerCase() === "codex points")?.amount ?? 0;
@@ -141,8 +144,7 @@ export default function WorldPage() {
   const fromLife = city ? earned(city, done, days).amount : 0;
   const stored = city ? waiting(city, rate, now) + fromLife : 0;
   const freeBuilders = ERAS[era].builders - busyIds.length;
-  const scene: Scene = { era, open, edge, progress, raids, placing: !!placing };
-  const homes = buildings.filter((b) => (b as any).kind === "home");
+    const homes = buildings.filter((b) => (b as any).kind === "home");
   const works = buildings.filter((b) => (b as any).kind !== "home");
 
   // Residents who want nothing yet think of something.
@@ -284,11 +286,28 @@ export default function WorldPage() {
     );
   };
 
+  const finished = city ? Object.keys(city.jobs).filter((id) => !busyIds.includes(id) && buildings.some((b) => b.id === id)) : [];
+  const favours = npcs.filter((n) => city?.requests[n.id] && requestDone(city.requests[n.id], facts));
+  const mine = buildings.filter((b): b is (typeof added)[number] => "kind" in b);
+  const moods = Object.fromEntries(buildings.map((b) => [b.id, happiness(mine.filter((a) => Math.abs(a.at[0] - b.at[0]) <= 1 && Math.abs(a.at[1] - b.at[1]) <= 1), buildings, raids.length)]));
+  const incomes = Object.fromEntries(buildings.map((b) => [b.id, hourly({ [b.id]: levels[b.id] ?? 0 }, added.map((a) => a.id), mood)]));
+  const scene: Scene = { era, open, edge, progress, raids, placing: !!placing, layer, moods, incomes, markers: new Set([...finished, ...favours.map((n) => n.id)]) };
+
+  /** Fly to a building or resident and open its card. */
+  const goTo = (kind: "building" | "npc", id: string) => {
+    setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }));
+    setPick({ kind, id });
+    setPanel(null); setCommand(false);
+  };
+  const actorId = (actor: string) => npcs.find((n) => n.name.toLowerCase() === actor.toLowerCase())?.id;
+  const latest = events[0];
+  const alerts = finished.length + favours.length + raids.length;
+
   const lastSeen = npc && events.find((e) => e.actor.toLowerCase() === npc.name.toLowerCase())?.text;
 
   return (
     <div className="relative h-full overflow-hidden">
-      <WorldMap scene={scene} buildings={buildings} levels={levels} npcs={npcs} selected={pick} onPick={onPick} />
+      <WorldMap scene={scene} buildings={buildings} levels={levels} npcs={npcs} selected={pick} focus={focus} onPick={onPick} />
 
       <div className="absolute top-0 inset-x-0 px-3 py-2 pointer-events-none">
         <div className="flex items-start justify-between gap-2">
@@ -304,12 +323,28 @@ export default function WorldPage() {
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] font-mono">
             <span className="rounded bg-background/90 border border-border px-2 py-1 text-primary">✦ {city.essence.toLocaleString()} essence</span>
             <button onClick={collect} disabled={stored < 1} title={`${fromLife} from real life, plus ${rate} an hour (holds ${STORE_HOURS} hours)`} className="pointer-events-auto rounded bg-primary text-primary-foreground px-2 py-1 disabled:opacity-40">Collect {stored.toLocaleString()}</button>
-            <span className="rounded bg-background/90 border border-border px-2 py-1">{mood >= 75 ? "😊" : mood >= 45 ? "😐" : "😟"} {mood}%</span>
-            <span className="rounded bg-background/90 border border-border px-2 py-1">🔨 {Math.max(0, freeBuilders)}/{ERAS[era].builders}</span>
-            <span className="w-fit rounded bg-background/90 border border-border px-2 py-1 text-muted-foreground">
-              Earned by you: {fromLife.toLocaleString()} · quests, sleep +{SLEEP_ESSENCE}, training +{TRAINING_ESSENCE}
-            </span>
-            {raids.length > 0 && <span className="rounded bg-destructive/20 border border-destructive px-2 py-1">{raids.length} raiding</span>}
+            <button onClick={() => setCommand(!command)} aria-expanded={command} className={`pointer-events-auto rounded border px-2 py-1 bg-background/90 ${command ? "border-primary text-primary" : "border-border"}`}>
+              Command{alerts ? ` · ${alerts}` : ""}
+            </button>
+          </div>
+        )}
+        {city && command && (
+          <div className="pointer-events-auto mt-2 ml-auto w-72 max-w-full max-h-[50vh] overflow-y-auto rounded-lg border border-primary/30 bg-background/95 p-3 text-[11px] font-mono shadow-xl">
+            <p className="uppercase text-[10px] text-muted-foreground">City</p>
+            <p className="mt-1">{mood >= 75 ? "😊" : mood >= 45 ? "😐" : "😟"} Happiness {mood}% · 🔨 {Math.max(0, freeBuilders)}/{ERAS[era].builders} builders free</p>
+            <p>Earned by you: {fromLife.toLocaleString()} (quests, sleep +{SLEEP_ESSENCE}, training +{TRAINING_ESSENCE})</p>
+            <p>Waiting income: {rate} an hour</p>
+            <p className="uppercase text-[10px] text-muted-foreground mt-2">Map layers</p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {(["happiness", "income", "raids", "residents"] as const).map((l) => (
+                <button key={l} aria-pressed={layer === l} onClick={() => setLayer(layer === l ? "none" : l)} className={`rounded border px-2 py-1 capitalize ${layer === l ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>{l}</button>
+              ))}
+            </div>
+            <p className="uppercase text-[10px] text-muted-foreground mt-2">Alerts</p>
+            {!alerts && <p className="mt-1">All quiet.</p>}
+            {finished.map((id) => <button key={id} onClick={() => { goTo("building", id); commit((c) => { const jobs = { ...c.jobs }; delete jobs[id]; return { ...c, jobs }; }); }} className="block w-full text-left mt-1 text-primary">● {buildings.find((b) => b.id === id)?.name} is finished</button>)}
+            {favours.map((n) => <button key={n.id} onClick={() => goTo("npc", n.id)} className="block w-full text-left mt-1" style={{ color: n.color }}>● {n.name}'s favour is ready to claim</button>)}
+            {raids.slice(0, 5).map((r) => <button key={r.id} onClick={() => { setPick({ kind: "raid", id: r.id }); setCommand(false); }} className="block w-full text-left mt-1 text-destructive">● Raid: {r.title}</button>)}
           </div>
         )}
       </div>
@@ -401,10 +436,18 @@ export default function WorldPage() {
                   <button disabled={busy} onClick={visit} className="px-2 py-1 rounded border border-primary/40 text-[10px] font-mono text-primary disabled:opacity-50">{busy ? "Looking…" : "What's happening now?"}</button>
                 </div>
                 {!events.length && <p className="text-xs mt-2">Nobody has stirred yet.</p>}
-                {events.map((e) => <p key={e.id} className="text-xs mt-2"><span className="font-mono font-bold text-primary">{e.actor}</span> {e.text}</p>)}
+                {events.map((e) => {
+                  const id = actorId(e.actor);
+                  return <button key={e.id} disabled={!id} onClick={() => id && goTo("npc", id)} className="block w-full text-left text-xs mt-2"><span className="font-mono font-bold text-primary">{e.actor}</span> {e.text}</button>;
+                })}
               </>
             )}
           </div>
+        )}
+        {!placing && !panel && !pick && latest && (
+          <button onClick={() => { const id = actorId(latest.actor); if (id) goTo("npc", id); else setPanel("life"); }} className="truncate rounded border border-border bg-background/90 px-3 py-1.5 text-left text-[11px]">
+            <span className="text-primary font-mono">● LIVE </span><span className="font-mono font-bold">{latest.actor}</span> {latest.text}
+          </button>
         )}
         {!placing && (
           <div className="flex gap-1.5 sm:justify-end">
