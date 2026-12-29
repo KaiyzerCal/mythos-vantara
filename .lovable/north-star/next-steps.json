@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "run_id": "01a2c2fa-7a1e-7585-9b38-4bf265950bba",
+  "refreshed_at": "2026-12-29T18:06:40.466075735Z",
+  "nudged_at": "2026-12-29T17:45:24.44Z",
+  "title": "Next steps so Mavis gets operators' tasks done",
+  "period": "December 22 to December 29, 2026",
+  "window": {
+    "from": "2026-12-22",
+    "to": "2026-12-29",
+    "visits": 11
+  },
+  "reports": [],
+  "steps": [
+    {
+      "id": "finish-multi-step-tasks",
+      "lane": "required",
+      "title": "Let goals and multi-step tasks run to the end",
+      "status": "open",
+      "problem": "Goals and multi-step tasks never finish after their first step",
+      "cause": "A goal approved in the Inbox sits under \"active\" with only a Cancel button: after its first step it is never picked up again, so Mavis never completes it.",
+      "kind": "change",
+      "source": "project-monitoring",
+      "target": {
+        "metric": "Actions Mavis carries out successfully each day",
+        "window_days": 14
+      },
+      "cta": "Make goals finish",
+      "change": "Pick waiting goals, video renders and video posts back up on each run, so they finish on their own.",
+      "message": "Please fix goals and multi-step background tasks so they keep running until they finish. Right now a goal approved in the Inbox, an avatar video render or a social video post stops after its first step and is never picked up again, and goals queued from chat never start. This is step finish-multi-step-tasks in .lovable/north-star/next-steps.json.",
+      "finding_id": "0cca0084-0658-5028-bf22-ba76db16ae74",
+      "context": "Open high finding from Lovable's review (0cca0084-0658-5028-bf22-ba76db16ae74), in supabase/functions/mavis-task-executor/index.ts, src/pages/Inbox.tsx and supabase/functions/mavis-actions/index.ts. In the executor, the queue takes pending tasks only when scheduled_at is set and due, while markContinue sets the task back to pending without a scheduled_at, so a continuing goal, avatar-video poll or video post is never fetched again; chat-queued goals appear to be inserted the same way. Fix so continuing and chat-queued tasks are picked up on the next run, then resolve the finding as fixed. Visits: 11 in the last 7 days, too few to read stops."
+    },
+    {
+      "id": "save-what-mavis-says-it-changed",
+      "lane": "polish",
+      "title": "Make Mavis save every change it says it made",
+      "status": "open",
+      "problem": "Mavis can report an edit done that was never saved",
+      "cause": "Asking Mavis to change a quest or inventory item can get a success reply while the field stays the same, so the operator believes a task is done when it isn't.",
+      "kind": "change",
+      "source": "dreaming",
+      "target": {
+        "metric": "Actions Mavis carries out successfully each day",
+        "window_days": 14
+      },
+      "cta": "Make Mavis save its edits",
+      "change": "Offer and check only the fields Mavis can really save on quests, inventory and other pages.",
+      "message": "Please make Mavis offer and check the same fields it can actually save, so it never says it updated a quest or inventory item when the field stayed the same. This is step save-what-mavis-says-it-changed in .lovable/north-star/next-steps.json.",
+      "context": "Fragile code recorded by Lovable's reviews. id LHC67UHP24BK4BFO; files: src/mavis/__tests__/actionBackendFieldSync.test.ts, supabase/functions/mavis-actions/index.ts, supabase/functions/mavis-chat/promptBuilder.ts (field definitions also in src/mavis/actionSchemas.ts); fix: Define editable fields and their action-to-row mappings once for both runtimes and use that definition for validation, write filtering, and the contract tests. A large change: plan it with the user first."
+    },
+    {
+      "id": "ask-approval-consistently",
+      "lane": "polish",
+      "title": "Make Mavis always ask before changes that need approval",
+      "status": "open",
+      "problem": "Mavis can make a change that needs approval without asking",
+      "cause": "Depending on how Mavis reads a request, a change that should wait for the operator's tap can go through without the approval prompt.",
+      "kind": "change",
+      "source": "dreaming",
+      "cta": "Make approvals consistent",
+      "change": "Check every chat action for approval the same way, however Mavis words it, before it runs.",
+      "message": "Please make Mavis ask for approval consistently, no matter how it understands my request, so a change that needs my approval never goes through without asking. This is step ask-approval-consistently in .lovable/north-star/next-steps.json.",
+      "context": "Fragile code recorded by Lovable's reviews. id IZJA6CD5AOYUBYWA; files: src/mavis/__tests__/actionBackendFieldSync.test.ts, src/mavis/__tests__/highConsequenceActions.test.ts, src/mavis/actionExecutor.ts, src/mavis/useMavisActionHandlers.ts, supabase/functions/mavis-chat/promptBuilder.ts; fix: Use one runtime-neutral alias registry and normalize both payload shapes before applying confirmation policy to either dispatch path. A large change: plan it with the user first."
+    },
+    {
+      "id": "fix-hide-pages-menu",
+      "lane": "polish",
+      "title": "Make hiding pages in the side menu work",
+      "status": "open",
+      "problem": "Pages hidden in the side menu don't hide and earlier choices are lost",
+      "cause": "The \"Hide or show pages\" switches change nothing visible when tapped, and each tap replaces the last, so only one page stays hidden after a reload.",
+      "kind": "change",
+      "source": "project-monitoring",
+      "cta": "Fix hiding pages",
+      "change": "Make each switch hide its page at once and keep every page already hidden after a reload.",
+      "message": "Please fix the \"Hide or show pages\" switches in the side menu: tapping one should hide or show that page right away, and every page I hid should stay hidden after a reload. This is step fix-hide-pages-menu in .lovable/north-star/next-steps.json.",
+      "finding_id": "11ada449-c5d4-5d74-91ea-fa499feaf510",
+      "context": "Open medium finding from Lovable's review (11ada449-c5d4-5d74-91ea-fa499feaf510), in src/hooks/useHiddenTabs.ts, src/components/AppSidebar.tsx and src/components/SeasonCard.tsx. useHiddenTabs builds the next list from the hidden list read at render time, so quick taps overwrite each other, and the menu may not refresh after the account update. Resolve the finding as fixed when done."
+    },
+    {
+      "id": "run-deep-security-scan",
+      "lane": "launch",
+      "title": "Run a deep security scan of the app",
+      "status": "open",
+      "problem": "The app has never had a deep security check",
+      "cause": "The app signs operators in and keeps their quests, journal, vault and messages, and no deep scan has checked that only the owner can see and change them.",
+      "kind": "change",
+      "source": "security-scan",
+      "cta": "Run a security scan",
+      "change": "Run a deep security scan, then fix what it lists so only the owner can open their own data.",
+      "message": "Please run a deep security scan of my app to check that nobody but the owner can see or change their data, and list what it finds. This is step run-deep-security-scan in .lovable/north-star/next-steps.json.",
+      "context": "Last deep security scan: never. The app is published publicly and signs people in (new sign-ups disabled) and stores personal data across many pages. Use the security scan tooling."
+    }
+  ]
+}
