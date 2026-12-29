@@ -15,12 +15,22 @@ export interface CityState {
   jobs: Record<string, Job>;
   bonds: Record<string, number>;
   requests: Record<string, Request>;
+  /** Real life counts from here on. */
+  earnedFrom: string;
+  /** The newest finished quest already paid for. */
+  questsPaidTo: string;
+  /** Health days already paid, as "s:date" for sleep and "w:date" for training. */
+  paidDays: string[];
 }
 
-export const newCity = (now: Date): CityState => ({
-  essence: 500, collectedAt: new Date(now.getTime() - 4 * 3_600_000).toISOString(),
-  layout: {}, cleared: [], exploredAt: null, jobs: {}, bonds: {}, requests: {},
-});
+export const newCity = (now: Date): CityState => {
+  const yesterday = new Date(now.getTime() - 24 * 3_600_000).toISOString();
+  return {
+    essence: 500, collectedAt: new Date(now.getTime() - 4 * 3_600_000).toISOString(),
+    layout: {}, cleared: [], exploredAt: null, jobs: {}, bonds: {}, requests: {},
+    earnedFrom: yesterday, questsPaidTo: yesterday, paidDays: [],
+  };
+};
 
 /** Saved state from any earlier version, with anything missing filled in. */
 export const readCity = (saved: Partial<CityState> | null | undefined, now: Date): CityState => ({ ...newCity(now), ...(saved ?? {}) });
@@ -119,11 +129,43 @@ export function happiness(added: Array<Building & { kind: string }>, all: Buildi
 export const hourly = (levels: Record<string, number>, addedIds: string[], mood: number) => {
   const added = new Set(addedIds);
   const base = Object.entries(levels).reduce((sum, [id, level]) => sum + level * (added.has(id) ? 4 : 2), 0);
-  return Math.round(base * (0.7 + mood / 200));
+  // Waiting is only a trickle. Real life is what builds the city.
+  return Math.round((base * (0.7 + mood / 200)) / 5);
 };
 export const STORE_HOURS = 12;
 export const waiting = (state: CityState, rate: number, now: Date) =>
   Math.floor(Math.min(STORE_HOURS, Math.max(0, (now.getTime() - Date.parse(state.collectedAt)) / 3_600_000)) * rate);
+
+// ── Essence from real life ──────────────────────────────────────
+export interface QuestDone { created_at: string; xp_amount: number | null }
+export interface HealthDay { date: string; sleep_duration_minutes: number | null; raw_data: { workout_minutes?: number } | null }
+export const SLEEP_ESSENCE = 150;
+export const TRAINING_ESSENCE = 200;
+/** Half the quest's XP, between 20 and 300. */
+export const questEssence = (xp: number | null) => Math.max(20, Math.min(300, Math.round((xp ?? 0) / 2)));
+
+/** What finished quests, logged sleep and training have earned that the city has not yet been paid. */
+export function earned(state: CityState, quests: QuestDone[], days: HealthDay[]) {
+  const fresh = quests.filter((q) => Date.parse(q.created_at) > Date.parse(state.questsPaidTo));
+  const paid = new Set(state.paidDays);
+  const newDays: string[] = [];
+  let health = 0;
+  for (const d of days) {
+    if (d.date < state.earnedFrom.slice(0, 10)) continue;
+    for (const [tag, done, worth] of [["s", d.sleep_duration_minutes, SLEEP_ESSENCE], ["w", d.raw_data?.workout_minutes, TRAINING_ESSENCE]] as const) {
+      const id = `${tag}:${d.date}`;
+      if (!done || paid.has(id)) continue;
+      paid.add(id);
+      newDays.push(id);
+      health += worth;
+    }
+  }
+  return {
+    amount: fresh.reduce((sum, q) => sum + questEssence(q.xp_amount), health),
+    questsPaidTo: fresh.reduce((latest, q) => (Date.parse(q.created_at) > Date.parse(latest) ? q.created_at : latest), state.questsPaidTo),
+    paidDays: [...state.paidDays, ...newDays],
+  };
+}
 
 // ── Residents ───────────────────────────────────────────────────
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);

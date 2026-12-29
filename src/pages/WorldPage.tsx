@@ -11,7 +11,7 @@ import { BUILDINGS, levelFor, npcsFrom, placeBuildings, type Npc, type Place } f
 import {
   BUILD_COST, BUILD_HOURS, ERAS, REQUEST_REWARD, STORE_HOURS, arrange, discovery, eraFor, exploreCost, frontier, happiness,
   hourly, hoursLeft, key, newRequest, openLand, readCity, requestDone, requestText, residentLife, rushCost, startJob,
-  unlockedKinds, upgradeCost, waiting, working, type CityState,
+  unlockedKinds, upgradeCost, waiting, working, earned, SLEEP_ESSENCE, TRAINING_ESSENCE, type CityState, type HealthDay, type QuestDone,
 } from "@/lib/city";
 
 const FactoryFloor = lazy(() => import("@/pages/FactoryPage"));
@@ -45,7 +45,9 @@ export default function WorldPage() {
   const [places, setPlaces] = useState<Place[]>([]);
   const [events, setEvents] = useState<EventRow[]>([]);
   const [city, setCity] = useState<CityState | null>(null);
-  const [questTimes, setQuestTimes] = useState<string[]>([]);
+  const [done, setDone] = useState<QuestDone[]>([]);
+  const [days, setDays] = useState<HealthDay[]>([]);
+  const questTimes = useMemo(() => done.map((q) => q.created_at), [done]);
   const [raids, setRaids] = useState<Array<{ id: string; title: string }>>([]);
   const [pick, setPick] = useState<Pick | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -83,9 +85,13 @@ export default function WorldPage() {
     })();
     supabase.from("personas").select("id,name,role,archetype,is_active").eq("user_id", user.id).order("name")
       .then(({ data }: any) => setNpcs(npcsFrom(data ?? [])));
-    supabase.from("quests").select("updated_at").eq("user_id", user.id).eq("status", "completed")
-      .gte("updated_at", new Date(Date.now() - 30 * 86_400_000).toISOString()).limit(1000)
-      .then(({ data }: any) => setQuestTimes((data ?? []).map((q: any) => q.updated_at)));
+    // The activity log has one entry per finished quest, so an edited quest is never paid twice.
+    supabase.from("activity_log").select("created_at,xp_amount").eq("user_id", user.id).eq("event_type", "quest_completed")
+      .gte("created_at", new Date(Date.now() - 30 * 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(1000)
+      .then(({ data }: any) => setDone(data ?? []));
+    supabase.from("health_metrics").select("date,sleep_duration_minutes,raw_data").eq("user_id", user.id)
+      .order("date", { ascending: false }).limit(60)
+      .then(({ data }: any) => setDays(data ?? []));
     supabase.from("quests").select("id,title,deadline").eq("user_id", user.id).eq("status", "active").not("deadline", "is", null).limit(500)
       .then(({ data }: any) => {
         const today = new Date().setHours(0, 0, 0, 0);
@@ -132,7 +138,8 @@ export default function WorldPage() {
   const totalLevels = Object.values(levels).reduce((a, b) => a + b, 0);
   const mood = happiness(buildings.filter((b): b is (typeof added)[number] => "kind" in b), buildings, raids.length);
   const rate = hourly(levels, added.map((a) => a.id), mood);
-  const stored = city ? waiting(city, rate, now) : 0;
+  const fromLife = city ? earned(city, done, days).amount : 0;
+  const stored = city ? waiting(city, rate, now) + fromLife : 0;
   const freeBuilders = ERAS[era].builders - busyIds.length;
   const scene: Scene = { era, open, edge, progress, raids, placing: !!placing };
   const homes = buildings.filter((b) => (b as any).kind === "home");
@@ -148,7 +155,7 @@ export default function WorldPage() {
   const note = (text: string) => supabase.from("oasis_events").insert({ user_id: user.id, actor: "You", text }).then(loadOasis);
   const short = (cost: number) => {
     if ((cityRef.current?.essence ?? 0) >= cost) return false;
-    toast.error(`Not enough essence. It costs ${cost}. Collect from the city, explore or help a resident.`);
+    toast.error(`Not enough essence. It costs ${cost}. Finish a quest, log sleep or training, or help a resident.`);
     return true;
   };
   const noBuilder = () => {
@@ -157,7 +164,10 @@ export default function WorldPage() {
     return true;
   };
 
-  const collect = () => commit((c) => ({ ...c, essence: c.essence + waiting(c, rate, new Date()), collectedAt: new Date().toISOString() }));
+  const collect = () => commit((c) => {
+    const life = earned(c, done, days);
+    return { ...c, essence: c.essence + life.amount + waiting(c, rate, new Date()), collectedAt: new Date().toISOString(), questsPaidTo: life.questsPaidTo, paidDays: life.paidDays };
+  });
 
   /** Puts the thing being placed or moved onto the tapped block. */
   const drop = async (block: string) => {
@@ -293,9 +303,12 @@ export default function WorldPage() {
         {city && (
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] font-mono">
             <span className="rounded bg-background/90 border border-border px-2 py-1 text-primary">✦ {city.essence.toLocaleString()} essence</span>
-            <button onClick={collect} disabled={stored < 1} title={`${rate} an hour, holds ${STORE_HOURS} hours`} className="pointer-events-auto rounded bg-primary text-primary-foreground px-2 py-1 disabled:opacity-40">Collect {stored.toLocaleString()}</button>
+            <button onClick={collect} disabled={stored < 1} title={`${fromLife} from real life, plus ${rate} an hour (holds ${STORE_HOURS} hours)`} className="pointer-events-auto rounded bg-primary text-primary-foreground px-2 py-1 disabled:opacity-40">Collect {stored.toLocaleString()}</button>
             <span className="rounded bg-background/90 border border-border px-2 py-1">{mood >= 75 ? "😊" : mood >= 45 ? "😐" : "😟"} {mood}%</span>
             <span className="rounded bg-background/90 border border-border px-2 py-1">🔨 {Math.max(0, freeBuilders)}/{ERAS[era].builders}</span>
+            <span className="w-fit rounded bg-background/90 border border-border px-2 py-1 text-muted-foreground">
+              Earned by you: {fromLife.toLocaleString()} · quests, sleep +{SLEEP_ESSENCE}, training +{TRAINING_ESSENCE}
+            </span>
             {raids.length > 0 && <span className="rounded bg-destructive/20 border border-destructive px-2 py-1">{raids.length} raiding</span>}
           </div>
         )}
