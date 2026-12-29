@@ -120,6 +120,13 @@
       "when": 1798495232617,
       "tag": "0016_oasis_world_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798546480587,
+      "tag": "0017_oasis_city",
+      "breakpoints": true
     }
   ]
 }

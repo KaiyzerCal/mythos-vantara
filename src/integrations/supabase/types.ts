@@ -9200,6 +9200,25 @@ export type Database = {
         }
         Relationships: []
       }
+      oasis_city: {
+        Row: {
+          state: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          state?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          state?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       oasis_events: {
         Row: {
           actor: string
