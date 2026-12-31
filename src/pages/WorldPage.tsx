@@ -14,6 +14,7 @@ import {
   unlockedKinds, upgradeCost, waiting, working, earned, SLEEP_ESSENCE, TRAINING_ESSENCE, type CityState, type HealthDay, type QuestDone,
 } from "@/lib/city";
 
+import { useOasisArt } from "@/hooks/useOasisArt";
 const FactoryFloor = lazy(() => import("@/pages/FactoryPage"));
 const World3D = lazy(() => import("@/components/world/World3D"));
 const supabase = _supabase as any;
@@ -55,7 +56,8 @@ export default function WorldPage() {
   const [placing, setPlacing] = useState<Placing>(null);
   const [busy, setBusy] = useState(false);
   // The 3D view is remembered on this device.
-  const [solid, setSolid] = useState(() => localStorage.getItem("oasis-view") === "3d");
+  const [solid, setSolid] = useState(() => localStorage.getItem("oasis-view") !== "flat");
+  const { art, missing } = useOasisArt();
   const view3d = (on: boolean) => { setSolid(on); localStorage.setItem("oasis-view", on ? "3d" : "flat"); };
   const [command, setCommand] = useState(false);
   const [layer, setLayer] = useState<Layer>("none");
@@ -313,11 +315,11 @@ export default function WorldPage() {
     <div className="relative h-full overflow-hidden">
       {solid ? (
         <Suspense fallback={<p className="p-8 pt-32 text-center text-xs font-mono text-muted-foreground">Raising the city…</p>}>
-          <World3D scene={scene} buildings={buildings} levels={levels} npcs={npcs} selected={pick} focus={focus} onPick={onPick}
+          <World3D art={art} scene={scene} buildings={buildings} levels={levels} npcs={npcs} selected={pick} focus={focus} onPick={onPick}
             onFail={() => { view3d(false); toast.error("This device could not draw the 3D view."); }} />
         </Suspense>
       ) : (
-        <WorldMap scene={scene} buildings={buildings} levels={levels} npcs={npcs} selected={pick} focus={focus} onPick={onPick} />
+        <WorldMap art={art} scene={scene} buildings={buildings} levels={levels} npcs={npcs} selected={pick} focus={focus} onPick={onPick} />
       )}
 
       <div className="absolute top-0 inset-x-0 px-3 py-2 pointer-events-none">
@@ -327,6 +329,7 @@ export default function WorldPage() {
             <p className="text-[10px] font-mono text-muted-foreground">
               {ERAS[era].name}{era < ERAS.length - 1 && ` · next age at ${ERAS[era + 1].at} levels (${totalLevels})`}
             </p>
+            {missing > 0 && <p className="text-[10px] font-mono text-primary animate-pulse">Painting the city · {missing} to go</p>}
           </div>
           <button onClick={() => view3d(!solid)} className="pointer-events-auto ml-auto shrink-0 px-3 py-1.5 rounded border border-primary/50 bg-background/90 text-xs font-mono text-primary">{solid ? "Flat map" : "3D view"}</button>
           <button onClick={() => setFloor(true)} className="pointer-events-auto shrink-0 px-3 py-1.5 rounded border border-border bg-background/90 text-xs font-mono text-muted-foreground">Factory floor</button>

@@ -5,6 +5,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { type Building, type Npc } from "@/lib/world";
 import { ERAS, MAP_BLOCKS, key } from "@/lib/city";
 import { type Focus, type Pick, type Scene } from "./WorldMap";
+import { artKey, type Art } from "@/hooks/useOasisArt";
 
 const isRoad = (i: number) => i % 4 === 0;
 /** A building stands on a 3x3 plot; this is its middle. */
@@ -119,7 +120,7 @@ function seeThrough(blocks: { g: THREE.Group; box: THREE.Box3 }[], camera: THREE
     const hides = !!you && (b.box.containsPoint(camera.position) || (!!ray.intersectBox(b.box, hit) && hit.distanceTo(camera.position) < reach));
     b.g.traverse((o: any) => {
       const m = o.material as THREE.Material | undefined;
-      if (!m || o.isSprite) return;
+      if (!m || o.userData.size) return;
       m.userData.was ??= { transparent: m.transparent, opacity: m.opacity };
       m.transparent = hides || m.userData.was.transparent;
       m.opacity = hides ? 0.14 : m.userData.was.opacity;
@@ -128,9 +129,60 @@ function seeThrough(blocks: { g: THREE.Group; box: THREE.Box3 }[], camera: THREE
   }
 }
 
+/** A painted picture standing on the ground, always turned to the camera. */
+function picture(img: HTMLImageElement, longest: number, id: Pick) {
+  const map = new THREE.Texture(img);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, alphaTest: 0.05, fog: false }));
+  const k = longest / Math.max(img.width, img.height);
+  sprite.scale.set(img.width * k, img.height * k, 1);
+  sprite.center.set(0.5, 0.06);
+  sprite.userData.pick = id;
+  return sprite;
+}
+
+/** A round wash of light, used under buildings and lamps. */
+let lightMap: THREE.CanvasTexture | null = null;
+function light(color: string, size: number, opacity = 0.55) {
+  if (!lightMap) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d")!;
+    const fade = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, "rgba(255,255,255,1)");
+    fade.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 128, 128);
+    lightMap = new THREE.CanvasTexture(c);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: lightMap, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/** Bright outlines on every solid, the neon look of the city. */
+function outline(g: THREE.Group, color: string) {
+  for (const o of [...g.children] as THREE.Mesh[]) {
+    if (!o.isMesh || !/Box|Cone|Cylinder/.test(o.geometry.type)) continue;
+    const line = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 25), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.75 }));
+    line.position.copy(o.position);
+    line.rotation.copy(o.rotation);
+    g.add(line);
+  }
+}
+
 /** A small figure with legs that swing as it walks. */
-function figure(color: string, name: string, id?: Pick) {
+function figure(color: string, name: string, id?: Pick, img?: HTMLImageElement) {
   const g = new THREE.Group();
+  if (img && id) {
+    const body = picture(img, 1.45, id);
+    const tag = label(name, color, 0.3);
+    tag.position.y = 1.65;
+    g.add(light(color, 1.2, 0.5), body, tag);
+    g.children[0].position.y = 0.03;
+    return { g, legs: [] as THREE.Mesh[], body };
+  }
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => { const m = mesh(geo, mat, x, y, z, id); g.add(m); return m; };
   const leg = () => { const geo = new THREE.BoxGeometry(0.1, 0.26, 0.11); geo.translate(0, -0.13, 0); return geo; };
   const legs = [add(leg(), solid("#1f2937"), -0.09, 0.27, 0), add(leg(), solid("#1f2937"), 0.09, 0.27, 0)];
@@ -142,10 +194,10 @@ function figure(color: string, name: string, id?: Pick) {
   const tag = label(name, color, 0.3);
   tag.position.y = 1.35;
   g.add(tag);
-  return { g, legs };
+  return { g, legs, body: null as THREE.Sprite | null };
 }
 
-interface Walker { id: string; g: THREE.Group; legs: THREE.Mesh[]; tx: number; tz: number; speed: number }
+interface Walker { id: string; g: THREE.Group; body: THREE.Sprite | null; legs: THREE.Mesh[]; tx: number; tz: number; speed: number }
 function turn(w: Walker, size: number) {
   const x = Math.round(w.tx - 0.5), z = Math.round(w.tz - 0.5);
   const options = [[4, 0], [-4, 0], [0, 4], [0, -4]].map(([dx, dz]) => [x + dx, z + dz]).filter(([a, b]) => a >= 0 && b >= 0 && a < size && b < size);
@@ -161,7 +213,8 @@ interface World {
   walk: boolean; goal: THREE.Vector3 | null; follow: string | null; stick: { x: number; y: number }; met: string | null;
 }
 
-export default function World3D({ scene, buildings, levels, npcs, selected, focus, onPick, onFail }: {
+export default function World3D({ scene, buildings, levels, npcs, selected, focus, onPick, onFail, art }: {
+  art: Art;
   scene: Scene; buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; focus: Focus | null;
   onPick: (p: Pick | null) => void; onFail: () => void;
 }) {
@@ -187,6 +240,14 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
     const sun = new THREE.DirectionalLight("#fff1d6", night ? 0.6 : 1.6);
     sun.position.set(10, 18, 6);
     stage.add(sun);
+    const stars = new Float32Array(900);
+    for (let i = 0; i < stars.length; i += 3) {
+      const a = Math.random() * Math.PI * 2, up = 0.08 + Math.random() * 1.4;
+      stars.set([Math.cos(a) * Math.cos(up) * 180 + 8, Math.sin(up) * 180, Math.sin(a) * Math.cos(up) * 180 + 8], i);
+    }
+    const sky = new THREE.BufferGeometry();
+    sky.setAttribute("position", new THREE.BufferAttribute(stars, 3));
+    stage.add(new THREE.Points(sky, new THREE.PointsMaterial({ color: "#cbd5ff", size: 1.4, sizeAttenuation: false, fog: false })));
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     camera.position.set(22, 17, 22);
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -298,6 +359,7 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
         const dx = n.tx - p.x, dz = n.tz - p.z, d = Math.hypot(dx, dz), step = n.speed * dt;
         if (d <= step) { p.x = n.tx; p.z = n.tz; turn(n, w.size); } else { p.x += (dx / d) * step; p.z += (dz / d) * step; face(n.g, dx, dz); }
         swing(n.legs, now, true);
+        if (n.body) n.body.position.y = Math.abs(Math.sin(now / 160 + p.x)) * 0.09;
       }
       if (w.walk) stroll(dt, now);
       else if (w.follow) {
@@ -338,7 +400,7 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
   const signature = JSON.stringify([
     buildings.map((b) => [b.id, b.at, levels[b.id], b.name]), [...scene.open], [...scene.edge], scene.era, scene.placing, scene.layer,
     [...scene.markers], scene.raids.length, Object.entries(scene.progress).map(([id, p]) => [id, Math.round(p * 20)]),
-    scene.layer === "happiness" ? scene.moods : null, scene.layer === "income" ? scene.incomes : null, selected,
+    scene.layer === "happiness" ? scene.moods : null, scene.layer === "income" ? scene.incomes : null, selected, Object.keys(art).length,
   ]);
   useEffect(() => {
     const w = world.current;
@@ -364,9 +426,22 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
       const ground = mesh(tile, paint(color), i + 0.5, open ? -0.1 : -0.18, j + 0.5);
       ground.userData.ground = true;
       w.things.add(ground);
+      if (open && isRoad(i) && isRoad(j)) {
+        const lamp = light("#7dd3fc", 2.4, 0.5);
+        lamp.position.set(i + 0.5, 0.02, j + 0.5);
+        const bulb = mesh(new THREE.SphereGeometry(0.07, 8, 6), solid("#bae6fd", 1), i + 0.5, 0.75, j + 0.5);
+        w.things.add(lamp, bulb, mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.75, 6), paint("#334155"), i + 0.5, 0.37, j + 0.5));
+      }
       if (open && !road && !used.has(block) && (i * 7 + j * 13) % 5 === 0) {
         w.things.add(mesh(new THREE.ConeGeometry(0.32, 0.9, 7), paint("#166534"), i + 0.5, 0.45, j + 0.5));
       }
+    }
+    for (const k of scene.open) {
+      const [x, z] = k.split(",").map(Number);
+      const rim = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(3, 3)), new THREE.LineBasicMaterial({ color: "#22d3ee", transparent: true, opacity: 0.45 }));
+      rim.rotation.x = -Math.PI / 2;
+      rim.position.set(x * 4 + 2.5, 0.03, z * 4 + 2.5);
+      w.things.add(rim);
     }
     for (const k of scene.edge) {
       const [x, z] = k.split(",").map(Number);
@@ -384,11 +459,25 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
     for (const b of buildings) {
       const level = levels[b.id] ?? 1;
       const at = centre(b);
-      const g = raise(b, level);
+      const img = level ? art[artKey("building", b.id, "kind" in b)] : undefined;
+      let g: THREE.Group;
+      if (img) {
+        const id: Pick = { kind: "building", id: b.id };
+        const pad = mesh(new THREE.CylinderGeometry(1.45, 1.5, 0.08, 32), solid(new THREE.Color(b.color).multiplyScalar(0.25)), 0, 0.04, 0, id);
+        g = new THREE.Group();
+        g.add(pad, picture(img, (b.id === "core" ? 4.2 : 3) + level * 0.22, id));
+      } else {
+        g = raise(b, level);
+        outline(g, b.color);
+      }
+      if (level) { const wash = light(b.color, 4.6, 0.35); wash.position.y = 0.1; g.add(wash); }
       g.position.copy(at);
       w.things.add(g);
-      w.blocks.push({ g, box: new THREE.Box3().setFromObject(g) });
-      const top = tall(level) + (b.roof === "crown" || b.roof === "spire" || b.roof === "portal" ? 2.3 : 1.3);
+      const top = img
+        ? (img.height / Math.max(img.width, img.height)) * ((b.id === "core" ? 4.2 : 3) + level * 0.22) + 0.25
+        : tall(level) + (b.roof === "crown" || b.roof === "spire" || b.roof === "portal" ? 2.3 : 1.3);
+      // only the building itself can hide you, not the light around it
+      w.blocks.push({ g, box: new THREE.Box3(new THREE.Vector3(at.x - 1.3, 0, at.z - 1.3), new THREE.Vector3(at.x + 1.3, top - 0.6, at.z + 1.3)) });
       const tag = label(level ? `${b.name} · ${level}` : `${b.name} · unbuilt`, b.color, 0.42);
       tag.position.set(at.x, top, at.z);
       w.things.add(tag);
@@ -429,16 +518,19 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
     });
   }, [signature]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const who = JSON.stringify(npcs.map((n) => [n.id, n.name, n.color]));
+  const who = JSON.stringify(npcs.map((n) => [n.id, n.name, n.color, !!art[artKey("npc", n.id)]]));
   useEffect(() => {
     const w = world.current;
     if (!w) return;
+    const stood = new Map(w.walkers.map((n) => [n.id, n.g.position.clone()]));
     clear(w.people);
     w.walkers = npcs.map((npc, i) => {
-      const { g, legs } = figure(npc.color, npc.name.split(" — ")[0], { kind: "npc", id: npc.id });
+      const { g, legs, body } = figure(npc.color, npc.name.split(" — ")[0], { kind: "npc", id: npc.id }, art[artKey("npc", npc.id)]);
       g.position.set(((i * 4) % 17) + 0.5, 0, ((Math.floor(i / 5) * 4) % 17) + 0.5);
+      const was = stood.get(npc.id);
+      if (was) g.position.copy(was);
       w.people.add(g);
-      const walker = { id: npc.id, g, legs, tx: g.position.x, tz: g.position.z, speed: 0.55 + (i % 4) * 0.12 };
+      const walker = { id: npc.id, g, legs, body, tx: Math.round(g.position.x - 0.5) + 0.5, tz: Math.round(g.position.z - 0.5) + 0.5, speed: 0.55 + (i % 4) * 0.12 };
       turn(walker, w.size);
       return walker;
     });
