@@ -329,7 +329,7 @@ async function applyQuestCompletionRewards(sb: any, userId: string, quest: Recor
     if (typeof currentVal === "number") {
       const gain = Math.min(5, mult);
       await sb.from("profiles").update({ [statDbKey]: currentVal + gain }).eq("id", userId);
-      await logActivity(sb, userId, "stat_xp", `${statKey.toUpperCase()} +${gain} from quest`, gain);
+      await logActivity(sb, userId, "stat_xp", `${statKey.toUpperCase()} +${gain} from quest: ${quest.title ?? "untitled"}`, gain);
     }
   }
 
@@ -1502,7 +1502,8 @@ async function executeAction(sb: any, userId: string, action: MavisAction) {
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const date = /^\d{4}-\d{2}-\d{2}$/.test(String(p.date)) ? String(p.date) : today;
       if (actionType === "log_health_metric") {
-        const metric = String(p.metric_type ?? "").toLowerCase();
+        // Chat says "workout"; the XP, essence and review code read "workout_minutes".
+        const metric = String(p.metric_type ?? "").toLowerCase().replace(/^(workout|training)$/, "workout_minutes");
         const value = Number(p.value);
         const { data: row } = await sb.from("health_metrics").select("raw_data").eq("user_id", userId).eq("date", date).eq("source", "chat").maybeSingle();
         const entry: Record<string, unknown> = { user_id: userId, date, source: "chat", raw_data: { ...(row?.raw_data ?? {}), [metric || "note"]: p.value ?? p.notes ?? true } };

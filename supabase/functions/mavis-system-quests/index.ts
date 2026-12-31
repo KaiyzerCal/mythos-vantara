@@ -11,8 +11,11 @@ import { loadNeglectedList } from "../_shared/skillCoverageLoad.ts";
 import { proposeQuests } from "../_shared/neglectQuests.ts";
 import {
   readSystemSettings, isQuietHour, asSystemDaily, penaltyQuest, resetQuest, missedDayStreak,
-  SYSTEM_DAILY_CATEGORY, PENALTY_CATEGORY, MAX_PENALTY_STREAK,
+  SYSTEM_DAILY_CATEGORY, PENALTY_CATEGORY, MAX_PENALTY_STREAK, dayShape, goalDaily, lighten,
 } from "../_shared/systemQuests.ts";
+import { composioReady } from "../_shared/composio.ts";
+import { calendarList } from "../_shared/googleViaComposio.ts";
+import { nyDate, nyDayBounds } from "../_shared/system.ts";
 import { quietTelegram } from "../_shared/quiet.ts";
 quietTelegram();
 
@@ -39,6 +42,26 @@ async function telegram(text: string) {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chat, text: text.slice(0, 3800) }), signal: AbortSignal.timeout(8000),
   }).catch(() => {});
+}
+
+/** Last night's sleep, today's calendar and the current goal. Anything unreadable is simply left out. */
+async function readDay(sb: any, uid: string, now: Date) {
+  const yesterday = nyDate(new Date(now.getTime() - 86_400_000));
+  const [sleep, goals] = await Promise.all([
+    sb.from("health_metrics").select("date,sleep_duration_minutes").eq("user_id", uid).gte("date", yesterday).gt("sleep_duration_minutes", 0).order("date", { ascending: false }).limit(1),
+    sb.from("mavis_goals").select("objective").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(1),
+  ]);
+  let events = 0;
+  try {
+    if (await composioReady(uid, "googlecalendar")) {
+      const [time_min, time_max] = nyDayBounds(now);
+      events = (await calendarList(uid, { time_min, time_max })).count;
+    }
+  } catch (e) {
+    console.warn("[mavis-system-quests] calendar", e instanceof Error ? e.message : e);
+  }
+  const minutes = sleep.data?.[0]?.sleep_duration_minutes;
+  return { sleepHours: minutes ? Math.round(minutes / 6) / 10 : null, events, goal: (goals.data?.[0]?.objective as string | undefined) ?? null };
 }
 
 const serve = operatorServe();
@@ -92,13 +115,19 @@ serve(async (req) => {
     // ── 2. Issue today's set, only if none is open ─────────────────────────────────────────────────────
     const { count: stillOpen } = onlyActing ? { count: 1 } : await sb.from("quests").select("*", { count: "exact", head: true }).eq("user_id", uid).eq("category", SYSTEM_DAILY_CATEGORY).eq("status", "active");
     if (!onlyActing && (stillOpen ?? 0) === 0) {
-      const drafts = proposeQuests(await loadNeglectedList(sb, uid, 21), 3).map((q) => asSystemDaily(q, now));
+      const day = await readDay(sb, uid, now);
+      const shape = dayShape(day.sleepHours, day.events);
+      const goal = day.goal && shape.count > 1 ? [goalDaily(day.goal, now)] : [];
+      const training = proposeQuests(await loadNeglectedList(sb, uid, 21), shape.count - goal.length).map((q) => asSystemDaily(q, now));
+      const drafts = [...goal, ...training].map((q) => (shape.easy ? lighten(q) : q));
+      out.day = { sleep_hours: day.sleepHours, events: day.events, count: shape.count };
       if (drafts.length > 0 && dry) out.would_issue = drafts.map((d) => d.title);
       else if (drafts.length > 0) {
         const r = await act(uid, "create_quests_bulk", { quests: drafts });
         const created = (r?.created ?? []) as Array<{ title: string }>;
         out.issued = created.length;
-        if (created.length > 0) lines.unshift(`Daily Quests have arrived:\n${created.map((c) => `• ${c.title}`).join("\n")}`);
+        const ask = day.sleepHours === null ? "\n\nHow long did you sleep? Reply \"slept 7 hours\" and tomorrow adapts to it." : "";
+        if (created.length > 0) lines.unshift(`Daily Quests have arrived:\n${created.map((c) => `• ${c.title}`).join("\n")}${shape.reason ? `\n\n${shape.reason}` : ""}${ask}`);
       } else out.issued = 0;
     } else if (!onlyActing) out.issued = 0;
 

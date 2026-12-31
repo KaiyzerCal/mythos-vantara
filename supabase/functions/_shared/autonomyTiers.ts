@@ -61,3 +61,25 @@ const AIRTABLE_WRITES: Record<string, string> = { create_record: "airtable_creat
 export function airtableWriteType(action: unknown): string | null {
   return AIRTABLE_WRITES[String(action ?? "")] ?? null;
 }
+
+/** Approvals in a row before MAVIS may offer to stop asking. */
+export const TRUST_STREAK = 5;
+export interface TrustRow { action_type: string; status: string; created_at: string }
+
+/** The record for each kind of action, newest decisions first. Only things that never leave the app can earn "auto". */
+export function trustRecord(rows: TrustRow[], overrides: Array<{ action_type: string; tier: string }> = []) {
+  const byType = new Map<string, TrustRow[]>();
+  for (const r of [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
+    if (!["approved", "executed", "rejected", "failed"].includes(r.status)) continue;
+    byType.set(r.action_type, [...(byType.get(r.action_type) ?? []), r]);
+  }
+  return [...byType].map(([type, list]) => {
+    const good = (r: TrustRow) => r.status === "approved" || r.status === "executed";
+    const firstBad = list.findIndex((r) => !good(r));
+    const streak = firstBad < 0 ? list.length : firstBad;
+    const tier = resolveTier(type, overrides.find((o) => o.action_type === type)?.tier);
+    const earnable = type in DEFAULT_TIERS && !OUTWARD_ACTIONS.has(type) && type !== "airtable_delete_record";
+    return { type, yes: list.filter(good).length, no: list.filter((r) => !good(r)).length, streak, tier, earnable,
+      offer: earnable && tier !== "auto" && streak >= TRUST_STREAK };
+  }).sort((a, b) => b.yes + b.no - (a.yes + a.no));
+}
