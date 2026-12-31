@@ -1,6 +1,7 @@
 // The isometric city. Drawn on one canvas: drag to pan, pinch or scroll to zoom, tap a building or a resident.
 import { useEffect, useRef } from "react";
 import { type Building, type Npc } from "@/lib/world";
+import { artKey, type Art } from "@/hooks/useOasisArt";
 import { ERAS, MAP_BLOCKS, key } from "@/lib/city";
 
 const TW = 64, TH = 32;
@@ -50,7 +51,21 @@ function poly(c: CanvasRenderingContext2D, pts: Array<{ x: number; y: number }>,
   if (stroke) { c.strokeStyle = stroke; c.lineWidth = 1; c.stroke(); }
 }
 
-function drawBuilding(c: CanvasRenderingContext2D, b: Building, level: number, t: number, selected: boolean) {
+/** A soft light on the ground in a building's colour. */
+function glow(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  c.save(); c.translate(x, y); c.scale(1, 0.5);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `${color}66`); g.addColorStop(1, `${color}00`);
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+/** The painted picture's size on the map: the longer side grows a little with each level. */
+function pictureSize(img: HTMLImageElement, level: number) {
+  const k = (132 + level * 9) / Math.max(img.width, img.height);
+  return { w: img.width * k, h: img.height * k };
+}
+
+function drawBuilding(c: CanvasRenderingContext2D, b: Building, level: number, t: number, selected: boolean, img?: HTMLImageElement) {
   const o = origin(b);
   const inset = b.id === "core" ? 0.3 : 0.65;
   const corner = (dx: number, dy: number, up = 0) => { const p = iso(o.x + dx, o.y + dy); return { x: p.x, y: p.y - up }; };
@@ -58,7 +73,12 @@ function drawBuilding(c: CanvasRenderingContext2D, b: Building, level: number, t
   // plot
   poly(c, [corner(0.05, 0.05), corner(2.95, 0.05), corner(2.95, 2.95), corner(0.05, 2.95)], level ? "#151a33" : "#1a1710", selected ? "#fff" : shade(b.color, 0.5));
   const h = heightOf(level);
-  if (level === 0) {
+  if (level > 0) { const mid = corner(1.5, 1.5); glow(c, mid.x, mid.y, 110, b.color); }
+  if (level > 0 && img) {
+    const { w, h: tall } = pictureSize(img, level);
+    const foot = corner(2.4, 2.4);
+    c.drawImage(img, foot.x - w / 2, foot.y - tall, w, tall);
+  } else if (level === 0) {
     c.setLineDash([4, 4]);
     poly(c, [corner(lo, lo, h), corner(hi, lo, h), corner(hi, hi, h), corner(lo, hi, h)], "transparent", b.color);
     c.setLineDash([]);
@@ -137,16 +157,24 @@ function drawLabel(c: CanvasRenderingContext2D, b: Building, level: number) {
   c.fillStyle = b.color; c.fillText(text, label.x, label.y + 3);
 }
 
-function drawWalker(c: CanvasRenderingContext2D, w: Walker, t: number, selected: boolean) {
+function drawWalker(c: CanvasRenderingContext2D, w: Walker, t: number, selected: boolean, img?: HTMLImageElement) {
   const p = iso(w.x, w.y);
   const bob = Math.abs(Math.sin(t / 160 + w.x * 3)) * 2.5;
   c.fillStyle = "rgba(0,0,0,0.45)";
   c.beginPath(); c.ellipse(p.x, p.y, 7, 3.5, 0, 0, Math.PI * 2); c.fill();
-  poly(c, [{ x: p.x - 6, y: p.y - bob }, { x: p.x + 6, y: p.y - bob }, { x: p.x, y: p.y - 17 - bob }], w.npc.color, selected ? "#fff" : undefined);
-  c.fillStyle = "#f5d0b5"; c.beginPath(); c.arc(p.x, p.y - 18 - bob, 4.5, 0, Math.PI * 2); c.fill();
+  let top = 27;
+  if (img) {
+    const tall = 46, wide = (img.width / img.height) * tall;
+    if (selected) glow(c, p.x, p.y, 30, "#ffffff");
+    c.drawImage(img, p.x - wide / 2, p.y - tall - bob, wide, tall);
+    top = tall + 6;
+  } else {
+    poly(c, [{ x: p.x - 6, y: p.y - bob }, { x: p.x + 6, y: p.y - bob }, { x: p.x, y: p.y - 17 - bob }], w.npc.color, selected ? "#fff" : undefined);
+    c.fillStyle = "#f5d0b5"; c.beginPath(); c.arc(p.x, p.y - 18 - bob, 4.5, 0, Math.PI * 2); c.fill();
+  }
   c.font = "10px ui-monospace, monospace"; c.textAlign = "center";
-  c.lineWidth = 3; c.strokeStyle = "#050712"; c.strokeText(w.npc.name.split(" — ")[0], p.x, p.y - 27 - bob);
-  c.fillStyle = w.npc.color; c.fillText(w.npc.name.split(" — ")[0], p.x, p.y - 27 - bob);
+  c.lineWidth = 3; c.strokeStyle = "#050712"; c.strokeText(w.npc.name.split(" — ")[0], p.x, p.y - top - bob);
+  c.fillStyle = w.npc.color; c.fillText(w.npc.name.split(" — ")[0], p.x, p.y - top - bob);
 }
 
 /** Head for the next crossing in a random direction, staying on the roads. */
@@ -190,12 +218,13 @@ function drawMarker(c: CanvasRenderingContext2D, x: number, y: number, t: number
   c.fillStyle = "#050712"; c.font = "700 12px ui-monospace, monospace"; c.textAlign = "center"; c.fillText("!", x, y + 4);
 }
 
-export default function WorldMap({ scene, buildings, levels, npcs, selected, focus, onPick }: {
+export default function WorldMap({ scene, buildings, levels, npcs, selected, focus, onPick, art }: {
+  art: Art;
   scene: Scene; buildings: Building[]; levels: Record<string, number>; npcs: Npc[]; selected: Pick | null; focus: Focus | null; onPick: (p: Pick | null) => void;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ scene, buildings, levels, selected, onPick });
-  live.current = { scene, buildings, levels, selected, onPick };
+  const live = useRef({ scene, buildings, levels, selected, onPick, art });
+  live.current = { scene, buildings, levels, selected, onPick, art };
   const walkers = useRef<Walker[]>([]);
   const cam = useRef<{ x: number; y: number; zoom: number } | null>(null);
   const flight = useRef<string | null>(null);
@@ -291,7 +320,7 @@ export default function WorldMap({ scene, buildings, levels, npcs, selected, foc
         const o = origin(b);
         const progress = scene.progress[b.id];
         items.push({ depth: o.x + o.y + 3, paint: () => {
-          drawBuilding(c, b, live.current.levels[b.id] ?? 1, t, sel?.id === b.id);
+          drawBuilding(c, b, live.current.levels[b.id] ?? 1, t, sel?.id === b.id, live.current.art[artKey("building", b.id, "kind" in b)]);
           if (progress !== undefined) drawWorks(c, b, progress, t);
         } });
       }
@@ -300,7 +329,7 @@ export default function WorldMap({ scene, buildings, levels, npcs, selected, foc
         if (d <= step) { w.x = w.tx; w.y = w.ty; turn(w, size); } else { w.x += (dx / d) * step; w.y += (dy / d) * step; }
         // feet sit in the middle of the road tile
         const at = { ...w, x: w.x + 0.5, y: w.y + 0.5 };
-        items.push({ depth: at.x + at.y, paint: () => drawWalker(c, at, t, sel?.id === w.npc.id) });
+        items.push({ depth: at.x + at.y, paint: () => drawWalker(c, at, t, sel?.id === w.npc.id, live.current.art[artKey("npc", w.npc.id)]) });
       }
       items.sort((a, b) => a.depth - b.depth).forEach((i) => i.paint());
       // night falls with the real clock; labels and raiders stay bright above it

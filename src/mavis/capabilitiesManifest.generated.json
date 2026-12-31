@@ -2551,6 +2551,7 @@
     "purpose": null,
     "status": "ACTIVE",
     "calledFromFrontend": [
+      "src/hooks/useOasisArt.ts",
       "src/pages/WorldPage.tsx"
     ],
     "calledFromBackend": [

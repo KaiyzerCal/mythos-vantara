@@ -2578,6 +2578,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "purpose": null,
     "status": "ACTIVE",
     "calledFromFrontend": [
+      "src/hooks/useOasisArt.ts",
       "src/pages/WorldPage.tsx"
     ],
     "calledFromBackend": [
