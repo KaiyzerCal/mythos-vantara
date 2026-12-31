@@ -13,6 +13,7 @@
   "categories": ["productivity", "utilities"],
   "shortcuts": [
     { "name": "Quick log", "url": "/log", "description": "Log sleep, training, quests and allies in one tap" },
+    { "name": "Talk to MAVIS", "url": "/mavis?voice=1", "description": "Start a hands-free voice conversation" },
     { "name": "MAVIS Chat", "url": "/mavis", "description": "Open MAVIS AI chat" },
     { "name": "Journal", "url": "/journal", "description": "Open Journal" },
     { "name": "Quests", "url": "/quests", "description": "Open Quests" }

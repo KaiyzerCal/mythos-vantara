@@ -4,6 +4,7 @@ import { useAppData } from "@/contexts/AppDataContext";
 import { PlayerStatusPanel } from "@/components/PlayerStatusPanel";
 import { PageHeader, HudCard, ProgressBar, StatBadge, RankBadge, EnergyBar } from "@/components/SharedUI";
 import { AvatarUploader } from "@/components/AvatarUploader";
+import StatEvidence from "@/components/StatEvidence";
 import { SefirotTree } from "@/components/SefirotTree";
 import { RANK_COLORS, calculateXPForLevel } from "@/types/rpg";
 import { useState } from "react";
@@ -626,6 +627,8 @@ export default function CharacterPage() {
           </HudCard>
         </motion.div>
       )}
+
+      <StatEvidence />
 
       {/* ── Arc Story ── */}
       <motion.div {...fadeIn(0.2)}>

@@ -151,7 +151,8 @@ export default function MavisChat() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isComposing, setIsComposing] = useState(false);
-  const [voiceOverlayOpen, setVoiceOverlayOpen] = useState(false);
+  // "/mavis?voice=1" (the Talk to MAVIS shortcut) opens straight into hands-free voice.
+  const [voiceOverlayOpen, setVoiceOverlayOpen] = useState(() => new URLSearchParams(window.location.search).get("voice") === "1");
   const [realtimeVoiceOpen, setRealtimeVoiceOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [agentThinking, setAgentThinking] = useState<string | null>(null);

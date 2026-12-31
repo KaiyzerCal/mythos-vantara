@@ -37,6 +37,34 @@ export function isQuietHour(timeZone: string | null | undefined, now = new Date(
   return h >= 22 || h < 5;
 }
 
+/** How heavy today's set should be, from last night's sleep and how full the calendar is. */
+export function dayShape(sleepHours: number | null, events: number) {
+  if (sleepHours !== null && sleepHours < 6) return { count: 1, easy: true, reason: `You slept ${sleepHours} hours, so today is one light quest.` };
+  if (events >= 5) return { count: 2, easy: false, reason: `Your calendar has ${events} events, so today is two quests.` };
+  if (sleepHours !== null && sleepHours < 7) return { count: 2, easy: false, reason: `You slept ${sleepHours} hours, so today is two quests.` };
+  return { count: 3, easy: false, reason: sleepHours === null ? "" : `You slept ${sleepHours} hours. Full set today.` };
+}
+
+/** One daily that pushes the operator's current goal, so the day is not only skill drills. */
+export function goalDaily(objective: string, now = new Date()) {
+  const short = objective.trim().replace(/\s+/g, " ");
+  return {
+    title: `Move forward: ${short.length > 60 ? `${short.slice(0, 59)}…` : short}`,
+    description: `[System] One concrete step on your goal: ${short}`,
+    quest_type: "daily" as const,
+    difficulty: "Normal" as const,
+    category: SYSTEM_DAILY_CATEGORY,
+    xp_reward: 100,
+    completion_criteria: ["Pick the smallest next step", "Do it", "Write what comes after"],
+    deadline: new Date(now.getTime() + 22 * 3_600_000).toISOString(),
+  };
+}
+
+/** The light version of a daily, for a worn-down day. */
+export function lighten<T extends { difficulty: string; completion_criteria: string[] }>(q: T) {
+  return { ...q, difficulty: "Easy", completion_criteria: q.completion_criteria.map((c) => c.replace("20 focused minutes", "10 easy minutes")) };
+}
+
 /** A neglected-skill draft shaped as a System daily: due within the day, flagged with the System category. */
 export function asSystemDaily(q: ProposedQuest, now = new Date()) {
   const { skill_id: _skill, ...rest } = q;

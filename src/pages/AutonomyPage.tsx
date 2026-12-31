@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/SharedUI";
+import TrustRecord from "@/components/TrustRecord";
 import { LoadingState } from "@/components/LoadingState";
 import { ErrorState } from "@/components/ErrorState";
 import { Radar, Play, Zap, CheckCircle, Clock, AlertCircle, XCircle, ChevronRight, Target } from "lucide-react";
@@ -193,6 +194,8 @@ export default function AutonomyPage() {
           </div>
         }
       />
+
+      <TrustRecord />
 
       {/* Stat strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
