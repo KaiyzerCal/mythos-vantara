@@ -3930,6 +3930,17 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "autonomyPathway": null
   },
   {
+    "name": "mavis-uptime",
+    "category": "Uncategorized",
+    "purpose": null,
+    "status": "WEBHOOK",
+    "calledFromFrontend": [],
+    "calledFromBackend": [],
+    "isCronTarget": false,
+    "requiresJwt": false,
+    "autonomyPathway": null
+  },
+  {
     "name": "mavis-user-model-refresh",
     "category": "Memory & Learning",
     "purpose": "Rebuilds the user model from recent interactions",
