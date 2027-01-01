@@ -11,7 +11,7 @@ import { Batch, Spots, buildingSheet, clear, clock, halo, surface, tint } from "
 import { makeIslets, makeMotes, makeSea, makeSky, makeSkyline, makeTraffic, moodFor, type Mote } from "./city3d/sky";
 import { palm, plotOnly, raise, scaffold, stage as stand } from "./city3d/buildings";
 import { PLOT, layLand, solidMaterial } from "./city3d/streets";
-import { GESTURES, makeBody, nameTag, outfitFor, pose, type Body, type Gesture } from "./city3d/people";
+import { GESTURES, makeBody, makeFlat, nameTag, outfitFor, pose, type Body, type Gesture } from "./city3d/people";
 
 /** A building stands on a 3x3 plot; this is its middle. */
 const centre = (b: Building) => new THREE.Vector3(b.at[0] * 4 + 2.5, 0, b.at[1] * 4 + 2.5);
@@ -509,8 +509,8 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
     clear(w.people);
     w.walkers = npcs.map((npc, i) => {
       const img = art[artKey("npc", npc.id)], id: Pick = { kind: "npc", id: npc.id };
-      const body = makeBody(outfitFor(npc.id, npc.color, img)), tag = nameTag(npc.name.split(" — ")[0], npc.color, 0.34, img);
-      tag.position.y = 1.28;
+      const body = img ? makeFlat(picture(img, 1.45, id), npc.id) : makeBody(outfitFor(npc.id, npc.color)), tag = nameTag(npc.name.split(" — ")[0], npc.color, 0.34);
+      tag.position.y = img ? 1.5 : 1.28;
       tag.userData.pick = id;
       // a plain invisible shape takes the taps, which is far cheaper than testing a moving body
       const reach = mesh(new THREE.CapsuleGeometry(0.32, 0.7, 2, 6), new THREE.MeshBasicMaterial(), 0, 0.65, 0, id);

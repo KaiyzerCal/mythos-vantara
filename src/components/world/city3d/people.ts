@@ -14,28 +14,10 @@ const B = Object.fromEntries(BONES.map(([name], i) => [name, i])) as Record<Join
 export interface Outfit { main: THREE.Color; second: THREE.Color; legs: THREE.Color; skin: THREE.Color; hair: THREE.Color; seed: number }
 const SKINS = ["#f6d3b8", "#e5b18c", "#b97c55", "#8a5638", "#fbe0cc"], HAIRS = ["#2a1d2e", "#5b3423", "#d9a441", "#e8e4f2", "#8b2f3c", "#3a4a8c"];
 
-/** Clothes from the resident's colour; when they have been painted, from the painting itself. */
-export function outfitFor(id: string, color: string, img?: HTMLImageElement): Outfit {
+/** Clothes from the resident's colour. */
+export function outfitFor(id: string, color: string): Outfit {
   const seed = hash(id), rand = seeded(seed), main = new THREE.Color(color);
-  const o: Outfit = { main, second: tint(color, "#ffffff", 0.55), legs: tint("#262b44", color, 0.12), skin: new THREE.Color(SKINS[Math.floor(rand() * 5)]), hair: new THREE.Color(HAIRS[Math.floor(rand() * 6)]), seed };
-  if (!img) return o;
-  try {
-    const c = document.createElement("canvas"); c.width = 24; c.height = 60;
-    const g = c.getContext("2d", { willReadFrequently: true })!; g.drawImage(img, 0, 0, 24, 60);
-    const px = g.getImageData(0, 0, 24, 60).data;
-    const pick = (y0: number, y1: number, x0 = 0, x1 = 24) => {
-      let r = 0, gr = 0, b = 0, n = 0;
-      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * 24 + x) * 4; if (px[i + 3] < 180) continue; const k = 1 + (Math.max(px[i], px[i + 1], px[i + 2]) - Math.min(px[i], px[i + 1], px[i + 2])) / 40; r += px[i] * k; gr += px[i + 1] * k; b += px[i + 2] * k; n += k; }
-      return n > 2 ? new THREE.Color().setRGB(r / n / 255, gr / n / 255, b / n / 255, THREE.SRGBColorSpace) : null;
-    };
-    const top = Math.max(0, Array.from({ length: 60 }, (_, y) => y).findIndex((y) => Array.from({ length: 24 }, (_, x) => px[(y * 24 + x) * 4 + 3]).some((a) => a > 180)));
-    const coat = pick(22, 34), legs = pick(40, 54), face = pick(top + 5, top + 10, 9, 15), hsl = { h: 0, s: 0, l: 0 };
-    if (coat) o.main = coat;
-    if (legs) o.legs = legs;
-    if (face && face.getHSL(hsl) && hsl.h < 0.13 && hsl.l > 0.12) o.skin = face;
-    const hair = pick(top, top + 3); if (hair && Math.abs(hair.r - o.skin.r) + Math.abs(hair.g - o.skin.g) > 0.12) o.hair = hair;
-  } catch { /* a picture that cannot be read just keeps the resident's own colour */ }
-  return o;
+  return { main, second: tint(color, "#ffffff", 0.55), legs: tint("#262b44", color, 0.12), skin: new THREE.Color(SKINS[Math.floor(rand() * 5)]), hair: new THREE.Color(HAIRS[Math.floor(rand() * 6)]), seed };
 }
 
 /** One body as a single mesh: every part belongs to one joint. */
@@ -110,7 +92,13 @@ function dress(o: Outfit): THREE.BufferGeometry {
 export type Gesture = "idle" | "wave" | "think" | "talk" | "cheer" | "stretch" | "look" | "bow" | "listen";
 export const GESTURES: Gesture[] = ["look", "think", "stretch", "look", "cheer", "bow", "wave"];
 
-export interface Body { g: THREE.Group; mesh: THREE.SkinnedMesh; bones: Record<Joint, THREE.Bone>; go: number; beat: number; seed: number }
+export interface Body { g: THREE.Group; mesh: THREE.SkinnedMesh; bones: Record<Joint, THREE.Bone>; go: number; beat: number; seed: number; flat?: THREE.Object3D }
+
+/** A resident who has been painted stands in the street as their whole painting, with no jointed body. */
+export function makeFlat(painting: THREE.Object3D, id: string): Body {
+  const g = new THREE.Group(); g.add(painting);
+  return { g, mesh: new THREE.SkinnedMesh(), bones: {} as Record<Joint, THREE.Bone>, go: 0, beat: 0, seed: (hash(id) % 628) / 100, flat: painting };
+}
 
 export function makeBody(o: Outfit): Body {
   const made = BONES.map(([name, , x, y, z]) => { const b = new THREE.Bone(); b.name = name; b.position.set(x, y, z); return b; });
@@ -125,6 +113,8 @@ export function makeBody(o: Outfit): Body {
 /** Sets every joint for this moment, easing from walking to standing and from one gesture to the next. */
 export function pose(b: Body, t: number, dt: number, speed: number, act: Gesture, still: boolean) {
   const { sin, cos, max, abs } = Math, J = b.bones;
+  // a painting can only bob as it walks
+  if (b.flat) { b.flat.position.y = !still && speed > 0 ? abs(sin(t * 6.25 + b.seed)) * 0.09 : 0; return; }
   b.go += ((speed > 0 ? 1 : 0) - b.go) * Math.min(1, dt * 7);
   b.beat += dt * (4.2 + speed * 3.4) * (speed > 0 ? 1 : 0.3);
   const w = b.go, p = b.beat, k = still ? 1 : Math.min(1, dt * 9), s = t + b.seed * 3, run = Math.min(1.25, 0.72 + speed * 0.2);
@@ -158,20 +148,14 @@ export function pose(b: Body, t: number, dt: number, speed: number, act: Gesture
   J.eyes.scale.y = !still && (t + b.seed) % 3.7 < 0.13 ? 0.1 : 1;
 }
 
-/** The name over a resident, with their painted portrait when they have one. */
-export function nameTag(name: string, color: string, size: number, img?: HTMLImageElement) {
-  const c = document.createElement("canvas"), g = c.getContext("2d")!, font = "600 40px ui-monospace, monospace", face = img ? 112 : 0;
+/** The name over a resident. */
+export function nameTag(name: string, color: string, size: number) {
+  const c = document.createElement("canvas"), g = c.getContext("2d")!, font = "600 40px ui-monospace, monospace";
   g.font = font; const text = Math.ceil(g.measureText(name).width);
-  c.width = Math.max(text + 40, face + 12); c.height = 60 + (img ? face + 10 : 0); g.font = font;
+  c.width = text + 40; c.height = 60; g.font = font;
   const y = c.height - 58, pill = (x: number, top: number, w: number, h: number, r: number) => { g.beginPath(); if (g.roundRect) g.roundRect(x, top, w, h, r); else g.rect(x, top, w, h); };
   const x0 = (c.width - text - 36) / 2; pill(x0, y, text + 36, 54, 27); g.fillStyle = "rgba(6,8,22,.78)"; g.fill(); g.strokeStyle = color; g.lineWidth = 2.5; g.stroke();
   g.fillStyle = `#${tint(color, "#ffffff", 0.35).getHexString()}`; g.textBaseline = "middle"; g.fillText(name, x0 + 18, y + 29);
-  if (img) {
-    const r = face / 2, cx = c.width / 2, cy = r + 4, side = Math.min(img.width, img.height * 0.34);
-    g.save(); g.beginPath(); g.arc(cx, cy, r - 4, 0, 7); g.fillStyle = `#${tint(color, "#10142c", 0.7).getHexString()}`; g.fill(); g.clip();
-    g.drawImage(img, (img.width - side) / 2, 0, side, side, cx - r + 6, cy - r + 10, face - 12, face - 12); g.restore();
-    g.beginPath(); g.arc(cx, cy, r - 4, 0, 7); g.strokeStyle = color; g.lineWidth = 6; g.stroke();
-  }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, fog: false, toneMapped: false }));
   const high = (size * c.height) / 56; s.scale.set((high * c.width) / c.height, high, 1); s.center.set(0.5, 0); s.renderOrder = 3; s.userData.size = [s.scale.x, s.scale.y];
