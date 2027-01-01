@@ -1,4 +1,4 @@
-import type { Rank } from "@/types/rpg";
+import { RANK_LADDER, type Rank } from "../../supabase/functions/_shared/ranks";
 
 /** Gate ranks. XP stays within what each difficulty is allowed to pay. */
 export const GATE_RANKS = [
@@ -17,6 +17,6 @@ export const shadowGrade = (difficulty: string | null | undefined): string =>
 /** What a shadow is called: the quest's title without the "Boss:" or "C-Rank Gate:" in front. */
 export const shadowName = (title: string): string => title.replace(/^(Boss|[A-S]-Rank Gate):\s*/i, "");
 
-const ORDER: Rank[] = ["F", "E", "D", "C", "B", "A", "S", "SS", "SSS", "Sovereign"];
+const ORDER: Rank[] = RANK_LADDER.map((r) => r.rank);
 export const isRankUp = (from: string | null, to: string | null | undefined): boolean =>
   !!from && !!to && ORDER.indexOf(to as Rank) > ORDER.indexOf(from as Rank) && ORDER.indexOf(from as Rank) >= 0;

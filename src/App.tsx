@@ -12,6 +12,7 @@ import { VoiceProvider, useVoice } from "@/contexts/VoiceContext";
 import AppSidebar from "@/components/AppSidebar";
 import { CommandPalette, useCommandPalette } from "@/components/CommandPalette";
 import RankCeremony from "@/components/RankCeremony";
+import RewardLayer from "@/components/RewardLayer";
 import { Loader2 } from "lucide-react";
 import { useMavisNotifications } from "@/hooks/useMavisNotifications";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -101,6 +102,7 @@ const LeadGenPage = lazy(() => import("@/pages/LeadGenPage"));
 const CompetitorIntelPage = lazy(() => import("@/pages/CompetitorIntelPage"));
 const ApiKeysPage = lazy(() => import("@/pages/ApiKeysPage"));
 const GatesPage = lazy(() => import("@/pages/GatesPage"));
+const StoryPage = lazy(() => import("@/pages/StoryPage"));
 const SystemPage = lazy(() => import("@/pages/SystemPage"));
 const WebhookConfigPage = lazy(() => import("@/pages/WebhookConfigPage").then(m => ({ default: m.WebhookConfigPage })));
 const IntegrationsPage = lazy(() => import("@/pages/IntegrationsPage").then(m => ({ default: m.IntegrationsPage })));
@@ -198,6 +200,7 @@ function AppContent() {
         <AppSidebar />
         <PageSearch />
         <RankCeremony />
+        <RewardLayer />
 
         <main className="flex-1 min-w-0 h-full flex flex-col [[data-nav-closed]_&]:pt-12">
           <div className={`flex-1 min-h-0 ${["/mavis", "/mavis-ui", "/demo", "/factory", "/world-monitor", "/voice-lab", "/prompt-vault", "/agency", "/notebook", "/code-studio", "/agent-console"].includes(location.pathname) ? "overflow-hidden" : "overflow-y-auto p-5"}`}>
@@ -216,6 +219,7 @@ function AppContent() {
               <Route path="/mavis" element={<MavisChat />} />
               <Route path="/quests" element={<QuestsPage />} />
               <Route path="/gates" element={<GatesPage />} />
+              <Route path="/story" element={<StoryPage />} />
               <Route path="/system" element={<SystemPage />} />
 
               <Route path="/councils" element={<CouncilsPage />} />

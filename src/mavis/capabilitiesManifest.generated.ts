@@ -111,6 +111,7 @@ export const CAPABILITIES_MANIFEST: CapabilityEntry[] = [
     "status": "ACTIVE",
     "calledFromFrontend": [
       "src/components/CapabilityCheckupPanel.tsx",
+      "src/components/DailyLoop.tsx",
       "src/components/MavisPageControl.tsx",
       "src/components/NeglectedSkillsPanel.tsx",
       "src/hooks/useDigestingStatus.ts",

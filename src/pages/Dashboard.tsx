@@ -16,6 +16,7 @@ import { RANK_COLORS } from "@/types/rpg";
 import { StreakHeatmap } from "@/components/StreakHeatmap";
 import { OnboardingWidget } from "@/components/OnboardingWidget";
 import { StoryCard } from "@/components/StoryCard";
+import DailyLoop from "@/components/DailyLoop";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
 import { MavisActivityFeed } from "@/components/MavisActivityFeed";
@@ -72,6 +73,8 @@ export default function Dashboard() {
   // than during the previous render", which takes the whole page down rather
   // than degrading. The bail-out is now below them, where it only skips
   // rendering.
+
+  const [showAll, setShowAll] = useState(() => { try { return localStorage.getItem("vantara.dashboard.all") === "1"; } catch { return false; } });
 
   // ── Morning Brief ──
   const [morningBrief, setMorningBrief] = useState<{
@@ -251,6 +254,15 @@ export default function Dashboard() {
       {user && <OnboardingWidget userId={user.id} />}
 
 
+      <DailyLoop />
+      <button
+        onClick={() => { setShowAll(!showAll); try { localStorage.setItem("vantara.dashboard.all", showAll ? "0" : "1"); } catch { /* private mode */ } }}
+        aria-expanded={showAll}
+        className="w-full min-h-11 rounded-lg border border-border text-xs font-mono uppercase tracking-widest text-muted-foreground"
+      >
+        {showAll ? "Hide the full dashboard" : "Show the full dashboard"}
+      </button>
+      {showAll && (<>
       {/* Time-of-day greeting */}
       <motion.div {...fadeIn(0)} className="flex items-center justify-between">
         <div>
@@ -750,6 +762,7 @@ export default function Dashboard() {
           <StreakHeatmap />
         </HudCard>
       </motion.div>
+      </>)}
     </div>
   );
 }

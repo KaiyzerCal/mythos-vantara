@@ -5,7 +5,8 @@
 
 import { weightedXp } from "../../supabase/functions/_shared/progression";
 
-export type Rank = "F" | "E" | "D" | "C" | "B" | "A" | "S" | "SS" | "SSS" | "Sovereign";
+import { rankForLevel, type Rank } from "../../supabase/functions/_shared/ranks";
+export type { Rank };
 
 export type QuestType = "main" | "side" | "daily" | "epic";
 export type QuestStatus = "active" | "completed" | "failed" | "locked";
@@ -290,23 +291,15 @@ export const RANK_COLORS: Record<Rank, string> = {
   B: "#228B22",
   A: "#FF8C00",
   S: "#DC143C",
+  "S+": "#FF1493",
   SS: "#9400D3",
+  "SS+": "#C04CFF",
   SSS: "#FF4500",
-  Sovereign: "#FFD700",
+  "SSS+": "#FF6A2B",
+  X: "#FFD700",
 };
 
-export const getRankForLevel = (level: number): Rank => {
-  if (level >= 100) return "Sovereign";
-  if (level >= 90) return "SSS";
-  if (level >= 80) return "SS";
-  if (level >= 70) return "S";
-  if (level >= 60) return "A";
-  if (level >= 50) return "B";
-  if (level >= 40) return "C";
-  if (level >= 30) return "D";
-  if (level >= 20) return "E";
-  return "F";
-};
+export const getRankForLevel = (level: number): Rank => rankForLevel(level);
 
 export const calculateXPForLevel = (level: number): number =>
   Math.floor(200 * Math.pow(level, 1.45));

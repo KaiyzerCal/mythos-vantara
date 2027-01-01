@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { recordAutoMemory } from "@/mavis/autoMemory";
 import { triggerEmbed } from "@/lib/embedTrigger";
+import { announce } from "@/lib/feel";
+import { questEssence } from "@/lib/city";
 
 export interface QuestBuffEffect {
   label: string;
@@ -159,6 +161,7 @@ export function useQuests() {
     setQuests((qs) => qs.map((q) => (q.id === id ? { ...q, status: "completed" } : q)));
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) throw new Error("Not authenticated — please sign in again");
+    const { data: before } = await supabase.from("profiles").select("id, level, rank").eq("id", session.user.id).maybeSingle();
     const { data, error } = await supabase.functions.invoke("mavis-actions", {
       body: { actions: [{ type: "complete_quest", params: { quest_id: id } }] },
       headers: { Authorization: `Bearer ${session.access_token}` },
@@ -166,6 +169,15 @@ export function useQuests() {
     if (error) throw error;
     const failed = Array.isArray(data?.results) ? data.results.filter((r: any) => r?.success === false) : [];
     if (failed.length > 0) throw new Error(failed[0]?.error || "Failed to complete quest");
+    const paid = Number(data?.results?.[0]?.data?.xp_paid ?? 0);
+    if (paid > 0 && before) {
+      const { data: after } = await supabase.from("profiles").select("level, rank").eq("id", before.id).maybeSingle();
+      announce({
+        title: quest?.title ?? "Quest complete", xp: paid, essence: questEssence(paid), level: Number(after?.level ?? before.level),
+        levelUp: Number(after?.level) > Number(before.level), rankUp: after?.rank !== before.rank ? after?.rank ?? null : null,
+      });
+      window.dispatchEvent(new Event("vantara:progress"));
+    }
     if (quest) {
       recordAutoMemory("quest_complete", {
         title: `Quest Completed: ${quest.title}`,
