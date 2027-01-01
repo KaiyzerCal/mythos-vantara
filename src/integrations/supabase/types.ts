@@ -9394,6 +9394,28 @@ export type Database = {
         }
         Relationships: []
       }
+      page_visits: {
+        Row: {
+          id: number
+          path: string
+          user_id: string
+          visited_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          path: string
+          user_id: string
+          visited_at?: string
+        }
+        Update: {
+          id?: never
+          path?: string
+          user_id?: string
+          visited_at?: string
+        }
+        Relationships: []
+      }
       persona_content: {
         Row: {
           body: string
@@ -9561,27 +9583,6 @@ export type Database = {
           source?: string
           stripe_payment_id?: string | null
           user_id?: string
-        }
-        Relationships: []
-      }
-      page_visits: {
-        Row: {
-          id: number
-          path: string
-          user_id: string
-          visited_at: string
-        }
-        Insert: {
-          id?: never
-          path: string
-          user_id: string
-          visited_at?: string
-        }
-        Update: {
-          id?: never
-          path?: string
-          user_id?: string
-          visited_at?: string
         }
         Relationships: []
       }
