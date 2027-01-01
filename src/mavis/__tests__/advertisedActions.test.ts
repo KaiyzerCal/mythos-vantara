@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { routeAction, TASK_ACTIONS } from "../../../supabase/functions/_shared/actionRoutes.ts";
 
 const read = (p: string) => readFileSync(`supabase/functions/${p}`, "utf8");
-const prompts = ["mavis-chat/promptBuilder.ts", "mavis-chat/playbooks.ts", "mavis-agent/index.ts"].map(read).join("\n");
+const prompts = ["_shared/mavisPrompt.ts", "mavis-chat/playbooks.ts", "mavis-agent/index.ts"].map(read).join("\n");
 const actions = read("mavis-actions/index.ts");
 const google = read("_shared/googleViaComposio.ts");
 

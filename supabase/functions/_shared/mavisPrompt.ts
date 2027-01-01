@@ -1,4 +1,4 @@
-// mavis-chat/promptBuilder.ts
+// _shared/mavisPrompt.ts (shared by mavis-chat and mavis-eval)
 // System prompt assembly (buildMavisPrompt — MAVIS's full identity/voice/tool-
 // grammar prompt) and Tavily web search — extracted from index.ts
 // (Stabilization Brief Phase 2.6). Fully parameter-driven, zero request-scope
@@ -6,14 +6,14 @@
 
 
 // Web search lives in _shared/webSearch.ts so persona/council chat can use it too.
-export { tavilySearch, needsWebSearch } from "../_shared/webSearch.ts";
+export { tavilySearch, needsWebSearch } from "./webSearch.ts";
 
 // ============================================================
 // MAVIS PRIME SYSTEM PROMPT
 // ============================================================
-import { truncationLabel } from "../_shared/entrySearch.ts";
-import { formatBeyonderTree } from "../_shared/beyonderTree.ts";
-import { CREATIVE_PRACTICE_BLOCK } from "../_shared/creativePractice.ts";
+import { truncationLabel } from "./entrySearch.ts";
+import { formatBeyonderTree } from "./beyonderTree.ts";
+import { CREATIVE_PRACTICE_BLOCK } from "./creativePractice.ts";
 
 export { formatBeyonderTree };
 

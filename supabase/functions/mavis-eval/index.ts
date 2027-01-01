@@ -12,7 +12,7 @@
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
-import { buildMavisPrompt } from "../mavis-chat/promptBuilder.ts";
+import { buildMavisPrompt } from "../_shared/mavisPrompt.ts";
 import { actionTypes, GOLDEN, passes } from "./golden.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;

@@ -30,7 +30,7 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 
 const ACTIONS = read("supabase/functions/mavis-actions/index.ts");
 const ROUTER = read("supabase/functions/mavis-persona-router/index.ts");
-const PROMPT = read("supabase/functions/mavis-chat/promptBuilder.ts");
+const PROMPT = read("supabase/functions/_shared/mavisPrompt.ts");
 const DISPATCH = read("supabase/functions/mavis-chat/toolDispatch.ts");
 
 describe("extractTerms", () => {
