@@ -1,3 +1,5 @@
+import { ApprovalQueue } from "@/components/ApprovalQueue";
+import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect, useCallback } from "react";
 import ReactMarkdown from "react-markdown";
 import { supabase } from "@/integrations/supabase/client";
@@ -101,6 +103,8 @@ function taskStatusStyle(status: string) {
 
 export default function Inbox() {
   const [tab, setTab] = useState<InboxTab>("approvals");
+  const { user } = useAuth();
+  const [queued, setQueued] = useState(0);
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [briefs, setBriefs] = useState<WatchtowerBrief[]>([]);
   const [tasks, setTasks] = useState<MavisTask[]>([]);
@@ -341,7 +345,7 @@ export default function Inbox() {
   };
 
   const unreadBriefs = briefs.filter(b => !b.read).length;
-  const pendingApprovals = approvals.filter(a => a.status === "pending").length;
+  const pendingApprovals = approvals.filter(a => a.status === "pending").length + queued;
   const activeTasks = tasks.filter(t => t.status === "pending" || t.status === "approved" || t.status === "running" || t.status === "requires_confirmation").length;
   const unreadMessages = messages.filter(m => !m.is_read).length;
 
@@ -424,7 +428,9 @@ export default function Inbox() {
         <AnimatePresence mode="wait">
           {tab === "approvals" && (
             <motion.div key="approvals" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col gap-2">
-              {approvals.length === 0 && (
+              {/* MAVIS's proposed actions (calendar blocks, email replies), so every approval is in one place. */}
+              {user && <ApprovalQueue userId={user.id} onCountChange={setQueued} hideEmpty />}
+              {approvals.length === 0 && queued === 0 && (
                 <p className="text-xs font-mono text-muted-foreground text-center py-12">No approvals in queue.</p>
               )}
               {approvals.map(a => (
