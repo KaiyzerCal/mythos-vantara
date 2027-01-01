@@ -535,7 +535,7 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
       const img = art[artKey("npc", npc.id)], id: Pick = { kind: "npc", id: npc.id };
       // rigged characters when they have loaded; otherwise the painting, or a simple body
       const body = cast ? rigged(cast, npc.id, npc.color) : img ? makeFlat(picture(img, 1.45, id), npc.id) : makeBody(outfitFor(npc.id, npc.color)), tag = nameTag(npc.name.split(" — ")[0], npc.color, 0.34);
-      tag.position.y = cast ? 1.34 : img ? 1.5 : 1.28;
+      tag.position.y = cast ? 1.48 : img ? 1.5 : 1.28;
       tag.userData.pick = id;
       // a plain invisible shape takes the taps, which is far cheaper than testing a moving body
       const reach = mesh(new THREE.CapsuleGeometry(0.32, 0.7, 2, 6), new THREE.MeshBasicMaterial(), 0, 0.65, 0, id);

@@ -93,7 +93,7 @@ function dress(o: Outfit): THREE.BufferGeometry {
 export type Gesture = "idle" | "wave" | "think" | "talk" | "cheer" | "stretch" | "look" | "bow" | "listen";
 export const GESTURES: Gesture[] = ["look", "think", "stretch", "look", "cheer", "bow", "wave"];
 
-export interface Rig { scene: THREE.Group; mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction>; playing: string }
+export interface Rig { scene: THREE.Group; mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction>; playing: string; shape: () => void }
 export interface Body { g: THREE.Group; mesh: THREE.SkinnedMesh; bones: Record<Joint, THREE.Bone>; go: number; beat: number; seed: number; flat?: THREE.Object3D; rig?: Rig }
 
 /** A resident who has been painted stands in the street as their whole painting, with no jointed body. */
