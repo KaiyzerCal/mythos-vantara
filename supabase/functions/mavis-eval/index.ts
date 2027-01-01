@@ -12,6 +12,8 @@
 import { operatorServe } from "../_shared/guard.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
 import { callWithFallback } from "../_shared/providers.ts";
+import { buildMavisPrompt } from "../mavis-chat/promptBuilder.ts";
+import { actionTypes, GOLDEN, passes } from "./golden.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const SB_SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -325,6 +327,19 @@ serve(async (req) => {
       const hoursBack = Number(body.hours_back ?? 168);
       const result = await evaluateConversations(sb, userId, hoursBack);
       return jsonResp({ ok: true, ...result as object });
+    }
+
+    if (action === "golden") {
+      const { data: profile } = await sb.from("profiles").select("*").eq("id", userId).maybeSingle();
+      const system = buildMavisPrompt(profile, "PRIME", {}, "Operator", false);
+      const results = [];
+      for (const g of GOLDEN) {
+        const ai = await callWithFallback("claude", [{ role: "user", content: g.ask }], system, PROVIDER_KEYS)
+          .catch((e) => ({ content: "", provider: `failed: ${e instanceof Error ? e.message : e}` }));
+        const got = actionTypes(ai.content ?? "");
+        results.push({ ask: g.ask, ok: !!ai.content && passes(g.expect, got), got, provider: ai.provider });
+      }
+      return jsonResp({ ok: true, passed: results.filter((r) => r.ok).length, total: results.length, results });
     }
 
     if (action === "get_eval_history") {
