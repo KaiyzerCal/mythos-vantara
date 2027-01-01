@@ -139,7 +139,18 @@ function tuneTier(finished: { difficulty: string; status: string }[]): { tier: T
   return { tier: TIERS[idx], why: "holding steady" };
 }
 
-async function boss(uid: string, force: boolean) {
+/** One week-long boss beside the daily ones, fought for the most stalled main quest. Titled so dailies ignore it. */
+const WEEK = "Boss: Week · ";
+const WEEK_REWARD = { xp: 600, cp: 20, rarity: "legendary" };
+
+async function boss(uid: string, force: boolean, weekly = false): Promise<Record<string, unknown>> {
+  if (!weekly && !force) {
+    const recent = await sb.from("quests").select("id").eq("user_id", uid).like("title", `${WEEK}%`).gte("created_at", daysAgo(7)).limit(1);
+    if (!recent.error && !recent.data?.length) {
+      const made = await boss(uid, true, true);
+      if (made.created) return made;
+    }
+  }
   // Close overdue bosses (deadline + 12h grace). Failing has no penalty here — same as the app's failQuest.
   const open = await sb.from("quests").select("id,title,deadline").eq("user_id", uid).eq("status", "active")
     .ilike("title", "Boss:%");
@@ -147,7 +158,7 @@ async function boss(uid: string, force: boolean) {
   for (const q of open.data ?? []) {
     if (q.deadline && Date.parse(q.deadline) + 12 * 3_600_000 < Date.now()) {
       await sb.from("quests").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", q.id).eq("user_id", uid);
-    } else live.push(q);
+    } else if (!q.title.startsWith(WEEK)) live.push(q);
   }
   if (!force && live.length) return { skipped: "a boss is still active", boss: live[0].title };
 
@@ -158,16 +169,18 @@ async function boss(uid: string, force: boolean) {
       .gte("created_at", daysAgo(5)).order("created_at", { ascending: false }).limit(8),
     sb.from("profiles").select("level,rank").eq("id", uid).maybeSingle(),
     sb.from("quests").select("difficulty,status").eq("user_id", uid).ilike("title", "Boss:%")
-      .in("status", ["completed", "failed"]).order("updated_at", { ascending: false }).limit(6),
+      .not("title", "like", `${WEEK}%`).in("status", ["completed", "failed"]).order("updated_at", { ascending: false }).limit(6),
   ]);
   const cands = arcs.data ?? [];
   if (!cands.length) return { skipped: "no active main or epic quest to fight for" };
 
-  const { tier, why } = tuneTier((finished.data ?? []) as any[]);
-  const reward = BOSS_REWARD[tier];
+  const tuned = tuneTier((finished.data ?? []) as any[]);
+  const tier: Tier = weekly ? "Extreme" : tuned.tier;
+  const why = weekly ? "the week's boss" : tuned.why;
+  const reward = weekly ? WEEK_REWARD : BOSS_REWARD[tier];
 
   const ai = await aiComplete({
-    system: `You are MAVIS designing today's boss fight for the Operator's gamified life. A boss is a single concrete, finishable challenge that moves a stalled main quest forward — a real action he can complete in a day or two, framed as a battle against a named obstacle. Reply with ONLY a JSON object.`,
+    system: `You are MAVIS designing today's boss fight for the Operator's gamified life. A boss is a single concrete, finishable challenge that moves a stalled main quest forward — a real action he can complete ${weekly ? "within one week" : "in a day or two"}, framed as a battle against a named obstacle. Reply with ONLY a JSON object.`,
     premiumFirst: true,
     user: `Operator level ${profile.data?.level ?? "?"}, rank ${profile.data?.rank ?? "?"}. Today's tier is ${tier} (${why}) — scale the size of the action to that tier: Normal is one focused sitting, Hard is a demanding half-day, Extreme is a day-long push.\n\nActive arcs (stalest first):\n${cands.map((c: any, i: number) => `${i}. ${c.title} — ${clip(c.description, 160)} (last touched ${c.updated_at?.slice(0, 10)})`).join("\n")}\n\nRecent journal moods: ${(journal.data ?? []).map((e: any) => `${e.created_at.slice(0, 10)} ${e.dominant_emotion ?? "?"}`).join("; ") || "none"}\n\nPick the arc that most needs a push (usually index 0 unless the mood says otherwise). JSON keys: "arc" (index number), "boss_name" (the obstacle, 2-5 words), "description" (3-5 sentences: the fight, the concrete action, what counts as victory), "real_world_mapping" (one short phrase), "loot_name" (a canon-flavored item the victory yields, 2-4 words), "buff_label" (a short boon name, 1-3 words), "buff_value" (number 3-10, a percent).`,
   });
@@ -175,7 +188,7 @@ async function boss(uid: string, force: boolean) {
   if (!j || !j.boss_name || !j.description) return { skipped: "the model's reply was not a usable boss", provider: ai.provider };
 
   const arc = cands[Math.min(Math.max(Number(j.arc) || 0, 0), cands.length - 1)];
-  const title = `Boss: ${clip(j.boss_name, 60)}`;
+  const title = `${weekly ? WEEK : "Boss: "}${clip(j.boss_name, 60)}`;
   const loot = j.loot_name ? [{ itemName: clip(j.loot_name, 60), quantity: 1, rarity: reward.rarity }] : [];
   const buffs = j.buff_label
     ? [{ label: clip(j.buff_label, 40), value: Math.min(Math.max(Number(j.buff_value) || 5, 3), 10), unit: "%", duration: "24 hours" }]
@@ -184,11 +197,11 @@ async function boss(uid: string, force: boolean) {
     user_id: uid, title, description: clip(j.description, 900), type: "side", status: "active", difficulty: tier,
     xp_reward: reward.xp, codex_points_reward: reward.cp, progress_current: 0, progress_target: 1,
     real_world_mapping: clip(j.real_world_mapping, 120) || null, category: "Boss",
-    deadline: new Date(Date.now() + 36 * 3_600_000).toISOString(), loot_rewards: loot, buff_effects: buffs,
+    deadline: new Date(Date.now() + (weekly ? 7 * 24 : 36) * 3_600_000).toISOString(), loot_rewards: loot, buff_effects: buffs,
     parent_quest_id: arc.id,
   }).select("id").single();
   if (ins.error) throw new Error(`quest insert failed: ${ins.error.message}`);
-  await telegram(`${title}  [${tier} · ${reward.xp} XP]\nFights for: ${arc.title}\n\n${clip(j.description, 600)}\n\nSpoils: ${loot[0]?.itemName ?? "—"} (${reward.rarity})${buffs[0] ? ` · ${buffs[0].label} +${buffs[0].value}%` : ""}\n36 hours on the clock.`);
+  await telegram(`${title}  [${tier} · ${reward.xp} XP]\nFights for: ${arc.title}\n\n${clip(j.description, 600)}\n\nSpoils: ${loot[0]?.itemName ?? "—"} (${reward.rarity})${buffs[0] ? ` · ${buffs[0].label} +${buffs[0].value}%` : ""}\n${weekly ? "7 days" : "36 hours"} on the clock.`);
   return { created: title, tier, tuned: why, arc: arc.title, loot: loot[0]?.itemName, buff: buffs[0]?.label, provider: ai.provider, id: ins.data.id };
 }
 
