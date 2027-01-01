@@ -1,6 +1,7 @@
 // The residents: jointed bodies dressed in each one's own colours, that walk, stand about, chat and gesture.
 import * as THREE from "three";
 import { Batch, hash, seeded, surface, tint } from "./kit";
+import { playRig } from "./cast";
 
 const BONES = [
   ["root", -1, 0, 0, 0], ["hips", 0, 0, 0.5, 0], ["chest", 1, 0, 0.1, 0], ["head", 2, 0, 0.27, 0],
@@ -92,7 +93,8 @@ function dress(o: Outfit): THREE.BufferGeometry {
 export type Gesture = "idle" | "wave" | "think" | "talk" | "cheer" | "stretch" | "look" | "bow" | "listen";
 export const GESTURES: Gesture[] = ["look", "think", "stretch", "look", "cheer", "bow", "wave"];
 
-export interface Body { g: THREE.Group; mesh: THREE.SkinnedMesh; bones: Record<Joint, THREE.Bone>; go: number; beat: number; seed: number; flat?: THREE.Object3D }
+export interface Rig { scene: THREE.Group; mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction>; playing: string }
+export interface Body { g: THREE.Group; mesh: THREE.SkinnedMesh; bones: Record<Joint, THREE.Bone>; go: number; beat: number; seed: number; flat?: THREE.Object3D; rig?: Rig }
 
 /** A resident who has been painted stands in the street as their whole painting, with no jointed body. */
 export function makeFlat(painting: THREE.Object3D, id: string): Body {
@@ -113,6 +115,7 @@ export function makeBody(o: Outfit): Body {
 /** Sets every joint for this moment, easing from walking to standing and from one gesture to the next. */
 export function pose(b: Body, t: number, dt: number, speed: number, act: Gesture, still: boolean) {
   const { sin, cos, max, abs } = Math, J = b.bones;
+  if (b.rig) { playRig(b.rig, dt, speed, act, still); return; }
   // a painting can only bob as it walks
   if (b.flat) { b.flat.position.y = !still && speed > 0 ? abs(sin(t * 6.25 + b.seed)) * 0.09 : 0; return; }
   b.go += ((speed > 0 ? 1 : 0) - b.go) * Math.min(1, dt * 7);

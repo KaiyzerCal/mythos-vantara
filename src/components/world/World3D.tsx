@@ -12,6 +12,7 @@ import { makeIslets, makeMotes, makeSea, makeSky, makeSkyline, makeTraffic, mood
 import { palm, plotOnly, raise, scaffold, stage as stand } from "./city3d/buildings";
 import { PLOT, layLand, solidMaterial } from "./city3d/streets";
 import { GESTURES, makeBody, makeFlat, nameTag, outfitFor, pose, type Body, type Gesture } from "./city3d/people";
+import { loadCast, makeRig, type Cast } from "./city3d/cast";
 
 /** A building stands on a 3x3 plot; this is its middle. */
 const centre = (b: Building) => new THREE.Vector3(b.at[0] * 4 + 2.5, 0, b.at[1] * 4 + 2.5);
@@ -53,6 +54,13 @@ function seeThrough(blocks: Block[], camera: THREE.Camera, you: THREE.Vector3 | 
       m.needsUpdate = true;
     });
   }
+}
+
+/** A resident with a rigged body in place of the simple one. */
+function rigged(cast: Cast, id: string, color: string): Body {
+  const rig = makeRig(cast, id, color), g = new THREE.Group();
+  g.add(rig.scene);
+  return { g, mesh: new THREE.SkinnedMesh(), bones: {} as Body["bones"], go: 0, beat: 0, seed: (id.length * 7) % 6, rig };
 }
 
 /** A painted picture standing on the ground, always turned to the camera. */
@@ -501,7 +509,23 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
     w.chosen.position.copy(centre(b));
   }, [selected, signature]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const who = JSON.stringify(npcs.map((n) => [n.id, n.name, n.color, !!art[artKey("npc", n.id)]]));
+  const [cast, setCast] = useState<Cast | null>(null);
+  useEffect(() => {
+    let gone = false;
+    loadCast().then((c) => { if (!gone) setCast(c); }).catch((e) => console.warn("[oasis] characters did not load:", e));
+    return () => { gone = true; };
+  }, []);
+
+  // your own body swaps over as soon as the characters arrive
+  useEffect(() => {
+    const you = world.current?.you;
+    if (!you || !cast || you.rig) return;
+    you.rig = makeRig(cast, "operator", "#facc15");
+    you.mesh.visible = false;
+    you.g.add(you.rig.scene);
+  }, [cast]);
+
+  const who = JSON.stringify([!!cast, ...npcs.map((n) => [n.id, n.name, n.color, !!art[artKey("npc", n.id)]])]);
   useEffect(() => {
     const w = world.current;
     if (!w) return;
@@ -509,8 +533,9 @@ export default function World3D({ scene, buildings, levels, npcs, selected, focu
     clear(w.people);
     w.walkers = npcs.map((npc, i) => {
       const img = art[artKey("npc", npc.id)], id: Pick = { kind: "npc", id: npc.id };
-      const body = img ? makeFlat(picture(img, 1.45, id), npc.id) : makeBody(outfitFor(npc.id, npc.color)), tag = nameTag(npc.name.split(" — ")[0], npc.color, 0.34);
-      tag.position.y = img ? 1.5 : 1.28;
+      // rigged characters when they have loaded; otherwise the painting, or a simple body
+      const body = cast ? rigged(cast, npc.id, npc.color) : img ? makeFlat(picture(img, 1.45, id), npc.id) : makeBody(outfitFor(npc.id, npc.color)), tag = nameTag(npc.name.split(" — ")[0], npc.color, 0.34);
+      tag.position.y = cast ? 1.34 : img ? 1.5 : 1.28;
       tag.userData.pick = id;
       // a plain invisible shape takes the taps, which is far cheaper than testing a moving body
       const reach = mesh(new THREE.CapsuleGeometry(0.32, 0.7, 2, 6), new THREE.MeshBasicMaterial(), 0, 0.65, 0, id);
