@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMavisPrompt } from "../../../supabase/functions/mavis-chat/promptBuilder";
+import { buildMavisPrompt } from "../../../supabase/functions/_shared/mavisPrompt";
 import { trimPlaybooks } from "../../../supabase/functions/mavis-chat/playbooks";
 
 const full = buildMavisPrompt({ inscribed_name: "x" } as any, "PRIME", {}, "Calvin", false);

@@ -8,7 +8,7 @@ import { trimToFit, routeToProvider, callClaude, callGemini, callWithFallback, c
 import { parseActionBlocks, executeAgentAction, formatToolResults, hasActionIntent, hasResearchIntent, resolveActionsNative } from "./toolDispatch.ts";
 import { truncateAtWord } from "../_shared/truncateAtWord.ts";
 import { formatPathwayStatus } from "../_shared/pathwayStatus.ts";
-import { tavilySearch, needsWebSearch, buildMavisPrompt, formatBeyonderTree } from "./promptBuilder.ts";
+import { tavilySearch, needsWebSearch, buildMavisPrompt, formatBeyonderTree } from "../_shared/mavisPrompt.ts";
 import { trimPlaybooks } from "./playbooks.ts";
 import { loadWorld, OASIS_KINDS, worldText } from "../_shared/oasis.ts";
 import { needsTap } from "../_shared/actionRoutes.ts";
