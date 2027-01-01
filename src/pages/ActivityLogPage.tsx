@@ -76,6 +76,7 @@ export default function ActivityLogPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(0);
+  const [showSmall, setShowSmall] = useState(false);
   const [totalCount, setTotalCount] = useState(0);
 
   const fetchEntries = useCallback(async () => {
@@ -103,7 +104,12 @@ export default function ActivityLogPage() {
   useEffect(() => { fetchEntries(); }, [fetchEntries]);
   useEffect(() => { if (lastActionTs) fetchEntries(); }, [lastActionTs]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const grouped = entries.reduce<Record<string, ActivityEntry[]>>((acc, e) => {
+  // Every quest trains several skills a percent or two. Those rows are kept out of sight unless asked for,
+  // so tier ups and other real moments stand out.
+  const smallGain = (e: ActivityEntry) => e.event_type === "skill_up" && / proficiency: \d/.test(e.description);
+  const hidden = filter === "all" && !showSmall ? entries.filter(smallGain).length : 0;
+  const shown = filter === "all" && !showSmall ? entries.filter((e) => !smallGain(e)) : entries;
+  const grouped = shown.reduce<Record<string, ActivityEntry[]>>((acc, e) => {
     const day = new Date(e.created_at).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
     (acc[day] ??= []).push(e);
     return acc;
@@ -131,6 +137,12 @@ export default function ActivityLogPage() {
           </button>
         ))}
       </div>
+
+      {filter === "all" && (showSmall || hidden > 0) && (
+        <button onClick={() => setShowSmall(!showSmall)} className="text-xs font-mono text-muted-foreground underline">
+          {showSmall ? "Hide small skill gains" : `Show ${hidden} small skill gains`}
+        </button>
+      )}
 
       {loading ? (
         <p className="text-xs font-mono text-muted-foreground animate-pulse">Loading activity...</p>

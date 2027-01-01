@@ -29,6 +29,7 @@ export const HUBS: Hub[] = [
   ] },
   { id: "quests", label: "Quests", icon: Target, pages: [
     { to: "/quests", icon: Target, label: "Quests" },
+    { to: "/story", icon: BookMarked, label: "Story" },
     { to: "/gates", icon: DoorOpen, label: "Gates" },
     { to: "/goals", icon: Crosshair, label: "Goals" },
     { to: "/tower", icon: TowerControl, label: "Tower" },

@@ -6,11 +6,20 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { RANK_COLORS, type Rank } from "@/types/rpg";
 import { isRankUp } from "@/lib/gates";
+import { feel } from "@/lib/feel";
 
 export default function RankCeremony() {
   const { user } = useAuth() as any;
   const { pathname } = useLocation();
   const [risen, setRisen] = useState<{ rank: Rank; level: number } | null>(null);
+
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener("vantara:progress", bump);
+    return () => window.removeEventListener("vantara:progress", bump);
+  }, []);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -19,9 +28,10 @@ export default function RankCeremony() {
       const key = `vantara.rankSeen.${user.id}`;
       const seen = localStorage.getItem(key);
       localStorage.setItem(key, data.rank);
+      if (isRankUp(seen, data.rank)) feel("level");
       if (isRankUp(seen, data.rank)) setRisen({ rank: data.rank as Rank, level: Number(data.level) });
     });
-  }, [user?.id, pathname]);
+  }, [user?.id, pathname, tick]);
 
   if (!risen) return null;
   const color = RANK_COLORS[risen.rank] ?? "#FFD700";

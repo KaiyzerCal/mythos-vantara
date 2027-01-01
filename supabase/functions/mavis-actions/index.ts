@@ -70,20 +70,6 @@ async function logActivity(sb: any, userId: string, eventType: string, descripti
   await sb.from("activity_log").insert({ user_id: userId, event_type: eventType, description, xp_amount: xpAmount });
 }
 
-// Mirrors src/types/rpg.ts getRankForLevel — keep the thresholds in sync.
-function rankForLevel(level: number): string {
-  if (level >= 100) return "Sovereign";
-  if (level >= 90) return "SSS";
-  if (level >= 80) return "SS";
-  if (level >= 70) return "S";
-  if (level >= 60) return "A";
-  if (level >= 50) return "B";
-  if (level >= 40) return "C";
-  if (level >= 30) return "D";
-  if (level >= 20) return "E";
-  return "F";
-}
-
 async function awardXP(sb: any, userId: string, amount: number) {
   const { data: profile } = await sb.from("profiles").select("xp, xp_to_next_level, level, operator_xp, operator_level").eq("id", userId).single();
   if (!profile) return;
@@ -3743,3 +3729,4 @@ serve(async (req) => {
     });
   }
 });
+import { rankForLevel } from "../_shared/ranks.ts";
