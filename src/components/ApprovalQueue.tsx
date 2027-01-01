@@ -17,7 +17,9 @@ interface PendingAction {
 const ACTION_DESCRIPTIONS: Record<string, (p: Record<string, any>) => string> = {
   send_message: (p) => `Send message to ${p.contact_name ?? p.to ?? "contact"}`,
   make_call:    (p) => `Call ${p.contact_name ?? p.phone ?? "contact"}`,
-  draft_email:  (p) => `Draft email: "${(p.subject ?? "").slice(0, 50)}"`,
+  // The executor sends a draft_email as soon as it is approved, so the label says so.
+  draft_email:  (p) => `Send email to ${p.to ?? "unknown"}: "${(p.subject ?? "").slice(0, 60)}"`,
+  create_event: (p) => `Add to calendar: "${(p.title ?? "event").slice(0, 80)}"`,
   web_post:     (p) => `Post to ${p.platform ?? "social"}`,
   schedule_event:(p) => `Schedule "${(p.title ?? "event").slice(0, 40)}"`,
   update_quest: (p) => `Update quest: "${(p.title ?? "").slice(0, 40)}"`,
@@ -30,13 +32,20 @@ function describe(action: PendingAction) {
   return action.source_context ?? action.action_type;
 }
 
+/** What will actually happen on approve: the email's text, or the event's time. */
+export function preview(p: Record<string, any>): string {
+  if (typeof p?.body === "string") return p.body;
+  if (typeof p?.start === "string") return `${p.start.replace("T", " ").slice(0, 16)} to ${String(p.end ?? "").slice(11, 16)}`;
+  return typeof p?.content === "string" ? p.content : "";
+}
+
 function priorityLabel(p: number) {
   if (p <= 2) return { label: "Critical", cls: "text-red-400 border-red-500/30 bg-red-900/20" };
   if (p <= 4) return { label: "High", cls: "text-amber-400 border-amber-500/30 bg-amber-900/20" };
   return { label: "Normal", cls: "text-muted-foreground border-border bg-muted/30" };
 }
 
-export function ApprovalQueue({ userId, onCountChange }: { userId: string; onCountChange?: (n: number) => void }) {
+export function ApprovalQueue({ userId, onCountChange, hideEmpty }: { userId: string; onCountChange?: (n: number) => void; hideEmpty?: boolean }) {
   const [items, setItems] = useState<PendingAction[]>([]);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState<string | null>(null);
@@ -108,7 +117,7 @@ export function ApprovalQueue({ userId, onCountChange }: { userId: string; onCou
     </div>
   );
 
-  if (!items.length) return (
+  if (!items.length) return hideEmpty ? null : (
     <div className="py-8 text-center">
       <Inbox size={20} className="text-muted-foreground mx-auto mb-2" />
       <p className="text-xs font-mono text-muted-foreground">No pending approvals.</p>
@@ -134,7 +143,9 @@ export function ApprovalQueue({ userId, onCountChange }: { userId: string; onCou
                 <AlertTriangle size={12} className="text-amber-400 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-mono text-foreground leading-snug">{describe(item)}</p>
-                  <p className="text-xs text-muted-foreground mt-0.5 truncate">{item.source_context}</p>
+                  {preview(item.action_payload ?? {}) && (
+                    <p className="text-xs text-muted-foreground mt-1 whitespace-pre-wrap break-words max-h-40 overflow-y-auto">{preview(item.action_payload ?? {})}</p>
+                  )}
                 </div>
                 <span className={`text-xs font-mono px-1.5 py-0.5 rounded border shrink-0 ${pri.cls}`}>
                   {pri.label}

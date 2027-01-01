@@ -74,15 +74,16 @@ export async function dayForge(sb: any, uid: string, now: Date, quests: SysQuest
 export async function inboxScout(sb: any, uid: string, max = 3): Promise<number> {
   if (!(await composioReady(uid, "gmail"))) return 0;
   const data = await composioRun(uid, "GMAIL_FETCH_EMAILS", {
-    max_results: 10, verbose: true, query: "in:inbox is:unread newer_than:2d -category:promotions -category:social -category:updates",
+    max_results: 10, verbose: true, query: "in:inbox is:unread newer_than:2d -from:me -category:promotions -category:social -category:updates",
   });
+  const own = String((await sb.auth.admin.getUserById(uid)).data?.user?.email ?? "").toLowerCase();
   let made = 0;
   for (const m of (data?.messages ?? []) as any[]) {
     if (made >= max) break;
     const from = String(m.sender ?? "");
     const to = (from.match(/<([^>]+)>/)?.[1] ?? from).trim();
     const id = String(m.messageId ?? m.id ?? "");
-    if (!id || !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(to) || /no-?reply|notifications?@|mailer|newsletter|support@/i.test(to)) continue;
+    if (!id || !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(to) || to.toLowerCase() === own || /no-?reply|notifications?@|mailer|newsletter|support@/i.test(to)) continue;
     const marker = `inbox:${id}`;
     const { data: seen } = await sb.from("mavis_action_queue").select("id").eq("user_id", uid).eq("source_context", marker).limit(1);
     if (seen?.length) continue;

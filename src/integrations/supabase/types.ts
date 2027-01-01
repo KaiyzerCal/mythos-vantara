@@ -9564,6 +9564,27 @@ export type Database = {
         }
         Relationships: []
       }
+      page_visits: {
+        Row: {
+          id: number
+          path: string
+          user_id: string
+          visited_at: string
+        }
+        Insert: {
+          id?: never
+          path: string
+          user_id: string
+          visited_at?: string
+        }
+        Update: {
+          id?: never
+          path?: string
+          user_id?: string
+          visited_at?: string
+        }
+        Relationships: []
+      }
       personas: {
         Row: {
           agent_folders: NonNullable<Json>

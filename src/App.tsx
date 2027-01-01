@@ -7,6 +7,7 @@ import { Toaster as SonnerToaster } from "sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider, useTheme } from "next-themes";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { usePageVisits } from "@/hooks/usePageVisits";
 import { AppDataProvider } from "@/contexts/AppDataContext";
 import { VoiceProvider, useVoice } from "@/contexts/VoiceContext";
 import AppSidebar from "@/components/AppSidebar";
@@ -159,6 +160,7 @@ function AppContent() {
   const location = useLocation();
   const { toggleVoice } = useVoice();
   useMavisNotifications();
+  usePageVisits(user?.id);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
